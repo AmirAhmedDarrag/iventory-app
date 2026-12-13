@@ -127,3 +127,39 @@ See [LICENSING.md](LICENSING.md). Expiry never deletes data.
 | 7 | Second person required to approve own corrections | Yes, if two approvers exist |
 | 8 | "Allowed device count" in a licence | Number of representative phones; one desktop per licence |
 | 9 | Expired licence and field uploads | Accept and hold uploads; block new trips and postings |
+
+## Approval, posting and settlement (implemented, Phase 7)
+
+**Approval.** Invoices, collections, returns, expenses and customer requests wait in the
+Approval Center. Money is posted only by approval. The submitted operation is never
+changed; each decision is a separate record with who, when and why. Rejecting needs a
+reason. A flagged item, or one waiting for clarification, is returned to review before it
+can be approved.
+
+**Posting.**
+- Invoice: the customer owes the total; what was paid with it reduces that and goes into
+  the representative's custody account.
+- Collection: reduces what the customer owes. Cash goes to custody, a transfer to the bank.
+- Return: moves the goods from quarantine to sellable, damaged or expired as the approver
+  chooses, and credits the customer. A return against an invoice waits for that invoice.
+- Expense: taken from custody.
+- Customer request: the customer becomes active, or blocked if rejected.
+
+**Rejection and goods.** A rejected invoice does not move goods back: it is listed as an
+exception until the goods are recorded as taken back, charged to the representative, or
+written off. A rejected return stays in quarantine with the representative and is counted
+at settlement.
+
+**Cancellation.** A posted invoice is cancelled by an opposite entry on the customer's
+account. Goods do not move; taking them back is a return.
+
+**Settlement.** Done on the desktop for a returned trip, once nothing from the
+representative is undecided or in exception. It compares expected goods and cash with what
+was counted. Every difference needs an explanation and a choice: charge the
+representative, write off, carry forward, or counting error. Charged goods are valued at
+average cost. Counted goods go to the warehouse, counted cash to the cashbox, and the trip
+closes. A trip with nothing outstanding can be closed without a settlement.
+
+**Not built.** Inventory counts apply immediately (no approval); representatives cannot
+submit a settlement or answer a clarification from the phone; collections, expenses and
+vouchers cannot be reversed; vouchers are not printed.

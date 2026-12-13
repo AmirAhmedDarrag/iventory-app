@@ -7,6 +7,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'other_screens.dart';
+import 'settlement_page.dart';
 
 Widget tripBadge(Strings s, TripStatus status) {
   final (label, tone) = switch (status) {
@@ -163,17 +164,23 @@ class _TripPageState extends ConsumerState<TripPage> {
                       return null;
                     }),
                 child: Text(s.markReturned)),
-          if (status == TripStatus.returned)
-            FilledButton(
-                onPressed: () async {
-                  if (data.custody.isEmpty || await _ask(s.closeWithGoods)) {
-                    await _do(() async {
+          if (status == TripStatus.returned) ...[
+            if (ref.may(Permission.financeManage))
+              FilledButton(
+                  onPressed: () async {
+                    await Navigator.push(
+                        context, MaterialPageRoute<bool>(builder: (_) => SettlementPage(tripId: trip.id)));
+                    _message = null;
+                    await _load();
+                  },
+                  child: Text(s.settlement)),
+            TextButton(
+                onPressed: () => _do(() async {
                       await _distribution.closeTrip(ref.actor, trip.id);
                       return null;
-                    });
-                  }
-                },
+                    }),
                 child: Text(s.closeTrip)),
+          ],
         ]),
         if (_message != null)
           Padding(

@@ -267,6 +267,35 @@ class Inbox {
     return null;
   }
 
+  /// Tries again to record the goods of an operation that was in conflict,
+  /// after what prevented it was put right. Returns the problem if it remains.
+  Future<String?> reapply(String opId) => db.transaction(() async {
+        final op = await (db.select(db.syncOperations)..where((o) => o.opId.equals(opId))).getSingle();
+        if (op.state != 'conflict') return null;
+        final rep = await (db.select(db.representatives)..where((r) => r.id.equals(op.representativeId)))
+            .getSingle();
+        final problem = await _apply(
+            (deviceId: op.deviceId, representativeId: rep.id, userId: rep.userId),
+            (
+              opId: op.opId,
+              deviceSeq: op.deviceSeq,
+              tripId: op.tripId,
+              type: op.type,
+              schemaVersion: op.schemaVersion,
+              createdAt: op.deviceCreatedAt,
+              payload: op.payload,
+              payloadSha256: op.payloadSha256,
+              signature: op.signature,
+            ),
+            jsonDecode(op.payload) as Map<String, Object?>,
+            op.tripId);
+        if (problem == null) {
+          await (db.update(db.syncOperations)..where((o) => o.opId.equals(opId)))
+              .write(SyncOperationsCompanion(state: const Value('received'), stateChangedAt: Value(_now)));
+        }
+        return problem;
+      });
+
   Future<String> _customerCode() async {
     final row = await (db.select(db.documentSequences)..where((s) => s.name.equals('customer'))).getSingleOrNull();
     final value = row?.nextValue ?? 1;
@@ -279,6 +308,14 @@ class Inbox {
   // ---------------------------------------------------------------- Attachments
 
   File _file(String id) => File(p.join(attachments.path, id));
+
+  /// The photos of an operation that arrived whole.
+  Future<List<File>> photos(String opId) async => [
+        for (final row in await (db.select(db.syncAttachments)
+              ..where((a) => a.opId.equals(opId) & a.status.equals('complete')))
+            .get())
+          _file(row.id)
+      ];
 
   /// Null unless this device declared the attachment in an operation.
   Future<SyncAttachment?> _attachment(String deviceId, String id) async {

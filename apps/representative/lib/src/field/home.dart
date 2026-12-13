@@ -261,6 +261,10 @@ class ActivityTile extends StatelessWidget {
         switch (activity.state) {
           'received' => s.received2,
           'conflict' => s.conflictState,
+          'approved' => s.posted,
+          'rejected' => s.rejected,
+          'clarification' => s.stateClarification,
+          'flagged' => s.stateFlagged,
           'failed' => s.failedState,
           _ => s.pendingSync,
         },

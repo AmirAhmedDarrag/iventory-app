@@ -883,7 +883,9 @@ class FieldBook {
 
   /// What was recorded on this phone, newest first.
   Future<List<Activity>> activity({String? customerId}) async {
-    const state = "(SELECT CASE WHEN o.review_state = 'conflict' THEN 'conflict' ELSE o.transfer_state END "
+    // The desktop's decision, once there is one, matters more than the sending.
+    const state = "(SELECT CASE WHEN o.review_state IN ('conflict','approved','rejected','clarification','flagged') "
+        'THEN o.review_state ELSE o.transfer_state END '
         'FROM sync_outbox o WHERE o.op_id = x.op_id)';
     final where = customerId == null ? '' : 'WHERE x.customer_id = ?1';
     const name = "ifnull((SELECT name FROM local_customers c WHERE c.id = x.customer_id), '')";

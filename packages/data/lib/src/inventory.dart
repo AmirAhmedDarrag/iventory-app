@@ -40,6 +40,28 @@ typedef CountLine = ({StockCountItem item, String productName, String batchNo});
 
 /// The only code that changes stock. Every change is a movement between two
 /// accounts; balances follow through database triggers.
+/// One side of a movement.
+typedef StockPlace = ({
+  String kind,
+  Bucket? bucket,
+  String? warehouseId,
+  String? representativeId,
+  String? customerId,
+});
+
+StockPlace warehousePlace(String id, [Bucket bucket = Bucket.sellable]) =>
+    (kind: 'warehouse', bucket: bucket, warehouseId: id, representativeId: null, customerId: null);
+StockPlace representativePlace(String id, [Bucket bucket = Bucket.sellable]) =>
+    (kind: 'representative', bucket: bucket, warehouseId: null, representativeId: id, customerId: null);
+StockPlace customerPlace(String id) =>
+    (kind: 'customer', bucket: null, warehouseId: null, representativeId: null, customerId: id);
+
+/// Goods written off, and the other side of a count that found more.
+const StockPlace lossPlace =
+    (kind: 'loss', bucket: null, warehouseId: null, representativeId: null, customerId: null);
+const StockPlace adjustmentPlace =
+    (kind: 'adjustment', bucket: null, warehouseId: null, representativeId: null, customerId: null);
+
 class Inventory extends Repository {
   Inventory(super.db, super.audit, this.catalog, {super.clock});
 
@@ -270,6 +292,36 @@ WHERE m.product_id = ?2
         to: sale ? customer : held,
         unitCost: await _averageCost('representative_id', representativeId, productId),
         sourceType: 'operation',
+        sourceId: sourceId);
+  }
+
+  /// One ledger movement between two places, at the source's average cost.
+  /// The caller has checked the permission.
+  Future<void> post(Actor actor,
+      {required String type,
+      required String productId,
+      required String batchId,
+      required int quantity,
+      required StockPlace from,
+      required StockPlace to,
+      required String sourceType,
+      required String sourceId}) async {
+    Future<String> account(StockPlace p) => _account(p.kind, p.bucket,
+        warehouseId: p.warehouseId, representativeId: p.representativeId, customerId: p.customerId);
+    final holder = from.representativeId != null || from.warehouseId != null ? from : to;
+    await _move(actor,
+        type: type,
+        productId: productId,
+        batchId: batchId,
+        quantity: quantity,
+        from: await account(from),
+        to: await account(to),
+        unitCost: holder.representativeId != null
+            ? await _averageCost('representative_id', holder.representativeId!, productId)
+            : holder.warehouseId != null
+                ? await averageCost(holder.warehouseId!, productId)
+                : null,
+        sourceType: sourceType,
         sourceId: sourceId);
   }
 

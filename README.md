@@ -2,7 +2,7 @@
 
 Offline Warehouse & Distribution Management System.
 
-Built so far: the foundation (encrypted databases, accounts, local server, phone pairing) and the desktop core (products, stock, customers, dashboard) distribution (routes, trips, loading, handover), offline field sales on the phone and their synchronisation. Approval and accounting are not built yet. See [progress](PROJECT_PROGRESS.md) for what is verified.
+Built so far: the foundation, the desktop core (products, stock, customers), distribution, offline field sales, synchronisation, and approval, accounting and settlement. Licensing and reports are not built yet. See [progress](PROJECT_PROGRESS.md) for what is verified.
 
 Three applications: Desktop Management (Windows, macOS), Representative (Android, iOS) and a private License Administration app (Android, iOS). Works without internet; phones sync with the desktop over warehouse Wi-Fi.
 

@@ -17,6 +17,11 @@ extension Session on WidgetRef {
 String money(int piasters) => '\u2066${formatHundredths(piasters)}\u2069';
 
 String recordErrorText(Strings s, Object error) => switch (error) {
+      RecordException(field: 'invoice_first') => s.errInvoiceFirst,
+      RecordException(field: 'undecided') => s.errDecideFirst,
+      RecordException(field: 'exceptions') => s.errExceptionsFirst,
+      RecordException(field: 'settlement') => s.errNeedsSettlement,
+      RecordException(field: final String f) when f.startsWith('explanation:') => s.errExplain,
       RecordException(error: RecordError.required) => s.errRequired,
       RecordException(error: RecordError.duplicate) => s.errDuplicate,
       RecordException(error: RecordError.invalid) => s.errInvalid,

@@ -44,6 +44,9 @@ class Services {
     dashboard = Dashboard(database);
     distribution = Distribution(database, audit, inventory);
     inbox = Inbox(database, audit, inventory, attachments: Directory(p.join(dataDirectory.path, 'attachments')));
+    finance = Finance(database, audit);
+    approvals = Approvals(database, audit, inbox: inbox, inventory: inventory, finance: finance);
+    settlements = Settlements(database, audit, inventory: inventory, finance: finance);
   }
 
   final DesktopDatabase database;
@@ -61,6 +64,9 @@ class Services {
   late final Dashboard dashboard;
   late final Distribution distribution;
   late final Inbox inbox;
+  late final Finance finance;
+  late final Approvals approvals;
+  late final Settlements settlements;
   LocalServer? server;
   String? serverError;
   BonsoirBroadcast? _broadcast;

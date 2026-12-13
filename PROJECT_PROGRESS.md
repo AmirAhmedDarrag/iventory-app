@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 6 (synchronisation): built.** Checked on macOS and the iOS simulator only.
+**Phase 7 (approval and accounting): built.** Checked on macOS only; the phone screens were not re-run on the simulator.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
@@ -13,16 +13,23 @@
 - [x] Automatic retry with growing waits; photos sent in chunks that resume and are verified
 - [x] Re-sending after a restored backup (new server epoch); suspended and revoked phones
 - [x] Load confirmation from the phone; desktop screen of what has arrived
+- [x] Approval Center: warnings, approve, reject with reason, clarify, flag, photos, retrying a conflict
+- [x] Posting on approval to customer accounts and cash ledgers; return condition decided by the approver
+- [x] Exceptions for goods on rejected invoices; reversing a posted invoice
+- [x] Cashboxes, custody accounts, receipt and payment vouchers
+- [x] End-of-trip settlement with explained differences
 
 ### Checks
-`flutter analyze` clean · unit tests: domain 8, data 33, server 8, licence format 3, theme 2, phone 13 (9 of them protocol failure cases over real TLS) · screen tests: desktop on macOS (foundation, business day), phone on the iOS 26.5 simulator against a development desktop (pair, download, confirm load, a full day, upload).
+`flutter analyze` clean · unit tests: data 33, server 8, phone 17 (4 of them approval and settlement, checking stock and money) · screen tests on macOS: foundation and a business day including approval and a settlement with shortages.
 
 ### Not done or not verified
-- **Nothing is approved or posted** (Phase 7): money, invoices and settlement. Conflicts and rejected uploads are shown but cannot be resolved yet.
-- Desktop photos arrive but there is no screen to view them; they are stored unencrypted on both sides.
+- Inventory counts apply immediately; representatives cannot submit a settlement or answer a clarification from the phone.
+- Approval cards do not show the trip or related operations.
+- Only invoices can be reversed; receipts and vouchers are not printed. A rejected collection leaves the cash unrecorded until settlement shows it as extra.
+- Desktop photos are stored unencrypted on both sides.
 - Download is one full copy each time, not the change feed in the protocol design. Large catalogues are untested.
-- Syncing runs only while the phone app is open; no background task.
-- A restore was simulated by replacing the database file; there is still no restore screen (Phase 9).
+- Syncing runs only while the phone app is open.
+- There is still no restore screen (Phase 9).
 - Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
 - **Licence:** not enforced yet (Phase 8). IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).

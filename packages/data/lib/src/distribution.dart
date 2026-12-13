@@ -389,11 +389,21 @@ class Distribution extends Repository {
   /// Goods not taken back stay in the representative's custody, on the books.
   /// Settling the money and the differences will be required here once the
   /// settlement exists.
+  /// Closes a trip that leaves nothing to account for. Otherwise it is closed
+  /// by its settlement.
   Future<void> closeTrip(Actor actor, String tripId) => change(actor, Permission.tripsManage, () async {
         final trip = await _trip(tripId);
         if (TripStatus.parse(trip.status) != TripStatus.returned) {
           throw const RecordException(RecordError.inUse, 'trip');
         }
+        final open = await db.customSelect(
+            'SELECT (SELECT ifnull(sum(qty), 0) FROM representative_stock WHERE representative_id = ?1) '
+            '+ (SELECT count(*) FROM cash_transactions t JOIN cashboxes c ON c.id = t.cashbox_id '
+            'WHERE c.representative_id = ?1 GROUP BY c.id HAVING sum(t.amount) <> 0) '
+            "+ (SELECT count(*) FROM sync_operations WHERE representative_id = ?1 AND type <> 'visit' "
+            "AND type <> 'load_confirmation' AND state IN ('received','under_review','clarification','flagged','conflict')) AS n",
+            variables: [Variable.withString(trip.representativeId)]).getSingle();
+        if ((open.read<int?>('n') ?? 0) != 0) throw const RecordException(RecordError.inUse, 'settlement');
         await _setStatus(actor, trip, TripStatus.closed);
       });
 }

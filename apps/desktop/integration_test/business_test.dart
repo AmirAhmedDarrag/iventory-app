@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/services.dart';
 import 'package:khazanti_desktop/src/state.dart';
@@ -199,7 +200,7 @@ void main() {
     await tap(button(s.markReturned));
     await tap(find.widgetWithText(OutlinedButton, s.takeBack));
     await save();
-    await tap(button(s.closeTrip));
+    await tap(find.widgetWithText(TextButton, s.closeTrip));
     await waitFor(find.text(s.tripClosed));
 
     // Everything went out and came back: 47 pieces, all in the warehouse.
@@ -215,7 +216,14 @@ void main() {
         platform: 'android',
         name: 'Phone');
     final customer = (await services.customers.list()).single.customer.id;
-    final sent = jsonEncode({'number': 'R1-D01-COL-000001', 'customerId': customer, 'amount': 5000});
+    final sent = jsonEncode({
+      'id': 'col-1',
+      'number': 'R1-D01-COL-000001',
+      'customer_id': customer,
+      'amount': 5000,
+      'method': 'cash',
+      'collected_at': DateTime.now().millisecondsSinceEpoch,
+    });
     final answer = await services.inbox.accept((
       deviceId: device.id,
       representativeId: rep.representative.id,
@@ -233,9 +241,54 @@ void main() {
     ));
     expect(answer.result, 'received');
     await tap(find.byType(BackButton));
-    await nav(s.navIncoming);
+    await nav(s.navApprovals);
     await waitFor(find.textContaining('R1-D01-COL-000001'));
-    await shot('incoming');
+    await shot('approvals');
+    expect(await services.finance.customerBalance(customer), 0);
+    await tap(button(s.approve));
+    await waitFor(find.text(s.nothingPending));
+    expect(await services.finance.customerBalance(customer), -5000);
+
+    // A second trip, ended by counting what came back.
+    final trip = await services.distribution.createTrip(boss,
+        representativeId: rep.representative.id, warehouseId: warehouse, date: '2026-06-16');
+    final product = (await services.inventory.stock(warehouse)).single.productId;
+    await services.distribution.requestLoad(boss, tripId: trip, productId: product, quantity: 3);
+    final order = (await services.distribution.openOrder(trip))!.id;
+    await services.distribution.load(boss, orderId: order, productId: product, quantity: 3);
+    await services.distribution
+        .handOver(boss, orderId: order, confirmation: Confirmation.paperSignature);
+    await services.distribution.markReturned(boss, trip);
+
+    await nav(s.navDistribution);
+    await tap(find.textContaining('TRP-000002'));
+    await tap(button(s.settlement));
+    final count = find.widgetWithText(TextField, s.countedQty);
+    await waitFor(count);
+    await tester.enterText(count, '2');
+    await tester.pumpAndSettle();
+    await type(s.actualCash, '40');
+    // One piece and 10.00 are missing, and both need a reason.
+    await tap(button(s.settleAndClose));
+    await waitFor(find.text(s.errExplain));
+    for (var i = 0; i < 2; i++) {
+      final reason = find.widgetWithText(TextField, s.explainDifference).at(i);
+      await tester.ensureVisible(reason);
+      await tester.enterText(reason, 'ناقص');
+      await tester.pumpAndSettle();
+      // The first choice is filled after the first pass, so this is the empty one.
+      await tap(find.text(s.whatHappens).at(i));
+      await tap(find.text(s.chargeRep));
+    }
+    await shot('settlement');
+    await tap(button(s.settleAndClose));
+    await waitFor(find.text(s.tripClosed));
+    await tap(find.byType(BackButton));
+
+    await nav(s.navFinance);
+    await waitFor(find.text(s.mainBox));
+    expect((await services.finance.balance('cash-main')), 4000);
+    await shot('cash');
 
     expect(await services.inventory.mismatchedBalances(), 0);
     expect(await services.audit.firstBrokenEntry(), isNull);

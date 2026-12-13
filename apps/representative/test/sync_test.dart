@@ -147,6 +147,154 @@ void main() {
       payloadSha256: row.payloadSha256,
       signature: signature ?? row.signature);
 
+  group('approval and settlement', () {
+    late Finance finance;
+    late Approvals approvals;
+    late Settlements settlements;
+    setUp(() {
+      final audit = AuditTrail(central);
+      finance = Finance(central, audit);
+      approvals = Approvals(central, audit, inbox: inbox, inventory: inventory, finance: finance);
+      settlements = Settlements(central, audit, inventory: inventory, finance: finance);
+    });
+
+    Matcher refused(String field) =>
+        throwsA(isA<RecordException>().having((e) => e.field, 'field', field));
+    Future<ApprovalItem> next(String type) async =>
+        (await approvals.queue()).firstWhere((i) => i.incoming.operation.type == type);
+    Future<String> returnGoods(RepController phone, String shop, int quantity) async {
+      final product = (await phone.field.products()).single;
+      return phone.field.takeReturn(
+          customerId: shop,
+          lines: [(productId: product.id, quantity: quantity, reason: 'تالف', condition: 'damaged')]);
+    }
+
+    test('money is posted only on approval, and the trip settles to the piastre', () async {
+      final f = await field(1);
+      await central.customStatement('UPDATE representatives SET may_sell_on_credit = 1');
+      await central.customStatement('UPDATE customers SET credit_limit = 100000');
+      await f.phone.sync();
+      await sell(f.phone, f.shop, 10); // 100.00 paid in cash
+      await f.phone.field.sell(customerId: f.shop, lines: [
+        SaleLine(
+            productId: tea,
+            unitId: (await f.phone.field.products()).single.units.single.id,
+            quantity: 4)
+      ], paid: 0);
+      await f.phone.field.collect(customerId: f.shop, amount: 1500, method: 'cash');
+      await f.phone.field.addExpense(categoryId: 'exp-fuel', amount: 700);
+      await f.phone.sync();
+
+      final custody = await finance.custodyBox(f.rep);
+      expect(await finance.customerBalance(f.shop), 0);
+      expect(await finance.balance(custody), 0);
+      expect((await approvals.queue()).length, 4);
+      expect((await next('expense')).warnings, [Warning.noAttachment]);
+
+      for (final item in await approvals.queue()) {
+        await approvals.approve(boss, item.incoming.operation.opId);
+      }
+      expect(await finance.customerBalance(f.shop), 2500); // 40.00 credit less 15.00 collected
+      expect(await finance.balance(custody), 10000 + 1500 - 700);
+      final operation = (await arrived()).first.operation.opId;
+      await expectLater(approvals.approve(boss, operation), refused('decided'));
+      await f.phone.sync();
+      expect(await f.phone.field.balanceOf(f.shop), 2500);
+      expect((await f.phone.field.activity()).map((a) => a.state).toSet(), {'approved'});
+
+      final trip = (await distribution.trips()).single.trip.id;
+      await distribution.markReturned(boss, trip);
+      await expectLater(distribution.closeTrip(boss, trip), refused('settlement'));
+      final preview = await settlements.preview(trip);
+      final line = preview.lines.single;
+      expect((line.opening, line.received, line.sold, line.expected), (0, 20, 14, 6));
+      expect((preview.expectedCash, preview.creditSales, preview.expenses), (10800, 4000, 700));
+
+      // One piece and 8.00 are missing: nothing closes without an explanation.
+      await expectLater(settlements.settle(boss, trip, actualCash: 10000, counted: {line.batchId: 5}),
+          refused('explanation:${line.batchId}'));
+      expect((await settlements.history()), isEmpty);
+      await settlements.settle(boss, trip, actualCash: 10000, counted: {
+        line.batchId: 5
+      }, explained: {
+        line.batchId: (text: 'مفقودة', resolution: Resolution.chargeRepresentative),
+        Settlements.cashKey: (text: 'عجز', resolution: Resolution.writeOff),
+      });
+
+      expect(await onDesktop(f.rep), 0);
+      expect((await inventory.stock(warehouse)).single.quantity, 500 - 20 + 5);
+      expect(await finance.balance(Finance.mainBoxId), 10000);
+      expect(await finance.balance(custody), 500); // the missing piece, at cost
+      expect((await distribution.trips()).single.trip.status, 'closed');
+      expect((await central.select(central.settlementDiscrepancies).get()).length, 2);
+    });
+
+    test('rejection keeps the goods accounted for', () async {
+      final f = await field(1);
+      await sell(f.phone, f.shop, 5);
+      await f.phone.sync();
+      final opId = (await next('sales_invoice')).incoming.operation.opId;
+      await expectLater(approvals.reject(boss, opId, '  '), refused('reason'));
+      await approvals.hold(boss, opId, flag: true, reason: 'مراجعة');
+      await expectLater(approvals.approve(boss, opId), refused('flagged'));
+      await approvals.release(boss, opId);
+      await approvals.reject(boss, opId, 'سعر خطأ');
+
+      expect(await finance.customerBalance(f.shop), 0);
+      expect(await onDesktop(f.rep), 15);
+      final trip = (await distribution.trips()).single.trip.id;
+      await distribution.markReturned(boss, trip);
+      final preview = await settlements.preview(trip);
+      expect(preview.exceptions, 1);
+      await expectLater(
+          settlements.settle(boss, trip, actualCash: 0, counted: {}), refused('exceptions'));
+
+      final exception = (await approvals.exceptions()).single;
+      await approvals.resolveException(
+          boss, exception.invoice.id, ExceptionResolution.recover, 'رجعت البضاعة');
+      expect(await onDesktop(f.rep), 20);
+      expect(await approvals.exceptions(), isEmpty);
+      final line = (await settlements.preview(trip)).lines.single;
+      expect((line.sold, line.recovered, line.expected), (5, 5, 20));
+      await settlements.settle(boss, trip, actualCash: 0, counted: {line.batchId: 20});
+      expect((await inventory.stock(warehouse)).single.quantity, 500);
+    });
+
+    test('returned goods are not sellable until someone says so', () async {
+      final f = await field(1);
+      await sell(f.phone, f.shop, 5);
+      await returnGoods(f.phone, f.shop, 2);
+      await f.phone.sync();
+      for (final type in ['sales_invoice', 'customer_return']) {
+        final item = (await approvals.queue()).where((i) => i.incoming.operation.type == type);
+        for (final i in item) {
+          await approvals.approve(boss, i.incoming.operation.opId);
+        }
+      }
+      final buckets = {
+        for (final r in await central.customSelect('SELECT bucket, qty FROM representative_stock').get())
+          r.read<String>('bucket'): r.read<int>('qty')
+      };
+      expect((buckets['sellable'], buckets['damaged']), (15, 2));
+      expect(await finance.customerBalance(f.shop), -2000);
+    });
+
+    test('a conflict is retried after the cause is put right', () async {
+      final f = await field(1);
+      await sell(f.phone, f.shop, 5);
+      final trip = (await distribution.trips()).single.trip.id;
+      // The office takes everything back without knowing about the sale.
+      await distribution.markReturned(boss, trip);
+      final held = (await inventory.representativeStock(f.rep)).single;
+      await distribution.takeBack(boss, tripId: trip, productId: tea, batchId: held.batchId, quantity: 20);
+      await f.phone.sync();
+      final item = await next('sales_invoice');
+      expect(item.warnings, contains(Warning.conflict));
+      final opId = item.incoming.operation.opId;
+      expect(await approvals.retryConflict(boss, opId), 'insufficient_stock');
+    });
+  });
+
   test('a day arrives once, moves the goods and posts no money', () async {
     final f = await field(1);
     await sell(f.phone, f.shop, 5);

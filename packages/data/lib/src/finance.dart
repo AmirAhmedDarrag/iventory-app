@@ -1,0 +1,193 @@
+/// Cashboxes, customer accounts and vouchers. Both ledgers are append-only.
+library;
+
+import 'package:drift/drift.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
+
+import 'accounts.dart';
+import 'desktop_database.dart';
+import 'records.dart';
+
+typedef CashBox = ({String id, String kind, String? name, String? representative, int balance});
+
+typedef CashEntry = ({int amount, String type, String number, int at});
+
+class Finance extends Repository {
+  Finance(super.db, super.audit, {super.clock});
+
+  static const mainBoxId = 'cash-main';
+  static const bankBoxId = 'cash-bank';
+
+  Future<int> _sum(String sql, [List<Object> args = const []]) async {
+    final row = await db.customSelect(sql, variables: [for (final a in args) Variable(a)]).getSingle();
+    return row.read<int?>('n') ?? 0;
+  }
+
+  // ---------------------------------------------------------------- Posting
+  // Used inside another repository's transaction, which checked the permission.
+
+  Future<String> _box(String id, String kind, String name, [String? representativeId]) async {
+    await db.into(db.cashboxes).insert(
+        CashboxesCompanion.insert(id: id, name: name, kind: kind, representativeId: Value(representativeId)),
+        mode: InsertMode.insertOrIgnore);
+    return id;
+  }
+
+  Future<String> mainBox() => _box(mainBoxId, 'cashbox', 'الخزنة');
+  Future<String> bankBox() => _box(bankBoxId, 'bank', 'البنك');
+
+  /// The money a representative holds and has to hand over.
+  Future<String> custodyBox(String representativeId) =>
+      _box('custody-$representativeId', 'representative_custody', '', representativeId);
+
+  Future<int> balance(String boxId) =>
+      _sum('SELECT sum(amount) AS n FROM cash_transactions WHERE cashbox_id = ?', [boxId]);
+
+  Future<int> customerBalance(String customerId) =>
+      _sum('SELECT sum(amount) AS n FROM customer_account_transactions WHERE customer_id = ?', [customerId]);
+
+  /// [amount] > 0 puts money into the box. Zero writes nothing.
+  Future<void> cash(Actor actor, String boxId, int amount,
+      {required String voucher,
+      required String number,
+      required String sourceType,
+      required String sourceId}) async {
+    if (amount == 0) return;
+    await db.into(db.cashTransactions).insert(CashTransactionsCompanion.insert(
+        id: newId(),
+        cashboxId: boxId,
+        amount: amount,
+        voucherType: voucher,
+        voucherNo: number,
+        sourceType: sourceType,
+        sourceId: sourceId,
+        postedAt: now,
+        postedBy: actor.userId));
+  }
+
+  /// [amount] > 0 increases what the customer owes. Zero writes nothing.
+  Future<void> customerEntry(Actor actor, String customerId, int amount,
+      {required String type, required String sourceType, required String sourceId}) async {
+    if (amount == 0) return;
+    await db.into(db.customerAccountTransactions).insert(CustomerAccountTransactionsCompanion.insert(
+        id: newId(),
+        customerId: customerId,
+        amount: amount,
+        type: type,
+        sourceType: sourceType,
+        sourceId: sourceId,
+        postedAt: now,
+        postedBy: actor.userId));
+  }
+
+  // ---------------------------------------------------------------- Office
+
+  Future<List<CashBox>> boxes() async {
+    await db.transaction(() async {
+      await mainBox();
+      await bankBox();
+    });
+    final rows = await db.customSelect(
+        'SELECT c.id, c.kind, c.name, u.display_name AS rep, '
+        'ifnull((SELECT sum(amount) FROM cash_transactions t WHERE t.cashbox_id = c.id), 0) AS balance '
+        'FROM cashboxes c LEFT JOIN representatives r ON r.id = c.representative_id '
+        "LEFT JOIN users u ON u.id = r.user_id ORDER BY c.kind = 'representative_custody', c.kind DESC, rep").get();
+    return [
+      for (final r in rows)
+        (
+          id: r.read<String>('id'),
+          kind: r.read<String>('kind'),
+          name: r.read<String>('name'),
+          representative: r.read<String?>('rep'),
+          balance: r.read<int>('balance'),
+        )
+    ];
+  }
+
+  Future<List<CashEntry>> entries(String boxId) async => [
+        for (final t in await (db.select(db.cashTransactions)
+              ..where((t) => t.cashboxId.equals(boxId))
+              ..orderBy([(t) => OrderingTerm.desc(t.postedAt), (t) => OrderingTerm.desc(t.id)]))
+            .get())
+          (amount: t.amount, type: t.voucherType, number: t.voucherNo, at: t.postedAt)
+      ];
+
+  /// A receipt voucher: a customer pays at the office or into the bank.
+  Future<String> receive(Actor actor,
+          {required String customerId, required int amount, String method = 'cash', String? reference}) =>
+      change(actor, Permission.financeManage, () async {
+        Repository.atLeast(amount, 1, 'amount');
+        final bank = Repository.optional(reference);
+        if (method == 'bank_transfer' && bank == null) {
+          throw const RecordException(RecordError.required, 'reference');
+        }
+        final id = newId(), number = await nextNumber('receipt', 'RCV');
+        await db.into(db.collections).insert(CollectionsCompanion.insert(
+            id: id,
+            number: number,
+            customerId: customerId,
+            amount: amount,
+            method: method,
+            bankReference: Value(bank),
+            status: 'posted',
+            collectedAt: now,
+            postedAt: Value(now)));
+        await customerEntry(actor, customerId, -amount, type: 'collection', sourceType: 'collection', sourceId: id);
+        await cash(actor, method == 'cash' ? await mainBox() : await bankBox(), amount,
+            voucher: 'receipt', number: number, sourceType: 'collection', sourceId: id);
+        await log(actor, 'finance.receipt', 'collection', id, {'amount': amount});
+        return number;
+      });
+
+  Future<List<ExpenseCategory>> categories() =>
+      (db.select(db.expenseCategories)..where((c) => c.archivedAt.isNull())).get();
+
+  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.financeManage, () async {
+        final id = newId();
+        await db.into(db.expenseCategories).insert(ExpenseCategoriesCompanion.insert(
+            id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'finance.category', 'expense_category', id);
+        return id;
+      });
+
+  /// A payment voucher for an office expense. The box cannot go below zero.
+  Future<String> pay(Actor actor, {required String categoryId, required int amount, String? description}) =>
+      change(actor, Permission.financeManage, () async {
+        Repository.atLeast(amount, 1, 'amount');
+        final box = await mainBox();
+        if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'amount');
+        final id = newId(), number = await nextNumber('payment', 'PAY');
+        await db.into(db.expenses).insert(ExpensesCompanion.insert(
+            id: id,
+            number: number,
+            categoryId: categoryId,
+            amount: amount,
+            description: Value(Repository.optional(description)),
+            status: 'posted',
+            spentAt: now,
+            postedAt: Value(now)));
+        await cash(actor, box, -amount, voucher: 'payment', number: number, sourceType: 'expense', sourceId: id);
+        await log(actor, 'finance.payment', 'expense', id, {'amount': amount});
+        return number;
+      });
+
+  Future<List<SalesInvoice>> invoices({int limit = 200}) => (db.select(db.salesInvoices)
+        ..orderBy([(v) => OrderingTerm.desc(v.issuedAt)])
+        ..limit(limit))
+      .get();
+
+  /// Cancels a posted invoice by writing the opposite entry. The goods are not
+  /// moved: taking them back is a return.
+  Future<void> reverseInvoice(Actor actor, String invoiceId, String reason) =>
+      change(actor, Permission.financeManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final invoice =
+            await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
+        if (invoice.status != 'posted') throw const RecordException(RecordError.inUse, 'invoice');
+        await customerEntry(actor, invoice.customerId, -invoice.total,
+            type: 'reversal', sourceType: 'invoice', sourceId: invoiceId);
+        await (db.update(db.salesInvoices)..where((v) => v.id.equals(invoiceId)))
+            .write(const SalesInvoicesCompanion(status: Value('reversed')));
+        await log(actor, 'invoice.reversed', 'invoice', invoiceId, {'reason': why});
+      });
+}
