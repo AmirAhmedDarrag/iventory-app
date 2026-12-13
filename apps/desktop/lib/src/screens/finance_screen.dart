@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
@@ -7,6 +11,17 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'approvals_screen.dart';
 import 'common.dart';
 import 'other_screens.dart';
+
+typedef _Voucher = ({
+  String id,
+  String number,
+  int amount,
+  int at,
+  String status,
+  bool expense,
+  String party,
+  String note,
+});
 
 class FinanceScreen extends ConsumerStatefulWidget {
   const FinanceScreen({super.key});
@@ -62,13 +77,42 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     );
   }
 
+  Future<List<_Voucher>> _vouchers() async {
+    final customers = {for (final c in await ref.services.customers.list()) c.customer.id: c.customer.name};
+    final categories = {for (final c in await _finance.categories()) c.id: c.nameAr};
+    return [
+      for (final c in await _finance.collections())
+        (
+          id: c.id,
+          number: c.number,
+          amount: c.amount,
+          at: c.collectedAt,
+          status: c.status,
+          expense: false,
+          party: customers[c.customerId] ?? '',
+          note: c.bankReference ?? '',
+        ),
+      for (final e in await _finance.expenses())
+        (
+          id: e.id,
+          number: e.number,
+          amount: e.amount,
+          at: e.spentAt,
+          status: e.status,
+          expense: true,
+          party: categories[e.categoryId] ?? '',
+          note: e.description ?? '',
+        ),
+    ]..sort((a, b) => b.at.compareTo(a.at));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(children: [
-        TabBar(tabs: [Tab(text: s.cashboxes), Tab(text: s.invoices), Tab(text: s.settlements)]),
+        TabBar(tabs: [Tab(text: s.cashboxes), Tab(text: s.invoices), Tab(text: s.vouchers), Tab(text: s.settlements)]),
         Expanded(
           child: TabBarView(children: [
             Loaded<List<CashBox>>(
@@ -121,6 +165,37 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
                                   onPressed: () async {
                                     if (await askReason(context, s.reverseInvoice,
                                         (r) => _finance.reverseInvoice(ref.actor, invoice.id, r))) {
+                                      reload();
+                                    }
+                                  },
+                                  child: Text(s.reverseInvoice)),
+                        ),
+                    ]),
+            ),
+            Loaded<List<_Voucher>>(
+              load: _vouchers,
+              builder: (context, vouchers, reload) => vouchers.isEmpty
+                  ? EmptyState(icon: Icons.receipt_outlined, message: s.noVouchers)
+                  : ListView(padding: const EdgeInsets.all(Space.l), children: [
+                      for (final v in vouchers)
+                        ListTile(
+                          title: Text('\u2066${v.number}\u2069 · ${money(v.amount)}'),
+                          subtitle: Text([
+                            v.expense ? s.paymentVoucher : s.receiptVoucher,
+                            formatTime(context, v.at),
+                            v.status == 'reversed' ? s.reversed : s.posted,
+                          ].join(' · ')),
+                          onTap: () => showDialog<void>(context: context, builder: (_) => _VoucherPaper(v)),
+                          trailing: v.status != 'posted'
+                              ? null
+                              : TextButton(
+                                  onPressed: () async {
+                                    if (await askReason(
+                                        context,
+                                        s.reverseInvoice,
+                                        (r) => v.expense
+                                            ? _finance.reverseExpense(ref.actor, v.id, r)
+                                            : _finance.reverseCollection(ref.actor, v.id, r))) {
                                       reload();
                                     }
                                   },
@@ -233,6 +308,67 @@ class _PaymentState extends ConsumerState<_PaymentDialog> {
         field(_newCategory, s.newCategory),
         field(_amount, s.amountWord, number: true),
         field(_description, s.note),
+      ],
+    );
+  }
+}
+
+/// A receipt or payment voucher, to be saved as PDF and printed.
+class _VoucherPaper extends StatefulWidget {
+  const _VoucherPaper(this.voucher);
+  final _Voucher voucher;
+
+  @override
+  State<_VoucherPaper> createState() => _VoucherPaperState();
+}
+
+class _VoucherPaperState extends State<_VoucherPaper> {
+  final _paper = GlobalKey();
+
+  Future<void> _save() async {
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // Captured first: the file dialog covers the window.
+    final bytes = await paperPdf(_paper.currentContext!.findRenderObject()! as RenderRepaintBoundary);
+    final place = await getSaveLocation(suggestedName: '${widget.voucher.number}.pdf');
+    if (place == null) return;
+    try {
+      await File(place.path).writeAsBytes(bytes, flush: true);
+      messenger.showSnackBar(SnackBar(content: Text(s.saved)));
+    } on FileSystemException catch (e, stack) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
+      messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final v = widget.voucher;
+    return AlertDialog(
+      content: SizedBox(
+        width: 320,
+        child: SingleChildScrollView(
+          child: Paper(boundary: _paper, children: [
+            Center(child: Text(s.appName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
+            Center(child: Text(v.expense ? s.paymentVoucher : s.receiptVoucher)),
+            const Divider(),
+            Text('${s.voucherNo}: \u2066${v.number}\u2069'),
+            Text(formatTime(context, v.at)),
+            Text('${v.expense ? s.paidFor : s.receivedFrom}: ${v.party}'),
+            if (v.note.isNotEmpty) Text(v.note),
+            Text('${s.amountWord}: ${money(v.amount)}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            if (v.status == 'reversed')
+              Text(s.voucherCancelled, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 32),
+            Text('${s.signature}: ____________'),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close)),
+        FilledButton(onPressed: _save, child: Text(s.savePdf)),
       ],
     );
   }

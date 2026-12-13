@@ -171,6 +171,55 @@ class Finance extends Repository {
         return number;
       });
 
+  Future<List<Collection>> collections({int limit = 200}) => (db.select(db.collections)
+        ..orderBy([(c) => OrderingTerm.desc(c.collectedAt)])
+        ..limit(limit))
+      .get();
+
+  Future<List<Expense>> expenses({int limit = 200}) => (db.select(db.expenses)
+        ..orderBy([(e) => OrderingTerm.desc(e.spentAt)])
+        ..limit(limit))
+      .get();
+
+  /// Writes the opposite of the cash entry a document made. Cash a
+  /// representative has already handed over comes out of the main cashbox.
+  Future<void> _reverseCash(Actor actor, String sourceType, String sourceId) async {
+    final entry = await (db.select(db.cashTransactions)
+          ..where((t) => t.sourceType.equals(sourceType) & t.sourceId.equals(sourceId)))
+        .getSingle();
+    var box = entry.cashboxId;
+    if (entry.amount > 0 && await balance(box) < entry.amount) {
+      box = await mainBox();
+      if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'amount');
+    }
+    await cash(actor, box, -entry.amount,
+        voucher: 'reversal', number: entry.voucherNo, sourceType: sourceType, sourceId: sourceId);
+  }
+
+  Future<void> reverseCollection(Actor actor, String id, String reason) =>
+      change(actor, Permission.financeManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final collection = await (db.select(db.collections)..where((c) => c.id.equals(id))).getSingle();
+        if (collection.status != 'posted') throw const RecordException(RecordError.inUse, 'collection');
+        await customerEntry(actor, collection.customerId, collection.amount,
+            type: 'reversal', sourceType: 'collection', sourceId: id);
+        await _reverseCash(actor, 'collection', id);
+        await (db.update(db.collections)..where((c) => c.id.equals(id)))
+            .write(const CollectionsCompanion(status: Value('reversed')));
+        await log(actor, 'collection.reversed', 'collection', id, {'reason': why});
+      });
+
+  Future<void> reverseExpense(Actor actor, String id, String reason) =>
+      change(actor, Permission.financeManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final expense = await (db.select(db.expenses)..where((e) => e.id.equals(id))).getSingle();
+        if (expense.status != 'posted') throw const RecordException(RecordError.inUse, 'expense');
+        await _reverseCash(actor, 'expense', id);
+        await (db.update(db.expenses)..where((e) => e.id.equals(id)))
+            .write(const ExpensesCompanion(status: Value('reversed')));
+        await log(actor, 'expense.reversed', 'expense', id, {'reason': why});
+      });
+
   Future<List<SalesInvoice>> invoices({int limit = 200}) => (db.select(db.salesInvoices)
         ..orderBy([(v) => OrderingTerm.desc(v.issuedAt)])
         ..limit(limit))

@@ -32,12 +32,52 @@ typedef ApprovalItem = ({
   String? customer,
   Map<String, String> productNames,
   List<Warning> warnings,
-  String? reason,
+  String? trip,
+
+  /// Numbers of the invoice and of other waiting operations of this customer.
+  List<String> related,
+
+  /// What was asked, answered and noted, oldest first.
+  List<({String action, String reason})> history,
 });
 
 typedef ExceptionInvoice = ({SalesInvoice invoice, String customer, String representative});
 
 enum ExceptionResolution { recover, chargeRepresentative, writeOff }
+
+/// Writes who decided what, and moves the operation to [state]. The caller has
+/// checked the permission and holds the transaction.
+Future<void> recordDecision(
+    Repository by, Actor actor, SyncOperation op, String state, String action,
+    [String? reason]) async {
+  final db = by.db;
+  final request =
+      await (db.select(db.approvalRequests)..where((r) => r.opId.equals(op.opId))).getSingleOrNull();
+  final requestId = request?.id ?? by.newId();
+  final status = switch (state) {
+    'approved' || 'rejected' || 'clarification' || 'flagged' => state,
+    _ => 'open',
+  };
+  final decided = state == 'approved' || state == 'rejected';
+  await db.into(db.approvalRequests).insertOnConflictUpdate(ApprovalRequestsCompanion.insert(
+      id: requestId,
+      opId: Value(op.opId),
+      subjectType: op.type,
+      subjectId: op.opId,
+      status: status,
+      createdAt: request?.createdAt ?? by.now,
+      decidedAt: Value(decided ? by.now : null)));
+  await db.into(db.approvalActions).insert(ApprovalActionsCompanion.insert(
+      id: by.newId(),
+      requestId: requestId,
+      action: action,
+      reason: Value(reason),
+      userId: actor.userId,
+      actedAt: by.now));
+  await (db.update(db.syncOperations)..where((o) => o.opId.equals(op.opId)))
+      .write(SyncOperationsCompanion(state: Value(state), stateChangedAt: Value(by.now)));
+  await by.log(actor, 'approval.$action', 'operation', op.opId, reason == null ? null : {'reason': reason});
+}
 
 class Approvals extends Repository {
   Approvals(super.db, super.audit,
@@ -52,7 +92,8 @@ class Approvals extends Repository {
     'collection',
     'customer_return',
     'expense',
-    'customer_request'
+    'customer_request',
+    'settlement'
   };
   static const _open = {'received', 'under_review', 'clarification', 'flagged', 'conflict'};
 
@@ -60,28 +101,46 @@ class Approvals extends Repository {
     final items = <ApprovalItem>[];
     final names = {for (final p in await db.select(db.products).get()) p.id: p.nameAr};
     final customers = {for (final c in await db.select(db.customers).get()) c.id: c.name};
-    for (final op in await inbox.incoming(limit: 1000)) {
-      final type = op.operation.type;
-      if (!needsDecision.contains(type) || !_open.contains(op.operation.state)) continue;
-      final customerId = (op.payload['customerId'] ?? op.payload['customer_id']) as String?;
+    final trips = {for (final x in await db.select(db.trips).get()) x.id: x.number};
+    String? customerOf(IncomingOperation op) =>
+        (op.payload['customerId'] ?? op.payload['customer_id']) as String?;
+    final all = await inbox.incoming(limit: 1000);
+    final waiting = [
+      for (final op in all)
+        if (needsDecision.contains(op.operation.type) && _open.contains(op.operation.state)) op
+    ];
+    for (final op in waiting) {
+      final customerId = customerOf(op);
+      final invoice = op.payload['invoice_ref'];
       items.add((
         incoming: op,
         customer: customers[customerId],
         productNames: names,
         warnings: await _warnings(op, customerId),
-        reason: await _lastReason(op.operation.opId),
+        trip: trips[op.operation.tripId],
+        related: [
+          for (final other in all)
+            if (other != op &&
+                other.payload['number'] is String &&
+                ((invoice != null && other.payload['id'] == invoice) ||
+                    other.payload['invoice_ref'] != null && other.payload['invoice_ref'] == op.payload['id'] ||
+                    customerId != null && customerOf(other) == customerId && waiting.contains(other)))
+              other.payload['number']! as String
+        ],
+        history: await _history(op.operation.opId),
       ));
     }
     return items.reversed.toList();
   }
 
-  Future<String?> _lastReason(String opId) async {
-    final row = await db.customSelect(
-        'SELECT a.reason FROM approval_actions a JOIN approval_requests r ON r.id = a.request_id '
-        'WHERE r.op_id = ? AND a.reason IS NOT NULL ORDER BY a.acted_at DESC, a.id DESC LIMIT 1',
-        variables: [Variable.withString(opId)]).getSingleOrNull();
-    return row?.read<String>('reason');
-  }
+  Future<List<({String action, String reason})>> _history(String opId) async => [
+        for (final row in await db.customSelect(
+            'SELECT a."action" AS action, a.reason FROM approval_actions a '
+            'JOIN approval_requests r ON r.id = a.request_id '
+            'WHERE r.op_id = ? AND a.reason IS NOT NULL ORDER BY a.acted_at, a.id',
+            variables: [Variable.withString(opId)]).get())
+          (action: row.read<String>('action'), reason: row.read<String>('reason'))
+      ];
 
   Future<List<Warning>> _warnings(IncomingOperation op, String? customerId) async {
     final found = <Warning>{};
@@ -143,35 +202,6 @@ class Approvals extends Repository {
     return op;
   }
 
-  Future<void> _record(Actor actor, SyncOperation op, String state, String action, [String? reason]) async {
-    final request =
-        await (db.select(db.approvalRequests)..where((r) => r.opId.equals(op.opId))).getSingleOrNull();
-    final requestId = request?.id ?? newId();
-    final status = switch (state) {
-      'approved' || 'rejected' || 'clarification' || 'flagged' => state,
-      _ => 'open',
-    };
-    final decided = state == 'approved' || state == 'rejected';
-    await db.into(db.approvalRequests).insertOnConflictUpdate(ApprovalRequestsCompanion.insert(
-        id: requestId,
-        opId: Value(op.opId),
-        subjectType: op.type,
-        subjectId: op.opId,
-        status: status,
-        createdAt: request?.createdAt ?? now,
-        decidedAt: Value(decided ? now : null)));
-    await db.into(db.approvalActions).insert(ApprovalActionsCompanion.insert(
-        id: newId(),
-        requestId: requestId,
-        action: action,
-        reason: Value(reason),
-        userId: actor.userId,
-        actedAt: now));
-    await (db.update(db.syncOperations)..where((o) => o.opId.equals(op.opId)))
-        .write(SyncOperationsCompanion(state: Value(state), stateChangedAt: Value(now)));
-    await log(actor, 'approval.$action', 'operation', op.opId, reason == null ? null : {'reason': reason});
-  }
-
   /// Posts the money and, for returns, puts the goods where the inspection
   /// says. [conditions] maps a returned line id to its approved condition.
   Future<void> approve(Actor actor, String opId, {Map<String, String> conditions = const {}}) =>
@@ -193,8 +223,11 @@ class Approvals extends Repository {
             await _postExpense(actor, op, payload);
           case 'customer_request':
             await _setCustomer(payload, 'active');
+          case 'settlement':
+            // Decided by settling the trip, where the goods and cash are counted.
+            throw const RecordException(RecordError.inUse, 'use_settlement');
         }
-        await _record(actor, op, 'approved', 'approve');
+        await recordDecision(this, actor, op, 'approved', 'approve');
       });
 
   Future<void> reject(Actor actor, String opId, String reason) =>
@@ -209,7 +242,7 @@ class Approvals extends Repository {
         if (invoice != null && op.state != 'conflict') {
           await _insertInvoice(op, invoice, status: 'rejected', delivery: 'exception');
         }
-        await _record(actor, op, 'rejected', 'reject', why);
+        await recordDecision(this, actor, op, 'rejected', 'reject', why);
       });
 
   /// Sets an operation aside to ask the representative, or to investigate.
@@ -217,7 +250,7 @@ class Approvals extends Repository {
       change(actor, Permission.approvalsDecide, () async {
         final op = await _operation(opId);
         if (op.state == 'conflict') throw const RecordException(RecordError.inUse, 'conflict');
-        await _record(actor, op, flag ? 'flagged' : 'clarification', flag ? 'flag' : 'request_clarification',
+        await recordDecision(this, actor, op, flag ? 'flagged' : 'clarification', flag ? 'flag' : 'request_clarification',
             Repository.need(reason, 'reason'));
       });
 
@@ -226,7 +259,7 @@ class Approvals extends Repository {
         if (op.state != 'flagged' && op.state != 'clarification') {
           throw RecordException(RecordError.inUse, op.state);
         }
-        await _record(actor, op, 'under_review', op.state == 'flagged' ? 'unflag' : 'clarify');
+        await recordDecision(this, actor, op, 'under_review', op.state == 'flagged' ? 'unflag' : 'clarify');
       });
 
   /// Returns what still prevents it, or null once the goods are recorded.

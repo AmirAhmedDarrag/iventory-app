@@ -29,7 +29,7 @@ A trigger cannot stop code from writing `stock_balances` directly; only the ledg
 |---|---|
 | Identity | users, roles, permissions, role_permissions, user_devices, registered_devices, audit_logs |
 | Catalog | products, categories, brands, units, product_units, product_prices, customer_prices, batches |
-| Inventory | warehouses, warehouse_locations, suppliers, stock_accounts, inventory_movements, stock_balances, stock_reservations, stock_adjustments, stock_counts, stock_count_items |
+| Inventory | warehouses, warehouse_locations, suppliers, stock_accounts, inventory_movements, stock_balances, stock_reservations, stock_adjustments, stock_adjustment_items, stock_counts, stock_count_items |
 | Customers | customers, customer_addresses, customer_visits, customer_notes |
 | Trips | representatives, routes, route_customers, trips, trip_customers, dispatch_orders, dispatch_order_items, stock_handovers |
 | Sales | sales_invoices, sales_invoice_items, invoice_payments, sales_promotions, discounts |

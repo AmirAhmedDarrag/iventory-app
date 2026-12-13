@@ -14,7 +14,7 @@ String bucketText(Strings s, Bucket bucket) => switch (bucket) {
       Bucket.quarantine => s.bucketQuarantine,
     };
 
-typedef _Data = ({List<Warehouse> warehouses, List<StockRow> stock, StockCount? count});
+typedef _Data = ({List<Warehouse> warehouses, List<StockRow> stock, StockCount? count, bool waiting});
 
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
@@ -38,6 +38,7 @@ class _StockState extends ConsumerState<StockScreen> {
       warehouses: warehouses,
       stock: selected == null ? <StockRow>[] : await inventory.stock(selected),
       count: counts.where((c) => c.warehouseId == selected && c.status == 'open').firstOrNull,
+      waiting: counts.any((c) => c.warehouseId == selected && c.status == 'counted'),
     );
   }
 
@@ -59,8 +60,15 @@ class _StockState extends ConsumerState<StockScreen> {
     _reload();
   }
 
-  Future<void> _open(Widget dialog) async {
-    if (await showForm(context, dialog)) _reload();
+  /// [adjusts]: the form changes stock in a way that may need approval.
+  Future<void> _open(Widget dialog, {bool adjusts = false}) async {
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await showForm(context, dialog)) return;
+    if (adjusts && !ref.may(Permission.approvalsDecide)) {
+      messenger.showSnackBar(SnackBar(content: Text(s.sentForApproval)));
+    }
+    _reload();
   }
 
   Future<void> _count(StockCount? open) async {
@@ -105,8 +113,11 @@ class _StockState extends ConsumerState<StockScreen> {
                     onPressed: () => _open(_ReceiveDialog(warehouseId: _warehouse!)),
                     icon: const Icon(Icons.local_shipping_outlined),
                     label: Text(s.receive)),
-                OutlinedButton.icon(
-                    onPressed: () => _count(data.count),
+                if (data.waiting)
+                  StatusBadge(label: s.countWaiting, tone: StatusTone.warning)
+                else
+                  OutlinedButton.icon(
+                      onPressed: () => _count(data.count),
                     icon: const Icon(Icons.fact_check_outlined),
                     label: Text(data.count == null ? s.startCount : s.continueCount)),
               ],
@@ -130,10 +141,12 @@ class _StockState extends ConsumerState<StockScreen> {
                 [
                   if (may)
                     PopupMenuButton<String>(
-                      onSelected: (action) => _open(switch (action) {
-                        'transfer' => _TransferDialog(row: row, from: _warehouse!, warehouses: warehouses),
-                        _ => _AdjustDialog(row: row, warehouseId: _warehouse!, writeOff: action == 'writeOff'),
-                      }),
+                      onSelected: (action) => _open(
+                          switch (action) {
+                            'transfer' => _TransferDialog(row: row, from: _warehouse!, warehouses: warehouses),
+                            _ => _AdjustDialog(row: row, warehouseId: _warehouse!, writeOff: action == 'writeOff'),
+                          },
+                          adjusts: true),
                       itemBuilder: (context) => [
                         if (row.bucket == Bucket.sellable && warehouses.length > 1)
                           PopupMenuItem(value: 'transfer', child: Text(s.transfer)),

@@ -2,6 +2,8 @@
 /// for every difference.
 library;
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 
@@ -49,7 +51,11 @@ typedef SettlementPreview = ({
   int undecided,
   int exceptions,
   List<SettlementLine> lines,
+  SubmittedCount? submitted,
 });
+
+/// What the representative counted and sent from the phone.
+typedef SubmittedCount = ({String opId, int cash, Map<String, int> counted, String? note});
 
 class Settlements extends Repository {
   Settlements(super.db, super.audit, {required this.inventory, required this.finance, super.clock});
@@ -122,7 +128,7 @@ GROUP BY m.type''', [rep, batch, since]))
     }
 
     Future<int> number(String sql, List<Object> args) async => (await _rows(sql, args)).single['n'] as int? ?? 0;
-    final types = Approvals.needsDecision.map((t) => "'$t'").join(',');
+    final types = Approvals.needsDecision.where((t) => t != 'settlement').map((t) => "'$t'").join(',');
     return (
       trip: trip,
       representative: name,
@@ -147,7 +153,34 @@ GROUP BY m.type''', [rep, batch, since]))
           "SELECT count(*) AS n FROM sales_invoices WHERE representative_id = ? AND delivery_status = 'exception'",
           [rep]),
       lines: lines,
+      submitted: await _submitted(tripId),
     );
+  }
+
+  Future<List<SyncOperation>> _submissions(String tripId) => (db.select(db.syncOperations)
+        ..where((o) =>
+            o.tripId.equals(tripId) &
+            o.type.equals('settlement') &
+            o.state.isIn(const ['received', 'under_review', 'clarification', 'flagged']))
+        ..orderBy([(o) => OrderingTerm.desc(o.deviceSeq)]))
+      .get();
+
+  Future<SubmittedCount?> _submitted(String tripId) async {
+    final op = (await _submissions(tripId)).firstOrNull;
+    if (op == null) return null;
+    final payload = jsonDecode(op.payload) as Map<String, Object?>;
+    if (payload case {'actualCash': final int cash, 'items': final List<Object?> items}) {
+      return (
+        opId: op.opId,
+        cash: cash,
+        counted: {
+          for (final item in items)
+            if (item case {'batch_id': final String batch, 'qty': final int quantity}) batch: quantity
+        },
+        note: payload['note'] as String?,
+      );
+    }
+    return null;
   }
 
   /// Takes the counted cash and goods into the office and closes the trip.
@@ -298,7 +331,13 @@ GROUP BY m.type''', [rep, batch, since]))
           // Charged or carried forward: it simply stays owed.
         }
 
+        // What the phone sent for this trip is decided by this settlement.
+        final sent = await _submissions(tripId);
+        for (final op in sent) {
+          await recordDecision(this, actor, op, 'approved', 'approve');
+        }
         await (db.update(db.dailySettlements)..where((s) => s.id.equals(id))).write(DailySettlementsCompanion(
+            opId: Value(sent.firstOrNull?.opId),
             status: const Value('approved'), approvedBy: Value(actor.userId), approvedAt: Value(now)));
         await (db.update(db.trips)..where((t) => t.id.equals(tripId))).write(
             TripsCompanion(status: const Value('closed'), closedAt: Value(now), updatedAt: Value(now)));

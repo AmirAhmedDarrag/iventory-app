@@ -68,6 +68,8 @@ class Inbox {
     'visit',
     'customer_request',
     'load_confirmation',
+    'settlement',
+    'clarification_reply',
   };
   static const maxAttachmentBytes = 8 * 1024 * 1024;
 
@@ -172,6 +174,8 @@ class Inbox {
       Submitter from, SubmittedOperation op, Map<String, Object?> payload, String? tripId) async {
     final actor = Actor(userId: from.userId, role: Role.representative, displayName: '');
     switch (op.type) {
+      case 'clarification_reply':
+        await _reply(from, payload);
       case 'sales_invoice':
       case 'customer_return':
         final sale = op.type == 'sales_invoice';
@@ -295,6 +299,33 @@ class Inbox {
         }
         return problem;
       });
+
+  /// The representative's answer puts the operation back under review. An
+  /// answer to something no longer waiting for one is only kept.
+  Future<void> _reply(Submitter from, Map<String, Object?> payload) async {
+    if (payload case {'opId': final String opId, 'text': final String text}) {
+      final original = await (db.select(db.syncOperations)
+            ..where((o) =>
+                o.opId.equals(opId) &
+                o.representativeId.equals(from.representativeId) &
+                o.state.equals('clarification')))
+          .getSingleOrNull();
+      if (original == null) return;
+      final request =
+          await (db.select(db.approvalRequests)..where((r) => r.opId.equals(opId))).getSingle();
+      await db.into(db.approvalActions).insert(ApprovalActionsCompanion.insert(
+          id: const Uuid().v7(),
+          requestId: request.id,
+          action: 'clarify',
+          reason: Value(text),
+          userId: from.userId,
+          actedAt: _now));
+      await (db.update(db.approvalRequests)..where((r) => r.id.equals(request.id)))
+          .write(const ApprovalRequestsCompanion(status: Value('open')));
+      await (db.update(db.syncOperations)..where((o) => o.opId.equals(opId)))
+          .write(SyncOperationsCompanion(state: const Value('under_review'), stateChangedAt: Value(_now)));
+    }
+  }
 
   Future<String> _customerCode() async {
     final row = await (db.select(db.documentSequences)..where((s) => s.name.equals('customer'))).getSingleOrNull();

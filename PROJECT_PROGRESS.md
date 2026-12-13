@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 7 (approval and accounting): built.** Checked on macOS only; the phone screens were not re-run on the simulator.
+**Phase 7 (approval and accounting): built, with its gaps closed.** Checked on macOS and the iOS simulator.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
@@ -18,14 +18,19 @@
 - [x] Exceptions for goods on rejected invoices; reversing a posted invoice
 - [x] Cashboxes, custody accounts, receipt and payment vouchers
 - [x] End-of-trip settlement with explained differences
+- [x] End-of-day count sent from the phone; clarification answered from the phone
+- [x] Stock counts by non-approvers wait for approval; reversing receipts and payments
+- [x] Trip, related operations and question history on approval cards
+- [x] Transfers, set-asides and write-offs by non-approvers wait for approval
+- [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
 
 ### Checks
-`flutter analyze` clean · unit tests: data 33, server 8, phone 17 (4 of them approval and settlement, checking stock and money) · screen tests on macOS: foundation and a business day including approval and a settlement with shortages.
+`flutter analyze` clean · unit tests: data 33, server 8, phone 22 (9 of them approval and settlement) · screen tests: desktop on macOS (foundation; business day including settlement, count approval, voucher PDF and reversal), phone on the iOS 26.5 simulator (full day, collection receipt, clarification reply, end-of-day count).
 
 ### Not done or not verified
-- Inventory counts apply immediately; representatives cannot submit a settlement or answer a clarification from the phone.
-- Approval cards do not show the trip or related operations.
-- Only invoices can be reversed; receipts and vouchers are not printed. A rejected collection leaves the cash unrecorded until settlement shows it as extra.
+- PDFs are produced, but saving through the file dialog, the share sheet and real printers were not tried.
+- The desktop card for a waiting transfer or write-off is covered by logic tests, not a screen test.
+- The new adjustment table was added to database schema 1, as nothing has been released. A development database made earlier must be deleted.
 - Desktop photos are stored unencrypted on both sides.
 - Download is one full copy each time, not the change feed in the protocol design. Large catalogues are untested.
 - Syncing runs only while the phone app is open.

@@ -141,6 +141,17 @@ class _TodayState extends State<_Today> with Busy {
             icon: const Icon(Icons.payments_outlined),
             label: Text(s.newExpense)),
         const SizedBox(height: Space.s),
+        if (day.trip != null)
+          OutlinedButton.icon(
+              onPressed: () async {
+                if (await push<Object>(context, SettlementForm(c)) != null) {
+                  c.changed();
+                  if (mounted) setState(() => _done = s.settlementSent);
+                }
+              },
+              icon: const Icon(Icons.task_alt),
+              label: Text(s.sendSettlement)),
+        const SizedBox(height: Space.s),
         TextButton(onPressed: c.signOut, child: Text(s.signOut)),
       ]);
     });
@@ -250,8 +261,10 @@ class ActivityTile extends StatelessWidget {
       'invoice' => (s.invoiceWord, Icons.receipt_long_outlined),
       'collection' => (s.collection, Icons.payments_outlined),
       'return' => (s.returnWord, Icons.assignment_return_outlined),
+      'settlement' => (s.sendSettlement, Icons.task_alt),
       _ => (s.expenseWord, Icons.local_gas_station_outlined),
     };
+    final asked = activity.state == 'clarification';
     return ListTile(
       leading: Icon(icon),
       title: Text([label, if (activity.customer.isNotEmpty) activity.customer].join(' · ')),
@@ -268,11 +281,19 @@ class ActivityTile extends StatelessWidget {
           'failed' => s.failedState,
           _ => s.pendingSync,
         },
+        if (asked) '${s.officeAsks}: ${activity.reason ?? ''} — ${s.replyWord}',
+        if (activity.state == 'rejected' && activity.reason != null) activity.reason!,
       ].join(' · ')),
       trailing: Text(money(activity.amount), style: Theme.of(context).textTheme.titleMedium),
-      onTap: activity.kind == 'invoice'
-          ? () => push<void>(context, ReceiptScreen(controller, activity.id))
-          : null,
+      onTap: asked
+          ? () async {
+              if (await push<Object>(context, ReplyForm(controller, activity)) != null) controller.changed();
+            }
+          : switch (activity.kind) {
+              'invoice' => () => push<void>(context, ReceiptScreen(controller, activity.id)),
+              'collection' || 'return' => () => push<void>(context, DocumentScreen(controller, activity)),
+              _ => null,
+            },
     );
   }
 }

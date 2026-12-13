@@ -2,6 +2,8 @@
 
 ## Unreleased
 ### Added
+- Approval of transfers, set-asides and write-offs; PDF collection and return receipts and receipt and payment vouchers.
+- End-of-day count and clarification replies from the phone; approval of stock counts; reversing receipts and payments.
 - Phase 7 approval and accounting: Approval Center, posting, exceptions, cash accounts and vouchers, invoice reversal, settlement.
 - Phase 6 synchronisation: signed uploads, conflicts, retry, resumable photos, re-send after restore, load confirmation, incoming screen.
 - Phase 5 representative app: data download, offline sales, collections, returns, expenses, visits, receipts, signed outbox.

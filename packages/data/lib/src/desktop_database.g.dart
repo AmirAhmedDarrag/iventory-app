@@ -16819,6 +16819,639 @@ class StockAdjustmentsCompanion extends UpdateCompanion<StockAdjustment> {
   }
 }
 
+class StockAdjustmentItems extends Table
+    with TableInfo<StockAdjustmentItems, StockAdjustmentItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  StockAdjustmentItems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _adjustmentIdMeta = const VerificationMeta(
+    'adjustmentId',
+  );
+  late final GeneratedColumn<String> adjustmentId = GeneratedColumn<String>(
+    'adjustment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES stock_adjustments(id)',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (kind IN (\'transfer\', \'reclassify\', \'write_off\'))',
+  );
+  static const VerificationMeta _warehouseIdMeta = const VerificationMeta(
+    'warehouseId',
+  );
+  late final GeneratedColumn<String> warehouseId = GeneratedColumn<String>(
+    'warehouse_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES warehouses(id)',
+  );
+  static const VerificationMeta _toWarehouseIdMeta = const VerificationMeta(
+    'toWarehouseId',
+  );
+  late final GeneratedColumn<String> toWarehouseId = GeneratedColumn<String>(
+    'to_warehouse_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES warehouses(id)',
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES products(id)',
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES batches(id)',
+  );
+  static const VerificationMeta _fromBucketMeta = const VerificationMeta(
+    'fromBucket',
+  );
+  late final GeneratedColumn<String> fromBucket = GeneratedColumn<String>(
+    'from_bucket',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _toBucketMeta = const VerificationMeta(
+    'toBucket',
+  );
+  late final GeneratedColumn<String> toBucket = GeneratedColumn<String>(
+    'to_bucket',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _qtyMeta = const VerificationMeta('qty');
+  late final GeneratedColumn<int> qty = GeneratedColumn<int>(
+    'qty',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (qty > 0)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    adjustmentId,
+    kind,
+    warehouseId,
+    toWarehouseId,
+    productId,
+    batchId,
+    fromBucket,
+    toBucket,
+    qty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_adjustment_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StockAdjustmentItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('adjustment_id')) {
+      context.handle(
+        _adjustmentIdMeta,
+        adjustmentId.isAcceptableOrUnknown(
+          data['adjustment_id']!,
+          _adjustmentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_adjustmentIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('warehouse_id')) {
+      context.handle(
+        _warehouseIdMeta,
+        warehouseId.isAcceptableOrUnknown(
+          data['warehouse_id']!,
+          _warehouseIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_warehouseIdMeta);
+    }
+    if (data.containsKey('to_warehouse_id')) {
+      context.handle(
+        _toWarehouseIdMeta,
+        toWarehouseId.isAcceptableOrUnknown(
+          data['to_warehouse_id']!,
+          _toWarehouseIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    }
+    if (data.containsKey('from_bucket')) {
+      context.handle(
+        _fromBucketMeta,
+        fromBucket.isAcceptableOrUnknown(data['from_bucket']!, _fromBucketMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromBucketMeta);
+    }
+    if (data.containsKey('to_bucket')) {
+      context.handle(
+        _toBucketMeta,
+        toBucket.isAcceptableOrUnknown(data['to_bucket']!, _toBucketMeta),
+      );
+    }
+    if (data.containsKey('qty')) {
+      context.handle(
+        _qtyMeta,
+        qty.isAcceptableOrUnknown(data['qty']!, _qtyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_qtyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockAdjustmentItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockAdjustmentItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      adjustmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}adjustment_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      warehouseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}warehouse_id'],
+      )!,
+      toWarehouseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_warehouse_id'],
+      ),
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
+      fromBucket: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_bucket'],
+      )!,
+      toBucket: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_bucket'],
+      ),
+      qty: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qty'],
+      )!,
+    );
+  }
+
+  @override
+  StockAdjustmentItems createAlias(String alias) {
+    return StockAdjustmentItems(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class StockAdjustmentItem extends DataClass
+    implements Insertable<StockAdjustmentItem> {
+  final String id;
+  final String adjustmentId;
+  final String kind;
+  final String warehouseId;
+  final String? toWarehouseId;
+  final String productId;
+  final String? batchId;
+  final String fromBucket;
+  final String? toBucket;
+  final int qty;
+  const StockAdjustmentItem({
+    required this.id,
+    required this.adjustmentId,
+    required this.kind,
+    required this.warehouseId,
+    this.toWarehouseId,
+    required this.productId,
+    this.batchId,
+    required this.fromBucket,
+    this.toBucket,
+    required this.qty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['adjustment_id'] = Variable<String>(adjustmentId);
+    map['kind'] = Variable<String>(kind);
+    map['warehouse_id'] = Variable<String>(warehouseId);
+    if (!nullToAbsent || toWarehouseId != null) {
+      map['to_warehouse_id'] = Variable<String>(toWarehouseId);
+    }
+    map['product_id'] = Variable<String>(productId);
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
+    map['from_bucket'] = Variable<String>(fromBucket);
+    if (!nullToAbsent || toBucket != null) {
+      map['to_bucket'] = Variable<String>(toBucket);
+    }
+    map['qty'] = Variable<int>(qty);
+    return map;
+  }
+
+  StockAdjustmentItemsCompanion toCompanion(bool nullToAbsent) {
+    return StockAdjustmentItemsCompanion(
+      id: Value(id),
+      adjustmentId: Value(adjustmentId),
+      kind: Value(kind),
+      warehouseId: Value(warehouseId),
+      toWarehouseId: toWarehouseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toWarehouseId),
+      productId: Value(productId),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
+      fromBucket: Value(fromBucket),
+      toBucket: toBucket == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toBucket),
+      qty: Value(qty),
+    );
+  }
+
+  factory StockAdjustmentItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockAdjustmentItem(
+      id: serializer.fromJson<String>(json['id']),
+      adjustmentId: serializer.fromJson<String>(json['adjustment_id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      warehouseId: serializer.fromJson<String>(json['warehouse_id']),
+      toWarehouseId: serializer.fromJson<String?>(json['to_warehouse_id']),
+      productId: serializer.fromJson<String>(json['product_id']),
+      batchId: serializer.fromJson<String?>(json['batch_id']),
+      fromBucket: serializer.fromJson<String>(json['from_bucket']),
+      toBucket: serializer.fromJson<String?>(json['to_bucket']),
+      qty: serializer.fromJson<int>(json['qty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'adjustment_id': serializer.toJson<String>(adjustmentId),
+      'kind': serializer.toJson<String>(kind),
+      'warehouse_id': serializer.toJson<String>(warehouseId),
+      'to_warehouse_id': serializer.toJson<String?>(toWarehouseId),
+      'product_id': serializer.toJson<String>(productId),
+      'batch_id': serializer.toJson<String?>(batchId),
+      'from_bucket': serializer.toJson<String>(fromBucket),
+      'to_bucket': serializer.toJson<String?>(toBucket),
+      'qty': serializer.toJson<int>(qty),
+    };
+  }
+
+  StockAdjustmentItem copyWith({
+    String? id,
+    String? adjustmentId,
+    String? kind,
+    String? warehouseId,
+    Value<String?> toWarehouseId = const Value.absent(),
+    String? productId,
+    Value<String?> batchId = const Value.absent(),
+    String? fromBucket,
+    Value<String?> toBucket = const Value.absent(),
+    int? qty,
+  }) => StockAdjustmentItem(
+    id: id ?? this.id,
+    adjustmentId: adjustmentId ?? this.adjustmentId,
+    kind: kind ?? this.kind,
+    warehouseId: warehouseId ?? this.warehouseId,
+    toWarehouseId: toWarehouseId.present
+        ? toWarehouseId.value
+        : this.toWarehouseId,
+    productId: productId ?? this.productId,
+    batchId: batchId.present ? batchId.value : this.batchId,
+    fromBucket: fromBucket ?? this.fromBucket,
+    toBucket: toBucket.present ? toBucket.value : this.toBucket,
+    qty: qty ?? this.qty,
+  );
+  StockAdjustmentItem copyWithCompanion(StockAdjustmentItemsCompanion data) {
+    return StockAdjustmentItem(
+      id: data.id.present ? data.id.value : this.id,
+      adjustmentId: data.adjustmentId.present
+          ? data.adjustmentId.value
+          : this.adjustmentId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      warehouseId: data.warehouseId.present
+          ? data.warehouseId.value
+          : this.warehouseId,
+      toWarehouseId: data.toWarehouseId.present
+          ? data.toWarehouseId.value
+          : this.toWarehouseId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      fromBucket: data.fromBucket.present
+          ? data.fromBucket.value
+          : this.fromBucket,
+      toBucket: data.toBucket.present ? data.toBucket.value : this.toBucket,
+      qty: data.qty.present ? data.qty.value : this.qty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockAdjustmentItem(')
+          ..write('id: $id, ')
+          ..write('adjustmentId: $adjustmentId, ')
+          ..write('kind: $kind, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('toWarehouseId: $toWarehouseId, ')
+          ..write('productId: $productId, ')
+          ..write('batchId: $batchId, ')
+          ..write('fromBucket: $fromBucket, ')
+          ..write('toBucket: $toBucket, ')
+          ..write('qty: $qty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    adjustmentId,
+    kind,
+    warehouseId,
+    toWarehouseId,
+    productId,
+    batchId,
+    fromBucket,
+    toBucket,
+    qty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockAdjustmentItem &&
+          other.id == this.id &&
+          other.adjustmentId == this.adjustmentId &&
+          other.kind == this.kind &&
+          other.warehouseId == this.warehouseId &&
+          other.toWarehouseId == this.toWarehouseId &&
+          other.productId == this.productId &&
+          other.batchId == this.batchId &&
+          other.fromBucket == this.fromBucket &&
+          other.toBucket == this.toBucket &&
+          other.qty == this.qty);
+}
+
+class StockAdjustmentItemsCompanion
+    extends UpdateCompanion<StockAdjustmentItem> {
+  final Value<String> id;
+  final Value<String> adjustmentId;
+  final Value<String> kind;
+  final Value<String> warehouseId;
+  final Value<String?> toWarehouseId;
+  final Value<String> productId;
+  final Value<String?> batchId;
+  final Value<String> fromBucket;
+  final Value<String?> toBucket;
+  final Value<int> qty;
+  final Value<int> rowid;
+  const StockAdjustmentItemsCompanion({
+    this.id = const Value.absent(),
+    this.adjustmentId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.warehouseId = const Value.absent(),
+    this.toWarehouseId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.fromBucket = const Value.absent(),
+    this.toBucket = const Value.absent(),
+    this.qty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockAdjustmentItemsCompanion.insert({
+    required String id,
+    required String adjustmentId,
+    required String kind,
+    required String warehouseId,
+    this.toWarehouseId = const Value.absent(),
+    required String productId,
+    this.batchId = const Value.absent(),
+    required String fromBucket,
+    this.toBucket = const Value.absent(),
+    required int qty,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       adjustmentId = Value(adjustmentId),
+       kind = Value(kind),
+       warehouseId = Value(warehouseId),
+       productId = Value(productId),
+       fromBucket = Value(fromBucket),
+       qty = Value(qty);
+  static Insertable<StockAdjustmentItem> custom({
+    Expression<String>? id,
+    Expression<String>? adjustmentId,
+    Expression<String>? kind,
+    Expression<String>? warehouseId,
+    Expression<String>? toWarehouseId,
+    Expression<String>? productId,
+    Expression<String>? batchId,
+    Expression<String>? fromBucket,
+    Expression<String>? toBucket,
+    Expression<int>? qty,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (adjustmentId != null) 'adjustment_id': adjustmentId,
+      if (kind != null) 'kind': kind,
+      if (warehouseId != null) 'warehouse_id': warehouseId,
+      if (toWarehouseId != null) 'to_warehouse_id': toWarehouseId,
+      if (productId != null) 'product_id': productId,
+      if (batchId != null) 'batch_id': batchId,
+      if (fromBucket != null) 'from_bucket': fromBucket,
+      if (toBucket != null) 'to_bucket': toBucket,
+      if (qty != null) 'qty': qty,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockAdjustmentItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? adjustmentId,
+    Value<String>? kind,
+    Value<String>? warehouseId,
+    Value<String?>? toWarehouseId,
+    Value<String>? productId,
+    Value<String?>? batchId,
+    Value<String>? fromBucket,
+    Value<String?>? toBucket,
+    Value<int>? qty,
+    Value<int>? rowid,
+  }) {
+    return StockAdjustmentItemsCompanion(
+      id: id ?? this.id,
+      adjustmentId: adjustmentId ?? this.adjustmentId,
+      kind: kind ?? this.kind,
+      warehouseId: warehouseId ?? this.warehouseId,
+      toWarehouseId: toWarehouseId ?? this.toWarehouseId,
+      productId: productId ?? this.productId,
+      batchId: batchId ?? this.batchId,
+      fromBucket: fromBucket ?? this.fromBucket,
+      toBucket: toBucket ?? this.toBucket,
+      qty: qty ?? this.qty,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (adjustmentId.present) {
+      map['adjustment_id'] = Variable<String>(adjustmentId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (warehouseId.present) {
+      map['warehouse_id'] = Variable<String>(warehouseId.value);
+    }
+    if (toWarehouseId.present) {
+      map['to_warehouse_id'] = Variable<String>(toWarehouseId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (fromBucket.present) {
+      map['from_bucket'] = Variable<String>(fromBucket.value);
+    }
+    if (toBucket.present) {
+      map['to_bucket'] = Variable<String>(toBucket.value);
+    }
+    if (qty.present) {
+      map['qty'] = Variable<int>(qty.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockAdjustmentItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('adjustmentId: $adjustmentId, ')
+          ..write('kind: $kind, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('toWarehouseId: $toWarehouseId, ')
+          ..write('productId: $productId, ')
+          ..write('batchId: $batchId, ')
+          ..write('fromBucket: $fromBucket, ')
+          ..write('toBucket: $toBucket, ')
+          ..write('qty: $qty, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class StockCounts extends Table with TableInfo<StockCounts, StockCount> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -35199,6 +35832,9 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
   );
   late final StockReservations stockReservations = StockReservations(this);
   late final StockAdjustments stockAdjustments = StockAdjustments(this);
+  late final StockAdjustmentItems stockAdjustmentItems = StockAdjustmentItems(
+    this,
+  );
   late final StockCounts stockCounts = StockCounts(this);
   late final StockCountItems stockCountItems = StockCountItems(this);
   late final WarehouseStock warehouseStock = WarehouseStock(this);
@@ -35337,6 +35973,7 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
     trgMovementNoDelete,
     stockReservations,
     stockAdjustments,
+    stockAdjustmentItems,
     stockCounts,
     stockCountItems,
     warehouseStock,
@@ -40370,6 +41007,27 @@ final class $ProductsReferences
     );
   }
 
+  static MultiTypedResultKey<StockAdjustmentItems, List<StockAdjustmentItem>>
+  _stockAdjustmentItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockAdjustmentItems,
+        aliasName: 'products__id__stock_adjustment_items__product_id',
+      );
+
+  $StockAdjustmentItemsProcessedTableManager get stockAdjustmentItemsRefs {
+    final manager = $StockAdjustmentItemsTableManager(
+      $_db,
+      $_db.stockAdjustmentItems,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockAdjustmentItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<StockCountItems, List<StockCountItem>>
   _stockCountItemsRefsTable(_$DesktopDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -40774,6 +41432,31 @@ class $ProductsFilterComposer extends Composer<_$DesktopDatabase, Products> {
           }) => $StockReservationsFilterComposer(
             $db: $db,
             $table: $db.stockReservations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stockAdjustmentItemsRefs(
+    Expression<bool> Function($StockAdjustmentItemsFilterComposer f) f,
+  ) {
+    final $StockAdjustmentItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsFilterComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -41340,6 +42023,31 @@ class $ProductsAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> stockAdjustmentItemsRefs<T extends Object>(
+    Expression<T> Function($StockAdjustmentItemsAnnotationComposer a) f,
+  ) {
+    final $StockAdjustmentItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> stockCountItemsRefs<T extends Object>(
     Expression<T> Function($StockCountItemsAnnotationComposer a) f,
   ) {
@@ -41515,6 +42223,7 @@ class $ProductsTableManager
             bool inventoryMovementsRefs,
             bool stockBalancesRefs,
             bool stockReservationsRefs,
+            bool stockAdjustmentItemsRefs,
             bool stockCountItemsRefs,
             bool discountsRefs,
             bool salesInvoiceItemsRefs,
@@ -41625,6 +42334,7 @@ class $ProductsTableManager
                 inventoryMovementsRefs = false,
                 stockBalancesRefs = false,
                 stockReservationsRefs = false,
+                stockAdjustmentItemsRefs = false,
                 stockCountItemsRefs = false,
                 discountsRefs = false,
                 salesInvoiceItemsRefs = false,
@@ -41641,6 +42351,7 @@ class $ProductsTableManager
                     if (inventoryMovementsRefs) db.inventoryMovements,
                     if (stockBalancesRefs) db.stockBalances,
                     if (stockReservationsRefs) db.stockReservations,
+                    if (stockAdjustmentItemsRefs) db.stockAdjustmentItems,
                     if (stockCountItemsRefs) db.stockCountItems,
                     if (discountsRefs) db.discounts,
                     if (salesInvoiceItemsRefs) db.salesInvoiceItems,
@@ -41814,6 +42525,25 @@ class $ProductsTableManager
                           referencedColumn: 'product_id',
                           typedResults: items,
                         ),
+                      if (stockAdjustmentItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          Products,
+                          StockAdjustmentItem,
+                          StockAdjustmentItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $ProductsReferences
+                              ._stockAdjustmentItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $ProductsReferences(
+                            db,
+                            table,
+                            p0,
+                          ).stockAdjustmentItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
                       if (stockCountItemsRefs)
                         await $_getPrefetchedDataByColumns<
                           Product,
@@ -41955,6 +42685,7 @@ typedef $ProductsProcessedTableManager =
         bool inventoryMovementsRefs,
         bool stockBalancesRefs,
         bool stockReservationsRefs,
+        bool stockAdjustmentItemsRefs,
         bool stockCountItemsRefs,
         bool discountsRefs,
         bool salesInvoiceItemsRefs,
@@ -43213,6 +43944,27 @@ final class $BatchesReferences
     );
   }
 
+  static MultiTypedResultKey<StockAdjustmentItems, List<StockAdjustmentItem>>
+  _stockAdjustmentItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockAdjustmentItems,
+        aliasName: 'batches__id__stock_adjustment_items__batch_id',
+      );
+
+  $StockAdjustmentItemsProcessedTableManager get stockAdjustmentItemsRefs {
+    final manager = $StockAdjustmentItemsTableManager(
+      $_db,
+      $_db.stockAdjustmentItems,
+    ).filter((f) => f.batchId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockAdjustmentItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<StockCountItems, List<StockCountItem>>
   _stockCountItemsRefsTable(_$DesktopDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -43437,6 +44189,31 @@ class $BatchesFilterComposer extends Composer<_$DesktopDatabase, Batches> {
           }) => $StockReservationsFilterComposer(
             $db: $db,
             $table: $db.stockReservations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stockAdjustmentItemsRefs(
+    Expression<bool> Function($StockAdjustmentItemsFilterComposer f) f,
+  ) {
+    final $StockAdjustmentItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsFilterComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -43744,6 +44521,31 @@ class $BatchesAnnotationComposer extends Composer<_$DesktopDatabase, Batches> {
     return f(composer);
   }
 
+  Expression<T> stockAdjustmentItemsRefs<T extends Object>(
+    Expression<T> Function($StockAdjustmentItemsAnnotationComposer a) f,
+  ) {
+    final $StockAdjustmentItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.batchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> stockCountItemsRefs<T extends Object>(
     Expression<T> Function($StockCountItemsAnnotationComposer a) f,
   ) {
@@ -43864,6 +44666,7 @@ class $BatchesTableManager
             bool inventoryMovementsRefs,
             bool stockBalancesRefs,
             bool stockReservationsRefs,
+            bool stockAdjustmentItemsRefs,
             bool stockCountItemsRefs,
             bool salesInvoiceItemsRefs,
             bool returnItemsRefs,
@@ -43928,6 +44731,7 @@ class $BatchesTableManager
                 inventoryMovementsRefs = false,
                 stockBalancesRefs = false,
                 stockReservationsRefs = false,
+                stockAdjustmentItemsRefs = false,
                 stockCountItemsRefs = false,
                 salesInvoiceItemsRefs = false,
                 returnItemsRefs = false,
@@ -43940,6 +44744,7 @@ class $BatchesTableManager
                     if (inventoryMovementsRefs) db.inventoryMovements,
                     if (stockBalancesRefs) db.stockBalances,
                     if (stockReservationsRefs) db.stockReservations,
+                    if (stockAdjustmentItemsRefs) db.stockAdjustmentItems,
                     if (stockCountItemsRefs) db.stockCountItems,
                     if (salesInvoiceItemsRefs) db.salesInvoiceItems,
                     if (returnItemsRefs) db.returnItems,
@@ -44054,6 +44859,25 @@ class $BatchesTableManager
                           referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
+                      if (stockAdjustmentItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Batche,
+                          Batches,
+                          StockAdjustmentItem,
+                          StockAdjustmentItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $BatchesReferences
+                              ._stockAdjustmentItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $BatchesReferences(
+                            db,
+                            table,
+                            p0,
+                          ).stockAdjustmentItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
+                          typedResults: items,
+                        ),
                       if (stockCountItemsRefs)
                         await $_getPrefetchedDataByColumns<
                           Batche,
@@ -44153,6 +44977,7 @@ typedef $BatchesProcessedTableManager =
         bool inventoryMovementsRefs,
         bool stockBalancesRefs,
         bool stockReservationsRefs,
+        bool stockAdjustmentItemsRefs,
         bool stockCountItemsRefs,
         bool salesInvoiceItemsRefs,
         bool returnItemsRefs,
@@ -58013,6 +58838,28 @@ final class $StockAdjustmentsReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<StockAdjustmentItems, List<StockAdjustmentItem>>
+  _stockAdjustmentItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockAdjustmentItems,
+        aliasName:
+            'stock_adjustments__id__stock_adjustment_items__adjustment_id',
+      );
+
+  $StockAdjustmentItemsProcessedTableManager get stockAdjustmentItemsRefs {
+    final manager = $StockAdjustmentItemsTableManager(
+      $_db,
+      $_db.stockAdjustmentItems,
+    ).filter((f) => f.adjustmentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockAdjustmentItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $StockAdjustmentsFilterComposer
@@ -58093,6 +58940,31 @@ class $StockAdjustmentsFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> stockAdjustmentItemsRefs(
+    Expression<bool> Function($StockAdjustmentItemsFilterComposer f) f,
+  ) {
+    final $StockAdjustmentItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.adjustmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsFilterComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -58246,6 +59118,31 @@ class $StockAdjustmentsAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> stockAdjustmentItemsRefs<T extends Object>(
+    Expression<T> Function($StockAdjustmentItemsAnnotationComposer a) f,
+  ) {
+    final $StockAdjustmentItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockAdjustmentItems,
+      getReferencedColumn: (t) => t.adjustmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.stockAdjustmentItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $StockAdjustmentsTableManager
@@ -58261,7 +59158,11 @@ class $StockAdjustmentsTableManager
           $StockAdjustmentsUpdateCompanionBuilder,
           (StockAdjustment, $StockAdjustmentsReferences),
           StockAdjustment,
-          PrefetchHooks Function({bool createdBy, bool approvedBy})
+          PrefetchHooks Function({
+            bool createdBy,
+            bool approvedBy,
+            bool stockAdjustmentItemsRefs,
+          })
         > {
   $StockAdjustmentsTableManager(_$DesktopDatabase db, StockAdjustments table)
     : super(
@@ -58322,56 +59223,84 @@ class $StockAdjustmentsTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({createdBy = false, approvedBy = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (createdBy) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.createdBy,
-                        referencedTable: $StockAdjustmentsReferences
-                            ._createdByTable(db),
-                        referencedColumn: $StockAdjustmentsReferences
-                            ._createdByTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (approvedBy) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.approvedBy,
-                        referencedTable: $StockAdjustmentsReferences
-                            ._approvedByTable(db),
-                        referencedColumn: $StockAdjustmentsReferences
-                            ._approvedByTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                createdBy = false,
+                approvedBy = false,
+                stockAdjustmentItemsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (stockAdjustmentItemsRefs) db.stockAdjustmentItems,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (createdBy) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.createdBy,
+                            referencedTable: $StockAdjustmentsReferences
+                                ._createdByTable(db),
+                            referencedColumn: $StockAdjustmentsReferences
+                                ._createdByTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (approvedBy) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.approvedBy,
+                            referencedTable: $StockAdjustmentsReferences
+                                ._approvedByTable(db),
+                            referencedColumn: $StockAdjustmentsReferences
+                                ._approvedByTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (stockAdjustmentItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          StockAdjustment,
+                          StockAdjustments,
+                          StockAdjustmentItem,
+                          StockAdjustmentItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $StockAdjustmentsReferences
+                              ._stockAdjustmentItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $StockAdjustmentsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockAdjustmentItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'adjustment_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -58388,7 +59317,791 @@ typedef $StockAdjustmentsProcessedTableManager =
       $StockAdjustmentsUpdateCompanionBuilder,
       (StockAdjustment, $StockAdjustmentsReferences),
       StockAdjustment,
-      PrefetchHooks Function({bool createdBy, bool approvedBy})
+      PrefetchHooks Function({
+        bool createdBy,
+        bool approvedBy,
+        bool stockAdjustmentItemsRefs,
+      })
+    >;
+typedef $StockAdjustmentItemsCreateCompanionBuilder =
+    StockAdjustmentItemsCompanion Function({
+      required String id,
+      required String adjustmentId,
+      required String kind,
+      required String warehouseId,
+      Value<String?> toWarehouseId,
+      required String productId,
+      Value<String?> batchId,
+      required String fromBucket,
+      Value<String?> toBucket,
+      required int qty,
+      Value<int> rowid,
+    });
+typedef $StockAdjustmentItemsUpdateCompanionBuilder =
+    StockAdjustmentItemsCompanion Function({
+      Value<String> id,
+      Value<String> adjustmentId,
+      Value<String> kind,
+      Value<String> warehouseId,
+      Value<String?> toWarehouseId,
+      Value<String> productId,
+      Value<String?> batchId,
+      Value<String> fromBucket,
+      Value<String?> toBucket,
+      Value<int> qty,
+      Value<int> rowid,
+    });
+
+final class $StockAdjustmentItemsReferences
+    extends
+        BaseReferences<
+          _$DesktopDatabase,
+          StockAdjustmentItems,
+          StockAdjustmentItem
+        > {
+  $StockAdjustmentItemsReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static StockAdjustments _adjustmentIdTable(_$DesktopDatabase db) =>
+      db.stockAdjustments.createAlias(
+        'stock_adjustment_items__adjustment_id__stock_adjustments__id',
+      );
+
+  $StockAdjustmentsProcessedTableManager get adjustmentId {
+    final $_column = $_itemColumn<String>('adjustment_id')!;
+
+    final manager = $StockAdjustmentsTableManager(
+      $_db,
+      $_db.stockAdjustments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_adjustmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Warehouses _warehouseIdTable(_$DesktopDatabase db) => db.warehouses
+      .createAlias('stock_adjustment_items__warehouse_id__warehouses__id');
+
+  $WarehousesProcessedTableManager get warehouseId {
+    final $_column = $_itemColumn<String>('warehouse_id')!;
+
+    final manager = $WarehousesTableManager(
+      $_db,
+      $_db.warehouses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_warehouseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Warehouses _toWarehouseIdTable(_$DesktopDatabase db) => db.warehouses
+      .createAlias('stock_adjustment_items__to_warehouse_id__warehouses__id');
+
+  $WarehousesProcessedTableManager? get toWarehouseId {
+    final $_column = $_itemColumn<String>('to_warehouse_id');
+    if ($_column == null) return null;
+    final manager = $WarehousesTableManager(
+      $_db,
+      $_db.warehouses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toWarehouseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Products _productIdTable(_$DesktopDatabase db) => db.products
+      .createAlias('stock_adjustment_items__product_id__products__id');
+
+  $ProductsProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $ProductsTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Batches _batchIdTable(_$DesktopDatabase db) =>
+      db.batches.createAlias('stock_adjustment_items__batch_id__batches__id');
+
+  $BatchesProcessedTableManager? get batchId {
+    final $_column = $_itemColumn<String>('batch_id');
+    if ($_column == null) return null;
+    final manager = $BatchesTableManager(
+      $_db,
+      $_db.batches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_batchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $StockAdjustmentItemsFilterComposer
+    extends Composer<_$DesktopDatabase, StockAdjustmentItems> {
+  $StockAdjustmentItemsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromBucket => $composableBuilder(
+    column: $table.fromBucket,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toBucket => $composableBuilder(
+    column: $table.toBucket,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get qty => $composableBuilder(
+    column: $table.qty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $StockAdjustmentsFilterComposer get adjustmentId {
+    final $StockAdjustmentsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.adjustmentId,
+      referencedTable: $db.stockAdjustments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentsFilterComposer(
+            $db: $db,
+            $table: $db.stockAdjustments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesFilterComposer get warehouseId {
+    final $WarehousesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.warehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesFilterComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesFilterComposer get toWarehouseId {
+    final $WarehousesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toWarehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesFilterComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsFilterComposer get productId {
+    final $ProductsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $BatchesFilterComposer get batchId {
+    final $BatchesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.batches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BatchesFilterComposer(
+            $db: $db,
+            $table: $db.batches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StockAdjustmentItemsOrderingComposer
+    extends Composer<_$DesktopDatabase, StockAdjustmentItems> {
+  $StockAdjustmentItemsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromBucket => $composableBuilder(
+    column: $table.fromBucket,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toBucket => $composableBuilder(
+    column: $table.toBucket,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get qty => $composableBuilder(
+    column: $table.qty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $StockAdjustmentsOrderingComposer get adjustmentId {
+    final $StockAdjustmentsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.adjustmentId,
+      referencedTable: $db.stockAdjustments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentsOrderingComposer(
+            $db: $db,
+            $table: $db.stockAdjustments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesOrderingComposer get warehouseId {
+    final $WarehousesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.warehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesOrderingComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesOrderingComposer get toWarehouseId {
+    final $WarehousesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toWarehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesOrderingComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsOrderingComposer get productId {
+    final $ProductsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $BatchesOrderingComposer get batchId {
+    final $BatchesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.batches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BatchesOrderingComposer(
+            $db: $db,
+            $table: $db.batches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StockAdjustmentItemsAnnotationComposer
+    extends Composer<_$DesktopDatabase, StockAdjustmentItems> {
+  $StockAdjustmentItemsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get fromBucket => $composableBuilder(
+    column: $table.fromBucket,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get toBucket =>
+      $composableBuilder(column: $table.toBucket, builder: (column) => column);
+
+  GeneratedColumn<int> get qty =>
+      $composableBuilder(column: $table.qty, builder: (column) => column);
+
+  $StockAdjustmentsAnnotationComposer get adjustmentId {
+    final $StockAdjustmentsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.adjustmentId,
+      referencedTable: $db.stockAdjustments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $StockAdjustmentsAnnotationComposer(
+            $db: $db,
+            $table: $db.stockAdjustments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesAnnotationComposer get warehouseId {
+    final $WarehousesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.warehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesAnnotationComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $WarehousesAnnotationComposer get toWarehouseId {
+    final $WarehousesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toWarehouseId,
+      referencedTable: $db.warehouses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WarehousesAnnotationComposer(
+            $db: $db,
+            $table: $db.warehouses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsAnnotationComposer get productId {
+    final $ProductsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $BatchesAnnotationComposer get batchId {
+    final $BatchesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.batchId,
+      referencedTable: $db.batches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BatchesAnnotationComposer(
+            $db: $db,
+            $table: $db.batches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $StockAdjustmentItemsTableManager
+    extends
+        RootTableManager<
+          _$DesktopDatabase,
+          StockAdjustmentItems,
+          StockAdjustmentItem,
+          $StockAdjustmentItemsFilterComposer,
+          $StockAdjustmentItemsOrderingComposer,
+          $StockAdjustmentItemsAnnotationComposer,
+          $StockAdjustmentItemsCreateCompanionBuilder,
+          $StockAdjustmentItemsUpdateCompanionBuilder,
+          (StockAdjustmentItem, $StockAdjustmentItemsReferences),
+          StockAdjustmentItem,
+          PrefetchHooks Function({
+            bool adjustmentId,
+            bool warehouseId,
+            bool toWarehouseId,
+            bool productId,
+            bool batchId,
+          })
+        > {
+  $StockAdjustmentItemsTableManager(
+    _$DesktopDatabase db,
+    StockAdjustmentItems table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $StockAdjustmentItemsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $StockAdjustmentItemsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $StockAdjustmentItemsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> adjustmentId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> warehouseId = const Value.absent(),
+                Value<String?> toWarehouseId = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<String> fromBucket = const Value.absent(),
+                Value<String?> toBucket = const Value.absent(),
+                Value<int> qty = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockAdjustmentItemsCompanion(
+                id: id,
+                adjustmentId: adjustmentId,
+                kind: kind,
+                warehouseId: warehouseId,
+                toWarehouseId: toWarehouseId,
+                productId: productId,
+                batchId: batchId,
+                fromBucket: fromBucket,
+                toBucket: toBucket,
+                qty: qty,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String adjustmentId,
+                required String kind,
+                required String warehouseId,
+                Value<String?> toWarehouseId = const Value.absent(),
+                required String productId,
+                Value<String?> batchId = const Value.absent(),
+                required String fromBucket,
+                Value<String?> toBucket = const Value.absent(),
+                required int qty,
+                Value<int> rowid = const Value.absent(),
+              }) => StockAdjustmentItemsCompanion.insert(
+                id: id,
+                adjustmentId: adjustmentId,
+                kind: kind,
+                warehouseId: warehouseId,
+                toWarehouseId: toWarehouseId,
+                productId: productId,
+                batchId: batchId,
+                fromBucket: fromBucket,
+                toBucket: toBucket,
+                qty: qty,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<StockAdjustmentItems, StockAdjustmentItem>(table),
+                  $StockAdjustmentItemsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                adjustmentId = false,
+                warehouseId = false,
+                toWarehouseId = false,
+                productId = false,
+                batchId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (adjustmentId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.adjustmentId,
+                            referencedTable: $StockAdjustmentItemsReferences
+                                ._adjustmentIdTable(db),
+                            referencedColumn: $StockAdjustmentItemsReferences
+                                ._adjustmentIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (warehouseId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.warehouseId,
+                            referencedTable: $StockAdjustmentItemsReferences
+                                ._warehouseIdTable(db),
+                            referencedColumn: $StockAdjustmentItemsReferences
+                                ._warehouseIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (toWarehouseId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.toWarehouseId,
+                            referencedTable: $StockAdjustmentItemsReferences
+                                ._toWarehouseIdTable(db),
+                            referencedColumn: $StockAdjustmentItemsReferences
+                                ._toWarehouseIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $StockAdjustmentItemsReferences
+                                ._productIdTable(db),
+                            referencedColumn: $StockAdjustmentItemsReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (batchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.batchId,
+                            referencedTable: $StockAdjustmentItemsReferences
+                                ._batchIdTable(db),
+                            referencedColumn: $StockAdjustmentItemsReferences
+                                ._batchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $StockAdjustmentItemsProcessedTableManager =
+    ProcessedTableManager<
+      _$DesktopDatabase,
+      StockAdjustmentItems,
+      StockAdjustmentItem,
+      $StockAdjustmentItemsFilterComposer,
+      $StockAdjustmentItemsOrderingComposer,
+      $StockAdjustmentItemsAnnotationComposer,
+      $StockAdjustmentItemsCreateCompanionBuilder,
+      $StockAdjustmentItemsUpdateCompanionBuilder,
+      (StockAdjustmentItem, $StockAdjustmentItemsReferences),
+      StockAdjustmentItem,
+      PrefetchHooks Function({
+        bool adjustmentId,
+        bool warehouseId,
+        bool toWarehouseId,
+        bool productId,
+        bool batchId,
+      })
     >;
 typedef $StockCountsCreateCompanionBuilder = StockCountsCompanion Function({
   required String id,
@@ -75698,6 +77411,8 @@ class $DesktopDatabaseManager {
       $StockReservationsTableManager(_db, _db.stockReservations);
   $StockAdjustmentsTableManager get stockAdjustments =>
       $StockAdjustmentsTableManager(_db, _db.stockAdjustments);
+  $StockAdjustmentItemsTableManager get stockAdjustmentItems =>
+      $StockAdjustmentItemsTableManager(_db, _db.stockAdjustmentItems);
   $StockCountsTableManager get stockCounts =>
       $StockCountsTableManager(_db, _db.stockCounts);
   $StockCountItemsTableManager get stockCountItems =>

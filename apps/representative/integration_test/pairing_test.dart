@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_rep/src/app.dart';
+import 'package:khazanti_rep/src/field/home.dart';
 import 'package:khazanti_rep/src/field/receipt.dart';
 
 /// Pairs and signs in on a device or simulator against tool/dev_server.dart.
@@ -142,6 +143,38 @@ void main() {
     await tap(nav(s.navMyStock));
     await waitFor(find.text('34'));
     await tap(nav(s.navToday));
+
+    // A collection has a receipt too, and a question from the office can be
+    // answered. The office's side of that is covered by the logic tests, so the
+    // question is written straight into the phone's database here.
+    await tap(nav(s.navRecords));
+    await tap(find.textContaining('COL-000001'));
+    await waitFor(find.text(s.sharePdf));
+    await shot('collection-receipt');
+    await tap(find.byType(BackButton));
+    final controller = tester.widget<HomeScreen>(find.byType(HomeScreen)).controller;
+    await tester.runAsync(() => controller.field.db.customStatement(
+        "UPDATE sync_outbox SET review_state = 'clarification', review_reason = 'مين استلم؟' "
+        "WHERE type = 'collection'"));
+    controller.changed();
+    await tap(find.textContaining('مين استلم؟'));
+    await tester.enterText(field(s.yourReply), 'صاحب المحل');
+    await shot('reply');
+    await tap(find.widgetWithText(FilledButton, s.confirm));
+    expect(find.textContaining('مين استلم؟'), findsNothing);
+    await tap(nav(s.navToday));
+
+    // The count at the end of the day: everything still held, and the cash.
+    await tap(find.text(s.sendSettlement));
+    await waitFor(field(s.cashToHandOver));
+    await tester.enterText(field('شاي ٢٥٠ جم'), '35');
+    await tester.enterText(field(s.cashToHandOver), '100');
+    await shot('settlement');
+    await tap(find.widgetWithText(FilledButton, s.confirm));
+    await waitFor(find.text(s.settlementSent));
+    await tap(find.widgetWithText(FilledButton, s.syncNow));
+    await waitFor(find.text(s.synced));
+    expect(find.textContaining(s.pendingSync), findsNothing);
 
     for (final (choice, name) in [(s.themeLight, 'light'), (s.themeDark, 'dark')]) {
       await tester.tap(find.byTooltip(s.appearance));

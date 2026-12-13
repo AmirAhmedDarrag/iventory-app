@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:khazanti_rep/src/rep_controller.dart';
 import 'package:khazanti_server/khazanti_server.dart';
@@ -277,6 +278,115 @@ void main() {
       };
       expect((buckets['sellable'], buckets['damaged']), (15, 2));
       expect(await finance.customerBalance(f.shop), -2000);
+    });
+
+    test('a question from the office is answered from the phone', () async {
+      final f = await field(1);
+      await sell(f.phone, f.shop, 5);
+      await f.phone.sync();
+      final opId = (await next('sales_invoice')).incoming.operation.opId;
+      await approvals.hold(boss, opId, flag: false, reason: 'ليه السعر كده؟');
+      await f.phone.sync();
+      final asked = (await f.phone.field.activity()).single;
+      expect((asked.state, asked.reason), ('clarification', 'ليه السعر كده؟'));
+      await f.phone.field.replyClarification(asked.opId, 'العميل كبير');
+      await f.phone.sync();
+      final item = await next('sales_invoice');
+      expect(item.incoming.operation.state, 'under_review');
+      expect(item.history.map((h) => h.reason), ['ليه السعر كده؟', 'العميل كبير']);
+      await approvals.approve(boss, opId);
+    });
+
+    test('the count sent from the phone is checked and settled by the office', () async {
+      final f = await field(1);
+      await sell(f.phone, f.shop, 5);
+      final line = (await f.phone.field.custody()).single;
+      expect((line.quantity, await f.phone.field.cashHeld()), (15, 5000));
+      await f.phone.field.submitSettlement(actualCash: 5000, counted: {line.batchId: 15});
+      await expectLater(f.phone.field.submitSettlement(actualCash: 5000, counted: {line.batchId: 15}),
+          throwsA(isA<FieldException>()));
+      await f.phone.sync();
+      final sent = await next('settlement');
+      await expectLater(approvals.approve(boss, sent.incoming.operation.opId), refused('use_settlement'));
+      await approvals.approve(boss, (await next('sales_invoice')).incoming.operation.opId);
+
+      final trip = (await distribution.trips()).single.trip.id;
+      await distribution.markReturned(boss, trip);
+      final preview = await settlements.preview(trip);
+      expect(preview.submitted!.cash, 5000);
+      expect(preview.submitted!.counted, {line.batchId: 15});
+      await settlements.settle(boss, trip, actualCash: 5000, counted: preview.submitted!.counted);
+      expect((await settlements.history()).single.settlement.opId, sent.incoming.operation.opId);
+      expect(await approvals.queue(), isEmpty);
+      await f.phone.sync();
+      expect((await f.phone.field.activity()).map((a) => a.state).toSet(), {'approved'});
+    });
+
+    test('a count by a storekeeper changes nothing until approved', () async {
+      final keeper = Actor(userId: boss.userId, displayName: 'K', role: Role.storekeeper);
+      Future<int> stock() async => (await inventory.stock(warehouse)).single.quantity;
+      Future<String> count(int counted) async {
+        final id = await inventory.openCount(keeper, warehouse);
+        final line = (await inventory.countLines(id)).single;
+        await inventory.postCount(keeper, id, {line.item.id: counted});
+        return id;
+      }
+
+      final refusedCount = await count(400);
+      expect(await stock(), 500);
+      await expectLater(inventory.approveCount(keeper, refusedCount), throwsA(isA<AccessDenied>()));
+      await expectLater(inventory.openCount(keeper, warehouse), refused('count'));
+      await inventory.rejectCount(boss, refusedCount, 'عد تاني');
+      final id = await count(498);
+      await inventory.approveCount(boss, id);
+      expect(await stock(), 498);
+      await expectLater(inventory.approveCount(boss, id), refused('decided'));
+    });
+
+    test('transfers and set-asides by a storekeeper wait for approval', () async {
+      final keeper = Actor(userId: boss.userId, displayName: 'K', role: Role.storekeeper);
+      final other = await inventory.saveWarehouse(boss, code: 'side', name: 'الفرعي');
+      final batch = (await inventory.stock(warehouse)).single.batchId;
+      Future<int> sellable(String id) async => (await inventory.stock(id))
+          .where((r) => r.bucket == Bucket.sellable)
+          .fold<int>(0, (s, r) => s + r.quantity);
+
+      await inventory.transfer(keeper,
+          fromWarehouseId: warehouse, toWarehouseId: other, productId: tea, quantity: 100);
+      await inventory.writeOff(keeper,
+          warehouseId: warehouse,
+          productId: tea,
+          batchId: batch,
+          bucket: Bucket.sellable,
+          quantity: 450,
+          reason: 'تالف');
+      expect((await sellable(warehouse), await sellable(other)), (500, 0));
+      final [move, lose] = await inventory.pendingAdjustments();
+      expect((move.kind, lose.kind), ('transfer', 'write_off'));
+      await expectLater(inventory.approveAdjustment(keeper, move.id), throwsA(isA<AccessDenied>()));
+      await inventory.approveAdjustment(boss, move.id);
+      expect((await sellable(warehouse), await sellable(other)), (400, 100));
+      // There are no longer 450 to write off.
+      await expectLater(inventory.approveAdjustment(boss, lose.id),
+          throwsA(isA<RecordException>().having((e) => e.error, 'error', RecordError.insufficientStock)));
+      await inventory.rejectAdjustment(boss, lose.id, 'الكمية غلط');
+      expect(await inventory.pendingAdjustments(), isEmpty);
+    });
+
+    test('a wrong receipt or payment is reversed, not erased', () async {
+      final shop = await customers.save(boss, const CustomerInput(name: 'محل'));
+      await finance.receive(boss, customerId: shop, amount: 3000);
+      final category = await finance.saveCategory(boss, 'إيجار');
+      await finance.pay(boss, categoryId: category, amount: 1000);
+      final receipt = (await finance.collections()).single.id;
+      // The box no longer holds it all.
+      await expectLater(finance.reverseCollection(boss, receipt, 'غلط'), refused('amount'));
+      await finance.reverseExpense(boss, (await finance.expenses()).single.id, 'اتسجل مرتين');
+      await finance.reverseCollection(boss, receipt, 'غلط');
+      expect(await finance.balance(Finance.mainBoxId), 0);
+      expect(await finance.customerBalance(shop), 0);
+      expect((await finance.entries(Finance.mainBoxId)).length, 4);
+      await expectLater(finance.reverseCollection(boss, receipt, 'غلط'), refused('collection'));
     });
 
     test('a conflict is retried after the cause is put right', () async {

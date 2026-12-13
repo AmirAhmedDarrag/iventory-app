@@ -302,3 +302,82 @@ class _ConfirmLoadState extends _FieldForm<ConfirmLoadForm> {
     );
   }
 }
+
+/// The count the representative takes at the end of a trip.
+class SettlementForm extends StatefulWidget {
+  const SettlementForm(this.controller, {super.key});
+  final RepController controller;
+  @override
+  State<SettlementForm> createState() => _SettlementFormState();
+}
+
+class _SettlementFormState extends _FieldForm<SettlementForm> {
+  late final _cash = text(), _note = text();
+  final _counts = <String, TextEditingController>{};
+  late final Future<(List<CustodyLine>, int)> _data = () async {
+    final field = widget.controller.field;
+    return (await field.custody(), await field.cashHeld());
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FutureBuilder<(List<CustodyLine>, int)>(
+      future: _data,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        if (data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        final (lines, expected) = data;
+        return FormScreen(
+          title: s.sendSettlement,
+          saveLabel: s.confirm,
+          onSave: () {
+            final cash = parseMoney(_cash);
+            if (cash == null) throw const FieldException(FieldError.required, 'cash');
+            return widget.controller.field.submitSettlement(
+                actualCash: cash,
+                counted: {
+                  for (final line in lines)
+                    if (parseCount(_counts[line.batchId]!) case final int counted) line.batchId: counted
+                },
+                note: _note.text);
+          },
+          children: (_, _) => [
+            for (final line in lines)
+              input(_counts.putIfAbsent(line.batchId, text),
+                  '${line.name}${line.batchNo == '-' ? '' : ' (${line.batchNo})'}', number: true),
+            input(_cash, s.cashToHandOver, number: true),
+            Text('${s.byYourPhone}: ${money(expected)}'),
+            input(_note, s.note),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ReplyForm extends StatefulWidget {
+  const ReplyForm(this.controller, this.activity, {super.key});
+  final RepController controller;
+  final Activity activity;
+  @override
+  State<ReplyForm> createState() => _ReplyFormState();
+}
+
+class _ReplyFormState extends _FieldForm<ReplyForm> {
+  late final _text = text();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.replyWord,
+      saveLabel: s.confirm,
+      onSave: () => widget.controller.field.replyClarification(widget.activity.opId, _text.text),
+      children: (_, _) => [
+        Text('${s.officeAsks}: ${widget.activity.reason ?? ''}'),
+        input(_text, s.yourReply),
+      ],
+    );
+  }
+}

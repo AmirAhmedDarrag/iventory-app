@@ -153,13 +153,30 @@ at settlement.
 **Cancellation.** A posted invoice is cancelled by an opposite entry on the customer's
 account. Goods do not move; taking them back is a return.
 
-**Settlement.** Done on the desktop for a returned trip, once nothing from the
-representative is undecided or in exception. It compares expected goods and cash with what
-was counted. Every difference needs an explanation and a choice: charge the
-representative, write off, carry forward, or counting error. Charged goods are valued at
-average cost. Counted goods go to the warehouse, counted cash to the cashbox, and the trip
-closes. A trip with nothing outstanding can be closed without a settlement.
+**Settlement.** The representative can count at the end of a trip and send the count and
+cash from the phone. It appears in the Approval Center; the office checks it, corrects it
+if needed, and settles the trip, which approves it. The office can also settle without it.
+Settlement needs a returned trip and nothing undecided or in exception. It compares
+expected goods and cash with what was counted. Every difference needs an explanation and
+a choice: charge the representative, write off, carry forward, or counting error. Charged
+goods are valued at average cost. Counted goods go to the warehouse, counted cash to the
+cashbox, and the trip closes. A trip with nothing outstanding can be closed without a
+settlement.
 
-**Not built.** Inventory counts apply immediately (no approval); representatives cannot
-submit a settlement or answer a clarification from the phone; collections, expenses and
-vouchers cannot be reversed; vouchers are not printed.
+**Clarification.** The question reaches the phone with the next sync; the
+representative's answer returns the operation to review.
+
+**Stock changes.** Counts, transfers, setting goods aside and write-offs by someone who
+may approve (owner, manager) apply at once. Anyone else's wait in the Approval Center and
+change nothing until approved. The accountant may approve but not start them; a
+storekeeper may start but not approve. A waiting change holds no stock, so it can be
+refused at approval if the goods are gone by then.
+
+**Reversal.** Receipts and payments are reversed by an opposite entry, never deleted. Cash
+a representative has already handed over comes out of the main cashbox.
+
+**Printing.** Invoices, collection and return receipts on the phone, and receipt and
+payment vouchers on the desktop, are saved or shared as PDF and printed from there.
+
+**Not built.** Cash paid with an invoice is not reversed with the invoice (the customer is
+left in credit). The apps do not talk to a printer directly.

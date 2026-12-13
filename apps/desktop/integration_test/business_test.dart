@@ -12,6 +12,8 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/services.dart';
 import 'package:khazanti_desktop/src/state.dart';
+import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 class MemorySecrets implements SecretStore {
@@ -289,6 +291,40 @@ void main() {
     await waitFor(find.text(s.mainBox));
     expect((await services.finance.balance('cash-main')), 4000);
     await shot('cash');
+
+    // A storekeeper's count waits until it is approved here.
+    final keeper = Actor(userId: boss.userId, displayName: 'أمين', role: Role.storekeeper);
+    Future<int> onShelf() async => (await services.inventory.stock(warehouse)).single.quantity;
+    final shelf = await onShelf();
+    final countId = await services.inventory.openCount(keeper, warehouse);
+    final counted = (await services.inventory.countLines(countId)).single;
+    await services.inventory.postCount(keeper, countId, {counted.item.id: shelf - 1});
+    expect(await onShelf(), shelf);
+    await nav(s.navApprovals);
+    await waitFor(find.textContaining('CNT-'));
+    await shot('count-approval');
+    await tap(button(s.approve));
+    await waitFor(find.text(s.nothingPending));
+    expect(await onShelf(), shelf - 1);
+
+    // A voucher is shown as paper, can become a PDF, and is reversed if wrong.
+    await services.finance.receive(boss, customerId: customer, amount: 2000);
+    await nav(s.navFinance);
+    await tap(find.text(s.vouchers));
+    await tap(find.textContaining('20.00'));
+    await waitFor(find.text(s.savePdf));
+    await shot('voucher');
+    final paper = tester.renderObject<RenderRepaintBoundary>(
+        find.descendant(of: find.byType(Paper), matching: find.byType(RepaintBoundary)).first);
+    final pdf = await tester.runAsync(() => paperPdf(paper));
+    expect(pdf!.take(4), '%PDF'.codeUnits);
+    await tap(find.text(s.close));
+    await tester.tap(find.widgetWithText(TextButton, s.reverseInvoice).first);
+    await tester.pumpAndSettle();
+    await type(s.reason, 'اتسجل بالغلط');
+    await save();
+    await waitFor(find.textContaining(s.reversed));
+    expect(await services.finance.balance('cash-main'), 4000);
 
     expect(await services.inventory.mismatchedBalances(), 0);
     expect(await services.audit.firstBrokenEntry(), isNull);

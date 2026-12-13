@@ -95,9 +95,11 @@ GROUP BY x.id HAVING qty > 0 ORDER BY x.expiry_date''', variables: [Variable.wit
       todayCollections: await _number(
           "SELECT sum(amount) AS n FROM collections WHERE status = 'posted' AND collected_at >= ?", [today]),
       pendingApprovals: await _number(
-          'SELECT count(*) AS n FROM sync_operations WHERE type IN '
-          "('sales_invoice','collection','customer_return','expense','customer_request') "
-          "AND state IN ('received','under_review','clarification','flagged','conflict')"),
+          'SELECT (SELECT count(*) FROM sync_operations WHERE type IN '
+          "('sales_invoice','collection','customer_return','expense','customer_request','settlement') "
+          "AND state IN ('received','under_review','clarification','flagged','conflict')) "
+          "+ (SELECT count(*) FROM stock_counts WHERE status = 'counted') "
+          "+ (SELECT count(*) FROM stock_adjustments WHERE status = 'pending') AS n"),
       activeTrips: await _number(
           "SELECT count(*) AS n FROM trips WHERE status IN ('loading','in_progress','returned','settling')"),
       lowStock: [

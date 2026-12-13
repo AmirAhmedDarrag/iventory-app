@@ -34,6 +34,16 @@ class _SettlementState extends ConsumerState<SettlementPage> {
 
   Future<void> _load() async {
     final data = await ref.services.settlements.preview(widget.tripId);
+    // What the representative counted on the phone, to check and correct. A
+    // batch they did not list and are not expected to hold is zero.
+    if (data.submitted case final SubmittedCount sent) {
+      _cash.text = formatHundredths(sent.cash).replaceAll(',', '');
+      for (final line in data.lines) {
+        final counted = sent.counted[line.batchId] ?? (line.expected == 0 ? 0 : null);
+        if (counted != null) _counts[line.batchId] = TextEditingController(text: '$counted');
+      }
+      _note.text = sent.note ?? '';
+    }
     if (mounted) setState(() => _data = data);
   }
 
@@ -124,6 +134,7 @@ class _SettlementState extends ConsumerState<SettlementPage> {
       body: ListView(padding: const EdgeInsets.all(Space.l), children: [
         if (data.undecided > 0) StatusBadge(label: s.errDecideFirst, tone: StatusTone.warning),
         if (data.exceptions > 0) StatusBadge(label: s.errExceptionsFirst, tone: StatusTone.warning),
+        if (data.submitted != null) StatusBadge(label: s.fromPhone, tone: StatusTone.info),
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           figure(s.collectionsWord, data.collected),
           figure(s.expensesWord, data.expenses),

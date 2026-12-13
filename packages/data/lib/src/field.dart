@@ -74,6 +74,10 @@ typedef PricedLine = ({Price price, int unitPrice, LineAmounts amounts, SaleProd
 
 typedef ReturnLine = ({String productId, int quantity, String reason, String condition});
 
+typedef CustodyLine = ({String productId, String batchId, String name, String batchNo, int quantity});
+
+typedef ReturnedLine = ({String name, int quantity, int credit, String reason});
+
 typedef StockLine = ({
   String productId,
   String name,
@@ -85,7 +89,9 @@ typedef StockLine = ({
   int returned,
 });
 
-typedef Activity = ({String kind, String number, String customer, int amount, int at, String state, String id});
+typedef Activity = ({String kind, String number, String customer, int amount, int at, String state, String id, String opId,
+  String? reason,
+});
 
 typedef DayFigures = ({
   int sales,
@@ -180,7 +186,8 @@ class FieldBook {
 
         for (final op in list(data['operations'])) {
           await db.customStatement(
-              'UPDATE sync_outbox SET review_state = ? WHERE op_id = ?', [op['state'], op['op_id']]);
+              'UPDATE sync_outbox SET review_state = ?, review_reason = ? WHERE op_id = ?',
+              [op['state'], op['reason'], op['op_id']]);
         }
 
         final confirmed = {
@@ -800,6 +807,97 @@ class FieldBook {
         });
       });
 
+  Future<List<ReturnedLine>> returnedLines(String returnId) async => [
+        for (final r in await _rows(
+            'SELECT p.name_ar, i.base_qty, i.credit, i.reason FROM local_return_items i '
+            'JOIN local_products p ON p.id = i.product_id WHERE i.return_id = ? ORDER BY p.name_ar',
+            [returnId]))
+          (
+            name: r['name_ar']! as String,
+            quantity: r['base_qty']! as int,
+            credit: r['credit']! as int,
+            reason: r['reason']! as String,
+          )
+      ];
+
+  // ---------------------------------------------------------------- End of trip
+
+  /// What this phone believes the representative holds, by batch.
+  Future<List<CustodyLine>> custody() async => [
+        for (final r in await _rows(
+            'SELECT s.product_id, s.batch_id, p.name_ar, b.batch_no, sum(s.qty) AS qty FROM local_stock s '
+            'JOIN local_products p ON p.id = s.product_id JOIN local_batches b ON b.id = s.batch_id '
+            'GROUP BY s.product_id, s.batch_id HAVING sum(s.qty) > 0 ORDER BY p.name_ar, b.batch_no'))
+          (
+            productId: r['product_id']! as String,
+            batchId: r['batch_id']! as String,
+            name: r['name_ar']! as String,
+            batchNo: r['batch_no']! as String,
+            quantity: r['qty']! as int,
+          )
+      ];
+
+  /// Cash by this phone's records since the last count it sent.
+  Future<int> cashHeld() => _sum(
+      'WITH since(at) AS (SELECT ifnull(max(submitted_at), 0) FROM local_settlements x JOIN sync_outbox o '
+      "ON o.op_id = x.op_id WHERE ifnull(o.review_state, '') <> 'rejected') "
+      'SELECT ifnull((SELECT sum(paid) FROM local_invoices WHERE issued_at > (SELECT at FROM since)), 0) '
+      "+ ifnull((SELECT sum(amount) FROM local_collections WHERE method = 'cash' AND collected_at > (SELECT at FROM since)), 0) "
+      '- ifnull((SELECT sum(amount) FROM local_expenses WHERE spent_at > (SELECT at FROM since)), 0)');
+
+  /// Sends the count for the current trip to the office, which decides on it.
+  /// [counted] is pieces by batch id and must cover everything held.
+  Future<String> submitSettlement(
+          {required int actualCash, required Map<String, int> counted, String? note}) =>
+      db.transaction(() async {
+        final trip = await currentTrip();
+        if (trip == null) throw const FieldException(FieldError.required, 'trip');
+        final waiting = await _sum(
+            'SELECT count(*) FROM local_settlements x JOIN sync_outbox o ON o.op_id = x.op_id '
+            "WHERE x.trip_id = ?1 AND ifnull(o.review_state, '') <> 'rejected'",
+            [trip.id]);
+        if (waiting > 0) throw const FieldException(FieldError.invalid, 'submitted');
+        if (actualCash < 0) throw const FieldException(FieldError.invalid, 'cash');
+        final items = <Map<String, Object?>>[];
+        for (final line in await custody()) {
+          final quantity = counted[line.batchId];
+          if (quantity == null || quantity < 0) throw const FieldException(FieldError.required, 'count');
+          items.add({'product_id': line.productId, 'batch_id': line.batchId, 'qty': quantity});
+        }
+        final opId = _id(), id = _id();
+        final expected = await cashHeld();
+        final text = note?.trim() ?? '';
+        await _insert('local_settlements', {
+          'id': id,
+          'op_id': opId,
+          'trip_id': trip.id,
+          'expected_cash': expected,
+          'actual_cash': actualCash,
+          'items_json': jsonEncode(items),
+          'note': text.isEmpty ? null : text,
+          'submitted_at': _now,
+        });
+        await _enqueue(opId, 'settlement', {
+          'id': id,
+          'tripId': trip.id,
+          'expectedCash': expected,
+          'actualCash': actualCash,
+          'items': items,
+          'note': text.isEmpty ? null : text,
+        });
+        return id;
+      });
+
+  /// Answers the office's question about an operation.
+  Future<void> replyClarification(String opId, String text) => db.transaction(() async {
+        final answer = text.trim();
+        if (answer.isEmpty) throw const FieldException(FieldError.required, 'reason');
+        await _enqueue(_id(), 'clarification_reply', {'opId': opId, 'text': answer});
+        // The office will say so too, once it has the answer.
+        await db.customStatement(
+            "UPDATE sync_outbox SET review_state = 'under_review' WHERE op_id = ?", [opId]);
+      });
+
   // ---------------------------------------------------------------- Sending
 
   /// The next operations to send, in the order they happened, within the
@@ -884,6 +982,7 @@ class FieldBook {
   /// What was recorded on this phone, newest first.
   Future<List<Activity>> activity({String? customerId}) async {
     // The desktop's decision, once there is one, matters more than the sending.
+    const reason = '(SELECT o.review_reason FROM sync_outbox o WHERE o.op_id = x.op_id) AS reason, x.op_id';
     const state = "(SELECT CASE WHEN o.review_state IN ('conflict','approved','rejected','clarification','flagged') "
         'THEN o.review_state ELSE o.transfer_state END '
         'FROM sync_outbox o WHERE o.op_id = x.op_id)';
@@ -891,12 +990,13 @@ class FieldBook {
     const name = "ifnull((SELECT name FROM local_customers c WHERE c.id = x.customer_id), '')";
     final rows = await _rows(
         "SELECT 'invoice' AS kind, x.id, x.number, $name AS customer, x.total AS amount, x.issued_at AS at, "
-        '$state AS state FROM local_invoices x $where '
-        "UNION ALL SELECT 'collection', x.id, x.number, $name, x.amount, x.collected_at, $state "
+        '$state AS state, $reason FROM local_invoices x $where '
+        "UNION ALL SELECT 'collection', x.id, x.number, $name, x.amount, x.collected_at, $state, $reason "
         'FROM local_collections x $where '
-        "UNION ALL SELECT 'return', x.id, x.number, $name, x.credit_total, x.returned_at, $state "
+        "UNION ALL SELECT 'return', x.id, x.number, $name, x.credit_total, x.returned_at, $state, $reason "
         'FROM local_returns x $where '
-        "${customerId == null ? "UNION ALL SELECT 'expense', x.id, x.number, '', x.amount, x.spent_at, $state FROM local_expenses x " : ''}"
+        "${customerId == null ? "UNION ALL SELECT 'expense', x.id, x.number, '', x.amount, x.spent_at, $state, $reason FROM local_expenses x " : ''}"
+        "${customerId == null ? "UNION ALL SELECT 'settlement', x.id, ifnull((SELECT number FROM local_trips t WHERE t.id = x.trip_id), ''), '', x.actual_cash, x.submitted_at, $state, $reason FROM local_settlements x " : ''}"
         'ORDER BY at DESC',
         [?customerId]);
     return [
@@ -909,6 +1009,8 @@ class FieldBook {
           amount: r['amount']! as int,
           at: r['at']! as int,
           state: r['state']! as String,
+          opId: r['op_id']! as String,
+          reason: r['reason'] as String?,
         )
     ];
   }

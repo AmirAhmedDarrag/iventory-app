@@ -401,7 +401,7 @@ class Distribution extends Repository {
             '+ (SELECT count(*) FROM cash_transactions t JOIN cashboxes c ON c.id = t.cashbox_id '
             'WHERE c.representative_id = ?1 GROUP BY c.id HAVING sum(t.amount) <> 0) '
             "+ (SELECT count(*) FROM sync_operations WHERE representative_id = ?1 AND type <> 'visit' "
-            "AND type <> 'load_confirmation' AND state IN ('received','under_review','clarification','flagged','conflict')) AS n",
+            "AND type <> 'load_confirmation' AND type <> 'clarification_reply' AND state IN ('received','under_review','clarification','flagged','conflict')) AS n",
             variables: [Variable.withString(trip.representativeId)]).getSingle();
         if ((open.read<int?>('n') ?? 0) != 0) throw const RecordException(RecordError.inUse, 'settlement');
         await _setStatus(actor, trip, TripStatus.closed);

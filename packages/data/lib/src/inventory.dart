@@ -62,6 +62,18 @@ const StockPlace lossPlace =
 const StockPlace adjustmentPlace =
     (kind: 'adjustment', bucket: null, warehouseId: null, representativeId: null, customerId: null);
 
+typedef PendingAdjustment = ({
+  String id,
+  String number,
+  String kind,
+  String product,
+  int quantity,
+  String warehouse,
+  String? target,
+  String? toBucket,
+  String reason,
+});
+
 class Inventory extends Repository {
   Inventory(super.db, super.audit, this.catalog, {super.clock});
 
@@ -420,7 +432,9 @@ WHERE m.product_id = ?2
   }
 
   /// Moves sellable goods between warehouses, first expiry first out.
-  Future<String> transfer(Actor actor,
+  /// Moves stock between warehouses. Like every adjustment below, it applies at
+  /// once for someone who may approve and otherwise waits for approval.
+  Future<void> transfer(Actor actor,
           {required String fromWarehouseId,
           required String toWarehouseId,
           required String productId,
@@ -428,29 +442,17 @@ WHERE m.product_id = ?2
       change(actor, Permission.inventoryManage, () async {
         if (fromWarehouseId == toWarehouseId) throw const RecordException(RecordError.invalid, 'warehouse');
         Repository.atLeast(quantity, 1, 'quantity');
-        final number = await nextNumber('transfer', 'TRF');
-        final cost = await averageCost(fromWarehouseId, productId);
-        final from = await _warehouseAccount(fromWarehouseId);
-        final to = await _warehouseAccount(toWarehouseId);
-        var left = quantity;
-        for (final batch in await _available(fromWarehouseId, productId)) {
-          if (left == 0) break;
-          final take = batch.available < left ? batch.available : left;
-          await _move(actor,
-              type: 'transfer',
-              productId: productId,
-              batchId: batch.batchId,
-              quantity: take,
-              from: from,
-              to: to,
-              unitCost: cost,
-              sourceType: 'transfer',
-              sourceId: number);
-          left -= take;
-        }
-        if (left > 0) throw const RecordException(RecordError.insufficientStock);
-        await log(actor, 'stock.transferred', 'transfer', number);
-        return number;
+        final available =
+            (await _available(fromWarehouseId, productId)).fold<int>(0, (s, b) => s + b.available);
+        if (available < quantity) throw const RecordException(RecordError.insufficientStock);
+        await _adjust(actor,
+            kind: 'transfer',
+            warehouseId: fromWarehouseId,
+            toWarehouseId: toWarehouseId,
+            productId: productId,
+            from: Bucket.sellable,
+            quantity: quantity,
+            reason: '');
       });
 
   /// Sets goods aside as damaged, expired or quarantined, or puts them back.
@@ -465,22 +467,16 @@ WHERE m.product_id = ?2
       change(actor, Permission.inventoryManage, () async {
         if (from == to) throw const RecordException(RecordError.invalid, 'bucket');
         final why = Repository.need(reason, 'reason');
-        final source = await _warehouseAccount(warehouseId, from);
-        if (await _balance(source, batchId) - await _reserved(source, batchId) < quantity) {
-          throw const RecordException(RecordError.insufficientStock);
-        }
-        final number = await nextNumber('adjustment', 'ADJ');
-        await _move(actor,
-            type: 'reclassify',
+        await _checkFree(warehouseId, from, batchId, quantity);
+        await _adjust(actor,
+            kind: 'reclassify',
+            warehouseId: warehouseId,
             productId: productId,
             batchId: batchId,
+            from: from,
+            to: to,
             quantity: quantity,
-            from: source,
-            to: await _warehouseAccount(warehouseId, to),
-            unitCost: await averageCost(warehouseId, productId),
-            sourceType: 'adjustment',
-            sourceId: number);
-        await log(actor, 'stock.reclassified', 'adjustment', number, {'to': to.name, 'reason': why});
+            reason: why);
       });
 
   /// Removes goods from the books for a stated reason.
@@ -493,22 +489,143 @@ WHERE m.product_id = ?2
           required String reason}) =>
       change(actor, Permission.inventoryManage, () async {
         final why = Repository.need(reason, 'reason');
-        final source = await _warehouseAccount(warehouseId, bucket);
-        if (await _balance(source, batchId) - await _reserved(source, batchId) < quantity) {
-          throw const RecordException(RecordError.insufficientStock);
-        }
-        final number = await nextNumber('adjustment', 'ADJ');
-        await _move(actor,
-            type: 'write_off',
+        await _checkFree(warehouseId, bucket, batchId, quantity);
+        await _adjust(actor,
+            kind: 'write_off',
+            warehouseId: warehouseId,
             productId: productId,
             batchId: batchId,
+            from: bucket,
             quantity: quantity,
-            from: source,
-            to: await _account('loss', null),
-            unitCost: await averageCost(warehouseId, productId),
-            sourceType: 'adjustment',
-            sourceId: number);
-        await log(actor, 'stock.written_off', 'adjustment', number, {'reason': why});
+            reason: why);
+      });
+
+  Future<void> _checkFree(String warehouseId, Bucket bucket, String batchId, int quantity) async {
+    Repository.atLeast(quantity, 1, 'quantity');
+    final account = await _warehouseAccount(warehouseId, bucket);
+    if (await _balance(account, batchId) - await _reserved(account, batchId) < quantity) {
+      throw const RecordException(RecordError.insufficientStock);
+    }
+  }
+
+  Future<void> _adjust(Actor actor,
+      {required String kind,
+      required String warehouseId,
+      String? toWarehouseId,
+      required String productId,
+      String? batchId,
+      required Bucket from,
+      Bucket? to,
+      required int quantity,
+      required String reason}) async {
+    final number = await nextNumber('adjustment', 'ADJ');
+    final approved = actor.role.permissions.contains(Permission.approvalsDecide);
+    final id = newId();
+    await db.into(db.stockAdjustments).insert(StockAdjustmentsCompanion.insert(
+        id: id,
+        number: number,
+        reason: reason,
+        status: approved ? 'approved' : 'pending',
+        createdBy: actor.userId,
+        approvedBy: Value(approved ? actor.userId : null),
+        createdAt: now));
+    await db.into(db.stockAdjustmentItems).insert(StockAdjustmentItemsCompanion.insert(
+        id: newId(),
+        adjustmentId: id,
+        kind: kind,
+        warehouseId: warehouseId,
+        toWarehouseId: Value(toWarehouseId),
+        productId: productId,
+        batchId: Value(batchId),
+        fromBucket: from.name,
+        toBucket: Value(to?.name),
+        qty: quantity));
+    if (approved) {
+      await _applyAdjustment(actor, id, number);
+    } else {
+      await log(actor, 'stock.adjustment_requested', 'adjustment', number, {'kind': kind, 'quantity': quantity});
+    }
+  }
+
+  Future<void> _applyAdjustment(Actor actor, String id, String number) async {
+    final item = await (db.select(db.stockAdjustmentItems)..where((i) => i.adjustmentId.equals(id))).getSingle();
+    final from = Bucket.values.byName(item.fromBucket);
+    final source = await _warehouseAccount(item.warehouseId, from);
+    final cost = await averageCost(item.warehouseId, item.productId);
+    Future<void> move(String type, String batchId, int quantity, String to) => _move(actor,
+        type: type,
+        productId: item.productId,
+        batchId: batchId,
+        quantity: quantity,
+        from: source,
+        to: to,
+        unitCost: cost,
+        sourceType: item.kind == 'transfer' ? 'transfer' : 'adjustment',
+        sourceId: number);
+    if (item.kind == 'transfer') {
+      final to = await _warehouseAccount(item.toWarehouseId!);
+      var left = item.qty;
+      for (final batch in await _available(item.warehouseId, item.productId)) {
+        if (left == 0) break;
+        final take = batch.available < left ? batch.available : left;
+        await move('transfer', batch.batchId, take, to);
+        left -= take;
+      }
+      if (left > 0) throw const RecordException(RecordError.insufficientStock);
+    } else {
+      // Stock may have been reserved or sold while this waited.
+      await _checkFree(item.warehouseId, from, item.batchId!, item.qty);
+      if (item.kind == 'reclassify') {
+        await move('reclassify', item.batchId!, item.qty,
+            await _warehouseAccount(item.warehouseId, Bucket.values.byName(item.toBucket!)));
+      } else {
+        await move('write_off', item.batchId!, item.qty, await _account('loss', null));
+      }
+    }
+    await log(actor, 'stock.${item.kind}', 'adjustment', number, {'quantity': item.qty});
+  }
+
+  Future<List<PendingAdjustment>> pendingAdjustments() async => [
+        for (final r in await db.customSelect(
+            'SELECT a.id, a.number, a.reason, i.kind, i.qty, i.to_bucket, p.name_ar AS product, '
+            'w.name AS warehouse, t.name AS target FROM stock_adjustments a '
+            'JOIN stock_adjustment_items i ON i.adjustment_id = a.id '
+            'JOIN products p ON p.id = i.product_id JOIN warehouses w ON w.id = i.warehouse_id '
+            "LEFT JOIN warehouses t ON t.id = i.to_warehouse_id WHERE a.status = 'pending' ORDER BY a.number").get())
+          (
+            id: r.read<String>('id'),
+            number: r.read<String>('number'),
+            kind: r.read<String>('kind'),
+            product: r.read<String>('product'),
+            quantity: r.read<int>('qty'),
+            warehouse: r.read<String>('warehouse'),
+            target: r.read<String?>('target'),
+            toBucket: r.read<String?>('to_bucket'),
+            reason: r.read<String>('reason'),
+          )
+      ];
+
+  Future<StockAdjustment> _pending(String id) async {
+    final row = await (db.select(db.stockAdjustments)..where((a) => a.id.equals(id))).getSingle();
+    if (row.status != 'pending') throw const RecordException(RecordError.inUse, 'decided');
+    return row;
+  }
+
+  Future<void> approveAdjustment(Actor actor, String id) =>
+      change(actor, Permission.approvalsDecide, () async {
+        final row = await _pending(id);
+        await (db.update(db.stockAdjustments)..where((a) => a.id.equals(id))).write(
+            StockAdjustmentsCompanion(status: const Value('approved'), approvedBy: Value(actor.userId)));
+        await _applyAdjustment(actor, id, row.number);
+      });
+
+  Future<void> rejectAdjustment(Actor actor, String id, String reason) =>
+      change(actor, Permission.approvalsDecide, () async {
+        final why = Repository.need(reason, 'reason');
+        final row = await _pending(id);
+        await (db.update(db.stockAdjustments)..where((a) => a.id.equals(id))).write(
+            StockAdjustmentsCompanion(status: const Value('rejected'), approvedBy: Value(actor.userId)));
+        await log(actor, 'stock.adjustment_rejected', 'adjustment', row.number, {'reason': why});
       });
 
   // Counting
@@ -560,42 +677,73 @@ WHERE m.product_id = ?2
     ];
   }
 
-  /// Posts the differences between what was counted and what was expected. The
-  /// difference is applied to today's balance, so movements made while counting
-  /// are kept.
+  /// Records what was counted. Someone who may approve posts the differences at
+  /// once; anyone else leaves the count waiting for approval.
   Future<void> postCount(Actor actor, String countId, Map<String, int> countedByItem) =>
       change(actor, Permission.inventoryManage, () async {
         final count = await (db.select(db.stockCounts)..where((c) => c.id.equals(countId))).getSingle();
-        if (count.status == 'posted' || count.status == 'cancelled') {
-          throw const RecordException(RecordError.inUse, 'count');
-        }
+        if (count.status != 'open') throw const RecordException(RecordError.inUse, 'count');
         final items =
             await (db.select(db.stockCountItems)..where((i) => i.stockCountId.equals(countId))).get();
-        final warehouse = await _warehouseAccount(count.warehouseId);
-        final adjustment = await _account('adjustment', null);
         for (final item in items) {
           final counted = countedByItem[item.id];
           if (counted == null) throw const RecordException(RecordError.required, 'counted');
           Repository.atLeast(counted, 0, 'counted');
           await (db.update(db.stockCountItems)..where((i) => i.id.equals(item.id)))
               .write(StockCountItemsCompanion(countedQty: Value(counted)));
-          final difference = counted - item.expectedQty;
-          if (difference == 0) continue;
-          await _move(actor,
-              type: 'count_adjustment',
-              productId: item.productId,
-              batchId: item.batchId,
-              quantity: difference.abs(),
-              from: difference > 0 ? adjustment : warehouse,
-              to: difference > 0 ? warehouse : adjustment,
-              unitCost: await averageCost(count.warehouseId, item.productId),
-              sourceType: 'stock_count',
-              sourceId: count.number);
         }
-        await (db.update(db.stockCounts)..where((c) => c.id.equals(countId)))
-            .write(StockCountsCompanion(status: const Value('posted'), postedAt: Value(now)));
-        await log(actor, 'count.posted', 'stock_count', countId);
+        if (actor.role.permissions.contains(Permission.approvalsDecide)) {
+          await _applyCount(actor, count);
+        } else {
+          await (db.update(db.stockCounts)..where((c) => c.id.equals(countId)))
+              .write(const StockCountsCompanion(status: Value('counted')));
+          await log(actor, 'count.submitted', 'stock_count', countId);
+        }
       });
+
+  Future<StockCount> _waiting(String countId) async {
+    final count = await (db.select(db.stockCounts)..where((c) => c.id.equals(countId))).getSingle();
+    if (count.status != 'counted') throw const RecordException(RecordError.inUse, 'decided');
+    return count;
+  }
+
+  Future<void> approveCount(Actor actor, String countId) =>
+      change(actor, Permission.approvalsDecide, () async => _applyCount(actor, await _waiting(countId)));
+
+  Future<void> rejectCount(Actor actor, String countId, String reason) =>
+      change(actor, Permission.approvalsDecide, () async {
+        final why = Repository.need(reason, 'reason');
+        await _waiting(countId);
+        await (db.update(db.stockCounts)..where((c) => c.id.equals(countId)))
+            .write(const StockCountsCompanion(status: Value('cancelled')));
+        await log(actor, 'count.rejected', 'stock_count', countId, {'reason': why});
+      });
+
+  /// The difference is applied to today's balance, so movements made while the
+  /// count was open or waiting are kept.
+  Future<void> _applyCount(Actor actor, StockCount count) async {
+    final items =
+        await (db.select(db.stockCountItems)..where((i) => i.stockCountId.equals(count.id))).get();
+    final warehouse = await _warehouseAccount(count.warehouseId);
+    final adjustment = await _account('adjustment', null);
+    for (final item in items) {
+      final difference = item.countedQty! - item.expectedQty;
+      if (difference == 0) continue;
+      await _move(actor,
+          type: 'count_adjustment',
+          productId: item.productId,
+          batchId: item.batchId,
+          quantity: difference.abs(),
+          from: difference > 0 ? adjustment : warehouse,
+          to: difference > 0 ? warehouse : adjustment,
+          unitCost: await averageCost(count.warehouseId, item.productId),
+          sourceType: 'stock_count',
+          sourceId: count.number);
+    }
+    await (db.update(db.stockCounts)..where((c) => c.id.equals(count.id)))
+        .write(StockCountsCompanion(status: const Value('posted'), postedAt: Value(now)));
+    await log(actor, 'count.posted', 'stock_count', count.id);
+  }
 
   Future<void> cancelCount(Actor actor, String countId) =>
       change(actor, Permission.inventoryManage, () async {

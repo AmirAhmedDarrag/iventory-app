@@ -53,7 +53,14 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
 
         return {
           'takenAt': now,
-          'operations': await rows('SELECT op_id, state FROM sync_operations WHERE representative_id = ?', rep),
+          // With what the office last wrote about each one.
+          'operations': await rows(
+              'SELECT o.op_id, o.state, (SELECT a.reason FROM approval_actions a '
+              'JOIN approval_requests r ON r.id = a.request_id WHERE r.op_id = o.op_id AND a.reason IS NOT NULL '
+              "AND a.\"action\" IN ('request_clarification','reject','flag') "
+              'ORDER BY a.acted_at DESC, a.id DESC LIMIT 1) AS reason '
+              'FROM sync_operations o WHERE o.representative_id = ?',
+              rep),
           'loads': [
             for (final order in await rows(
                 "SELECT id, number, trip_id, status FROM dispatch_orders WHERE trip_id = ? AND status = 'handed_over' ORDER BY number",

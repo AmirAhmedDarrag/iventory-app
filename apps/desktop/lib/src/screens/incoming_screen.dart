@@ -29,6 +29,8 @@ String operationTitle(Strings s, IncomingOperation op) => [
         'visit' => s.opVisit,
         'customer_request' => s.opCustomerRequest,
         'load_confirmation' => s.opLoadConfirmation,
+        'settlement' => s.sendSettlement,
+        'clarification_reply' => s.answeredWord,
         final other => other,
       },
       op.representative,
