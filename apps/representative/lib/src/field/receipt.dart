@@ -105,7 +105,7 @@ class _ReceiptState extends State<ReceiptScreen> {
                           row(s.paidNow, invoice.paid),
                           if (invoice.total > invoice.paid) row(s.remaining, invoice.total - invoice.paid),
                           const SizedBox(height: Space.s),
-                          Text(s.pendingSync, textAlign: TextAlign.center),
+                          Text(s.awaitingReview, textAlign: TextAlign.center),
                         ]),
                       ),
                     ),

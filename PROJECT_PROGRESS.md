@@ -1,29 +1,30 @@
 # Project Progress
 
 ## Current state
-**Phase 5 (representative app): built.** Checked on macOS and the iOS simulator only.
+**Phase 6 (synchronisation): built.** Checked on macOS and the iOS simulator only.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
 - [x] Desktop core: products, warehouses, receiving, ledger, counts, customers, dashboard (Phase 3)
 - [x] Distribution: routes, trips, loading with barcode, handover, returns to warehouse (Phase 4)
-- [x] Phone downloads its products, prices, customers, trip and stock after signing in
-- [x] Offline on the phone: cash, credit and part-paid invoices, collections, customer returns, expenses, visits, new-customer requests, photos
-- [x] Selling rules on the phone: prices, discount limit, minimum price, credit limit, no overselling, expired batches not sold
-- [x] Day figures and monthly targets, stock and its history, PDF receipt with sharing
-- [x] Every record saved at once with a signed outbox entry
+- [x] Representative app: offline sales, collections, returns, expenses, visits, receipts (Phase 5)
+- [x] Signed operations uploaded in order, one acknowledgment each, never stored twice
+- [x] Goods sold or returned in the field move in the desktop ledger on receipt; what cannot be recorded is kept as a conflict
+- [x] Automatic retry with growing waits; photos sent in chunks that resume and are verified
+- [x] Re-sending after a restored backup (new server epoch); suspended and revoked phones
+- [x] Load confirmation from the phone; desktop screen of what has arrived
 
 ### Checks
-`flutter analyze` clean · unit tests: domain 8, data 33, server 8, licence format 3, theme 2, phone 4 · screen tests: desktop on macOS (foundation, business day), phone on the iOS 26.5 simulator against a development desktop (pair, download, a full day, PDF file).
+`flutter analyze` clean · unit tests: domain 8, data 33, server 8, licence format 3, theme 2, phone 13 (9 of them protocol failure cases over real TLS) · screen tests: desktop on macOS (foundation, business day), phone on the iOS 26.5 simulator against a development desktop (pair, download, confirm load, a full day, upload).
 
 ### Not done or not verified
-- **Nothing is uploaded yet** (Phase 6). Records stay on the phone, marked as waiting. The desktop does not know about them.
-- Confirming a load on the phone (Phase 6), settlement (Phase 7).
-- No GPS or map. Past invoices are limited to those made on this phone; the desktop history shows account entries only.
-- Photos are stored as ordinary files in the app's private folder, not encrypted like the database.
-- Camera, barcode scanning, photo picking and the share sheet have not been tried by hand or on a real device. Airplane mode was not tried on a device.
-- **Windows and Android:** never built or run.
-- **Licence:** not enforced yet (Phase 8). **Restore:** no screen (Phase 9). IBM Plex not bundled.
+- **Nothing is approved or posted** (Phase 7): money, invoices and settlement. Conflicts and rejected uploads are shown but cannot be resolved yet.
+- Desktop photos arrive but there is no screen to view them; they are stored unencrypted on both sides.
+- Download is one full copy each time, not the change feed in the protocol design. Large catalogues are untested.
+- Syncing runs only while the phone app is open; no background task.
+- A restore was simulated by replacing the database file; there is still no restore screen (Phase 9).
+- Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
+- **Licence:** not enforced yet (Phase 8). IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
 
 ## Plan

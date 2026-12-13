@@ -35,6 +35,8 @@ void main() {
         devices: devices,
         settings: settings,
         snapshots: FieldSnapshot(db),
+inbox: Inbox(db, audit, Inventory(db, audit, Catalog(db, audit)),
+            attachments: Directory.systemTemp.createTempSync('khazanti-inbox')),
 audit: audit,
         clock: () => now,
         requestsPerMinute: 200);

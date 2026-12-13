@@ -53,6 +53,25 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
 
         return {
           'takenAt': now,
+          'operations': await rows('SELECT op_id, state FROM sync_operations WHERE representative_id = ?', rep),
+          'loads': [
+            for (final order in await rows(
+                "SELECT id, number, trip_id, status FROM dispatch_orders WHERE trip_id = ? AND status = 'handed_over' ORDER BY number",
+                [tripId]))
+              {
+                ...order,
+                'items': await rows(
+                    'SELECT i.product_id, i.batch_id, p.name_ar AS name, i.loaded_qty AS quantity '
+                    'FROM dispatch_order_items i JOIN products p ON p.id = i.product_id '
+                    'WHERE i.dispatch_order_id = ? AND i.loaded_qty > 0 ORDER BY p.name_ar',
+                    [order['id']! as String]),
+                'confirmed': (await rows(
+                        "SELECT 1 AS yes FROM sync_operations WHERE type = 'load_confirmation' "
+                        "AND json_extract(payload, '\$.dispatchOrderId') = ? LIMIT 1",
+                        [order['id']! as String]))
+                    .isNotEmpty,
+              }
+          ],
           'terms': terms,
           'units': await rows('SELECT id, name_ar, name_en, symbol FROM units'),
           'categories': await rows('SELECT id, parent_id, name_ar, name_en FROM categories'),

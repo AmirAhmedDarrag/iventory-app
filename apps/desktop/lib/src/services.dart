@@ -43,6 +43,7 @@ class Services {
     customers = CustomerBook(database, audit);
     dashboard = Dashboard(database);
     distribution = Distribution(database, audit, inventory);
+    inbox = Inbox(database, audit, inventory, attachments: Directory(p.join(dataDirectory.path, 'attachments')));
   }
 
   final DesktopDatabase database;
@@ -59,6 +60,7 @@ class Services {
   late final CustomerBook customers;
   late final Dashboard dashboard;
   late final Distribution distribution;
+  late final Inbox inbox;
   LocalServer? server;
   String? serverError;
   BonsoirBroadcast? _broadcast;
@@ -117,6 +119,7 @@ class Services {
         settings: settings,
         audit: audit,
         snapshots: FieldSnapshot(database),
+        inbox: inbox,
         onError: (error, stack) =>
             FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack)),
       );

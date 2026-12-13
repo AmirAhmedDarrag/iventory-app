@@ -27,6 +27,7 @@ typedef _Data = ({
   List<LoadLine> lines,
   List<StockRow> custody,
   List<({String number, StockHandover handover})> handovers,
+  List<IncomingOperation> confirmations,
 });
 
 class TripPage extends ConsumerStatefulWidget {
@@ -69,6 +70,7 @@ class _TripPageState extends ConsumerState<TripPage> {
       lines: order == null ? <LoadLine>[] : await _distribution.lines(order.id),
       custody: await ref.services.inventory.representativeStock(summary.trip.representativeId),
       handovers: await _distribution.handovers(widget.tripId),
+      confirmations: await ref.services.inbox.incoming(type: 'load_confirmation', tripId: widget.tripId),
     );
     if (mounted) setState(() => _data = data);
   }
@@ -265,6 +267,13 @@ class _TripPageState extends ConsumerState<TripPage> {
               h.handover.confirmation == Confirmation.paperSignature.code ? s.paperSignature : s.adminOverride,
               ?h.handover.confirmationNote,
             ].join(' · ')),
+          ),
+        for (final c in data.confirmations)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.phone_iphone),
+            title: Text('${s.confirmedOnPhone} \u2066${c.payload['number']}\u2069'),
+            subtitle: c.payload['note'] == null ? null : Text('${c.payload['note']}'),
           ),
         Text(s.withRepresentative, style: theme.textTheme.titleLarge),
         if (data.custody.isEmpty) Padding(padding: const EdgeInsets.all(Space.m), child: Text(s.nothingHere)),

@@ -64,6 +64,8 @@ Future<void> main() async {
       devices: devices,
       settings: settings,
       snapshots: FieldSnapshot(database),
+inbox: Inbox(database, audit, Inventory(database, audit, Catalog(database, audit)),
+            attachments: Directory.systemTemp.createTempSync('khazanti-inbox')),
 audit: audit,
       // Frozen, so the pairing code outlives a slow first build.
       clock: () => started);

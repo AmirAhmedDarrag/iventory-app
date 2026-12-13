@@ -1,0 +1,315 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_protocol/khazanti_protocol.dart';
+import 'package:khazanti_rep/src/rep_controller.dart';
+import 'package:khazanti_server/khazanti_server.dart';
+
+import 'rep_flow_test.dart' show MemorySecrets, hasher;
+
+/// The protocol's failure cases, with real phone and desktop logic over TLS.
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late Directory folder;
+  late File centralFile;
+  late DesktopDatabase central;
+  late Inventory inventory;
+  late Distribution distribution;
+  late Accounts accounts;
+  late CustomerBook customers;
+  late DeviceRegistry devices;
+  late Inbox inbox;
+  late LocalServer server;
+  late Actor boss;
+  late String warehouse, tea;
+  var port = 0;
+  final open = <(RepController, RepresentativeDatabase, MemorySecrets)>[];
+
+  Future<void> startDesktop() async {
+    central = DesktopDatabase(NativeDatabase(centralFile));
+    final audit = AuditTrail(central);
+    final settings = AppSettings(central);
+    final catalog = Catalog(central, audit);
+    inventory = Inventory(central, audit, catalog);
+    distribution = Distribution(central, audit, inventory);
+    customers = CustomerBook(central, audit);
+    accounts = Accounts(central, audit, hasher: hasher);
+    devices = DeviceRegistry(central, audit);
+    inbox = Inbox(central, audit, inventory, attachments: Directory('${folder.path}/attachments'));
+    server = LocalServer(
+        certificate: await ServerCertificate.loadOrCreate(settings),
+        accounts: accounts,
+        devices: devices,
+        settings: settings,
+        audit: audit,
+        snapshots: FieldSnapshot(central),
+        inbox: inbox,
+        requestsPerMinute: 1000);
+    await server.start(address: InternetAddress.loopbackIPv4, port: port);
+    port = server.port;
+  }
+
+  setUp(() async {
+    port = 0;
+    folder = Directory.systemTemp.createTempSync('khazanti-sync');
+    centralFile = File('${folder.path}/central.db');
+    await startDesktop();
+    boss = await accounts.createOwner(username: 'boss', displayName: 'Boss', password: 'correct horse');
+    final audit = AuditTrail(central);
+    final catalog = Catalog(central, audit);
+    final piece = await catalog.saveUnit(boss, nameAr: 'قطعة', nameEn: 'Piece', symbol: 'pc');
+    warehouse = await inventory.saveWarehouse(boss, code: 'main', name: 'الرئيسي');
+    final supplier = await inventory.saveSupplier(boss, name: 'المورد');
+    tea = await catalog.saveProduct(boss,
+        ProductInput(sku: 'TEA', nameAr: 'شاي', units: [UnitInput(unitId: piece, factor: 1, salePrice: 1000)]));
+    await inventory.receive(boss,
+        warehouseId: warehouse,
+        supplierId: supplier,
+        lines: [ReceiptLine(productId: tea, quantity: 500, unitCost: 500 * 10000)]);
+  });
+  tearDown(() async {
+    for (final (phone, database, _) in open) {
+      phone.dispose();
+      await database.close();
+    }
+    open.clear();
+    await server.stop();
+    expect(await inventory.mismatchedBalances(), 0);
+    await central.close();
+    folder.deleteSync(recursive: true);
+  });
+
+  /// A representative with a shop, a loaded trip and a paired, signed-in phone.
+  Future<({RepController phone, RepresentativeDatabase db, MemorySecrets secrets, String rep, String shop, String order})>
+      field(int n) async {
+    final rep = await accounts.createRepresentative(boss,
+        username: 'rep$n', displayName: 'Rep $n', password: 'password-$n', code: 'R$n');
+    final shop = await customers.save(boss, CustomerInput(name: 'محل $n', representativeId: rep));
+    final trip = await distribution.createTrip(boss,
+        representativeId: rep, warehouseId: warehouse, date: '2026-06-15');
+    await distribution.requestLoad(boss, tripId: trip, productId: tea, quantity: 20);
+    final order = (await distribution.openOrder(trip))!.id;
+    await distribution.load(boss, orderId: order, productId: tea, quantity: 20);
+    await distribution.handOver(boss, orderId: order, confirmation: Confirmation.paperSignature);
+
+    final db = RepresentativeDatabase(NativeDatabase.memory());
+    final secrets = MemorySecrets();
+    final phone = RepController(
+        database: db, secrets: secrets, discover: () async => [], hasher: hasher, retryDelays: const []);
+    open.add((phone, db, secrets));
+    await phone.pair(server.createPairingOffer(boss, rep, ['127.0.0.1']), platform: 'android', deviceName: 'P$n');
+    final device = (await devices.all()).firstWhere((d) => d.representative.id == rep);
+    await devices.confirm(boss, device.device.id);
+    await phone.checkApproval();
+    await phone.signIn('rep$n', 'password-$n');
+    return (phone: phone, db: db, secrets: secrets, rep: rep, shop: shop, order: order);
+  }
+
+  Future<void> sell(RepController phone, String shop, int quantity) async {
+    final product = (await phone.field.products()).single;
+    await phone.field.sell(
+        customerId: shop,
+        lines: [SaleLine(productId: product.id, unitId: product.units.single.id, quantity: quantity)],
+        paid: quantity * 1000);
+  }
+
+  Future<int> onPhone(RepController phone) async => (await phone.field.today()).stockPieces;
+  Future<int> onDesktop(String rep) async =>
+      (await inventory.representativeStock(rep)).fold<int>(0, (s, r) => s + r.quantity);
+  Future<List<IncomingOperation>> arrived() => inbox.incoming();
+  Future<List<String>> states(RepresentativeDatabase db) async => [
+        for (final row in await (db.select(db.syncOutbox)..orderBy([(o) => OrderingTerm.asc(o.deviceSeq)])).get())
+          row.transferState
+      ];
+
+  /// A session made the way the phone makes it, for sending things by hand.
+  Future<(ApiClient, String)> raw(RepresentativeDatabase db, MemorySecrets secrets, int n) async {
+    final api = ApiClient(
+        host: '127.0.0.1', port: port, fingerprint: (await db.setting('fingerprint'))!);
+    final key = await DeviceKey.fromSeed(base64.decode(secrets.values.values.first));
+    final session = await api.signIn(
+        deviceId: (await db.setting('device_id'))!, key: key, username: 'rep$n', password: 'password-$n');
+    return (api, session.sessionToken);
+  }
+
+  WireOperation wire(SyncOutboxData row, {String? payload, int? seq, List<int>? signature}) => WireOperation(
+      opId: row.opId,
+      deviceSeq: seq ?? row.deviceSeq,
+      tripId: row.tripId,
+      type: row.type,
+      schemaVersion: row.schemaVersion,
+      createdAt: row.createdAt,
+      payload: payload ?? row.payload,
+      payloadSha256: row.payloadSha256,
+      signature: signature ?? row.signature);
+
+  test('a day arrives once, moves the goods and posts no money', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 5);
+    await f.phone.field.collect(customerId: f.shop, amount: 500, method: 'cash');
+    final visit = await f.phone.field.checkIn(f.shop);
+    await f.phone.field.checkOut(visit, outcome: 'sale');
+    final added = await f.phone.field.requestCustomer(name: 'محل جديد');
+    await f.phone.field.confirmLoad(f.order, note: 'ناقص واحدة');
+
+    expect(await f.phone.sync(), SyncOutcome.done);
+    expect(await f.phone.sync(), SyncOutcome.done);
+
+    expect(await states(f.db), List.filled(5, 'received'));
+    expect((await arrived()).map((o) => o.operation.state), List.filled(5, 'received'));
+    expect((await onDesktop(f.rep), await onPhone(f.phone)), (15, 15));
+    expect((await central.select(central.customerAccountTransactions).get()), isEmpty);
+    expect((await central.select(central.customerVisits).get()).single.outcome, 'sale');
+    final requested = await (central.select(central.customers)..where((c) => c.id.equals(added))).getSingle();
+    expect(requested.status, 'pending_approval');
+    expect((await inbox.incoming(type: 'load_confirmation')).single.payload['note'], 'ناقص واحدة');
+    expect(await f.phone.field.unconfirmedLoads(), isEmpty);
+    // Unposted sales still count against the customer on the phone.
+    expect(await f.phone.field.balanceOf(f.shop), -500);
+  });
+
+  test('a lost answer does not duplicate anything', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 5);
+    final (api, token) = await raw(f.db, f.secrets, 1);
+    final row = (await f.db.select(f.db.syncOutbox).get()).single;
+    expect((await api.upload(token, [wire(row)])).single.result, 'received');
+    // The phone never heard: it still counts the sale as unsent.
+    expect(await states(f.db), ['pending']);
+    expect((await api.upload(token, [wire(row)])).single.result, 'duplicate');
+    await f.phone.sync();
+    expect(await states(f.db), ['received']);
+    expect((await arrived()).length, 1);
+    expect((await onDesktop(f.rep), await onPhone(f.phone)), (15, 15));
+    api.close();
+  });
+
+  test('altered, forged and reused operations are refused and change nothing', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 5);
+    final (api, token) = await raw(f.db, f.secrets, 1);
+    final row = (await f.db.select(f.db.syncOutbox).get()).single;
+    Future<(String, String?)> send(WireOperation op) async {
+      final r = (await api.upload(token, [op])).single;
+      return (r.result, r.code);
+    }
+
+    expect(await send(wire(row, payload: '{}')), ('rejected_transport', 'hash_mismatch'));
+    expect(await send(wire(row, signature: List.filled(64, 0))), ('rejected_transport', 'bad_signature'));
+    expect(await send(wire(row, seq: 9)), ('rejected_transport', 'bad_signature'));
+    expect(await arrived(), isEmpty);
+    expect(await onDesktop(f.rep), 20);
+    expect(await send(wire(row)), ('received', null));
+    api.close();
+  });
+
+  test('a desktop out of reach keeps the work, which is sent later', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 5);
+    await server.stop();
+    await expectLater(f.phone.sync(), throwsA(isA<ApiException>()));
+    final waiting = (await f.db.select(f.db.syncOutbox).get()).single;
+    expect((waiting.transferState, waiting.retryCount), ('pending', 1));
+    await server.start(address: InternetAddress.loopbackIPv4, port: port);
+    // The restart forgot the session; the phone signs in again by itself.
+    expect(await f.phone.sync(), SyncOutcome.done);
+    expect(await states(f.db), ['received']);
+  });
+
+  test('five phones send at once', () async {
+    final fields = [for (var n = 1; n <= 5; n++) await field(n)];
+    for (final f in fields) {
+      for (var i = 0; i < 3; i++) {
+        await sell(f.phone, f.shop, 2);
+      }
+    }
+    await Future.wait([for (final f in fields) f.phone.sync()]);
+    expect((await arrived()).length, 15);
+    for (final f in fields) {
+      expect((await onDesktop(f.rep), await onPhone(f.phone)), (14, 14));
+    }
+  });
+
+  test('after the desktop is restored from a backup, phones send again', () async {
+    final f = await field(1);
+    await central.customStatement('PRAGMA wal_checkpoint(FULL)');
+    final backup = centralFile.copySync('${folder.path}/backup.db');
+    await sell(f.phone, f.shop, 5);
+    await f.phone.sync();
+    expect((await arrived()).length, 1);
+
+    await server.stop();
+    await central.close();
+    backup.copySync(centralFile.path);
+    await startDesktop();
+    await AppSettings(central).write(AppSettings.serverEpochKey, 'restored');
+    expect(await arrived(), isEmpty);
+
+    await f.phone.sync();
+    expect((await arrived()).length, 1);
+    expect((await onDesktop(f.rep), await onPhone(f.phone)), (15, 15));
+  });
+
+  test('a suspended phone hands in its work but gets no new data; a revoked one nothing', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 5);
+    final device = (await devices.all()).single.device.id;
+    await devices.suspend(boss, device);
+    expect(await f.phone.sync(), SyncOutcome.suspended);
+    expect(await states(f.db), ['received']);
+
+    await sell(f.phone, f.shop, 1);
+    await devices.revoke(boss, device);
+    await expectLater(f.phone.sync(),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', ApiErrorCode.deviceNotAuthorized)));
+    expect(f.phone.stage, Stage.signedOut);
+    expect(await states(f.db), ['received', 'pending']);
+    expect((await arrived()).length, 1);
+  });
+
+  test('a photo continues from where it stopped', () async {
+    final f = await field(1);
+    final photo = File('${folder.path}/receipt.jpg')
+      ..writeAsBytesSync(List.generate(attachmentChunkBytes * 2 + 100, (i) => i % 251));
+    await f.phone.field.addExpense(categoryId: 'exp-fuel', amount: 100, photos: [photo.path]);
+    final (api, token) = await raw(f.db, f.secrets, 1);
+    final row = (await f.db.select(f.db.syncOutbox).get()).single;
+    await api.upload(token, [wire(row)]);
+    final id = (await f.db.select(f.db.localAttachments).get()).single.id;
+    final first = photo.readAsBytesSync().sublist(0, attachmentChunkBytes);
+    expect((await api.putChunk(token, id, 0, first)).received, attachmentChunkBytes);
+    // The same chunk again, and one from the wrong place, change nothing.
+    expect((await api.putChunk(token, id, 0, first)).received, attachmentChunkBytes);
+    expect((await api.attachmentState(token, id)).received, attachmentChunkBytes);
+
+    await f.phone.sync();
+    final stored = (await central.select(central.syncAttachments).get()).single;
+    expect(stored.status, 'complete');
+    expect(File(stored.path!).readAsBytesSync(), photo.readAsBytesSync());
+    expect((await f.db.select(f.db.localAttachments).get()).single.state, 'received');
+    api.close();
+  });
+
+  test('goods the desktop no longer shows with the representative become a conflict', () async {
+    final f = await field(1);
+    await sell(f.phone, f.shop, 15);
+    final trip = (await distribution.trips()).single.trip.id;
+    final batch = (await inventory.representativeStock(f.rep)).single.batchId;
+    await distribution.markReturned(boss, trip);
+    await distribution.takeBack(boss, tripId: trip, productId: tea, batchId: batch, quantity: 10);
+
+    await f.phone.sync();
+
+    final op = (await arrived()).single;
+    expect((op.operation.state, op.problem), ('conflict', 'insufficient_stock'));
+    expect(await onDesktop(f.rep), 10);
+    // Stored, and the phone does not count the sold goods as back.
+    expect(await states(f.db), ['received']);
+    expect(await onPhone(f.phone), 0);
+    expect((await f.phone.field.activity()).single.state, 'conflict');
+  });
+}

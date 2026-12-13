@@ -71,6 +71,11 @@ void main() {
         find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
     Finder field(String label) => find.widgetWithText(TextField, label);
 
+    await tap(find.text(s.loadToConfirm));
+    await shot('load');
+    await tap(find.widgetWithText(FilledButton, s.confirm));
+    expect(find.text(s.loadToConfirm), findsNothing);
+
     await tap(nav(s.navCustomers));
     await tap(find.text('بقالة النور'));
     await tap(find.text(s.checkIn));
@@ -124,6 +129,19 @@ void main() {
     await tap(find.widgetWithText(FilledButton, s.save));
     await waitFor(find.text('\u206675.00\u2069'));
     await shot('today');
+
+    await tap(find.widgetWithText(FilledButton, s.syncNow));
+    await waitFor(find.text(s.synced));
+    expect(find.textContaining(s.pendingSync), findsNothing);
+    await shot('synced');
+    await tap(nav(s.navRecords));
+    await waitFor(find.textContaining(s.received2));
+    expect(find.textContaining(s.conflictState), findsNothing);
+    await shot('records-sent');
+    // The sale is not counted back into stock by the fresh download.
+    await tap(nav(s.navMyStock));
+    await waitFor(find.text('34'));
+    await tap(nav(s.navToday));
 
     for (final (choice, name) in [(s.themeLight, 'light'), (s.themeDark, 'dark')]) {
       await tester.tap(find.byTooltip(s.appearance));

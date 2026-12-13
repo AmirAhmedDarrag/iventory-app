@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
@@ -268,6 +270,34 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
             icon: const Icon(Icons.add),
             label: Text(s.addReturnLine)),
         PhotoPicker(_photos, onChanged: () => setForm(() {})),
+      ],
+    );
+  }
+}
+
+class ConfirmLoadForm extends StatefulWidget {
+  const ConfirmLoadForm(this.controller, this.load, {super.key});
+  final RepController controller;
+  final LocalDispatchOrder load;
+  @override
+  State<ConfirmLoadForm> createState() => _ConfirmLoadState();
+}
+
+class _ConfirmLoadState extends _FieldForm<ConfirmLoadForm> {
+  late final _note = text();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final items = (jsonDecode(widget.load.itemsJson) as List).cast<Map<String, Object?>>();
+    return FormScreen(
+      title: '${s.confirmLoad} ${ltr(widget.load.number)}',
+      saveLabel: s.confirm,
+      onSave: () => widget.controller.field.confirmLoad(widget.load.id, note: _note.text),
+      children: (_, _) => [
+        for (final item in items)
+          ListTile(title: Text(item['name']! as String), trailing: Text('${item['quantity']}')),
+        input(_note, s.differenceNote),
       ],
     );
   }

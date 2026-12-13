@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
@@ -52,6 +53,7 @@ class LocalServer {
     required AppSettings settings,
     required AuditTrail audit,
     required FieldSnapshot snapshots,
+    required Inbox inbox,
     DateTime Function()? clock,
     void Function(Object error, StackTrace stack)? onError,
     this.requestsPerMinute = 30,
@@ -60,6 +62,7 @@ class LocalServer {
         _settings = settings,
         _audit = audit,
         _snapshots = snapshots,
+        _inbox = inbox,
         _clock = clock ?? DateTime.now,
         _onError = onError;
 
@@ -73,6 +76,7 @@ class LocalServer {
   final AppSettings _settings;
   final AuditTrail _audit;
   final FieldSnapshot _snapshots;
+  final Inbox _inbox;
   final DateTime Function() _clock;
   final void Function(Object, StackTrace)? _onError;
 
@@ -121,7 +125,10 @@ class LocalServer {
       ..post('$apiPrefix/auth/session', _signIn)
       ..delete('$apiPrefix/auth/session', _signOut)
       ..get('$apiPrefix/sync/hello', _hello)
-      ..get('$apiPrefix/sync/snapshot', _snapshot);
+      ..get('$apiPrefix/sync/snapshot', _snapshot)
+      ..post('$apiPrefix/sync/operations', _operations)
+      ..get('$apiPrefix/sync/attachments/<id>', _attachmentState)
+      ..put('$apiPrefix/sync/attachments/<id>', _attachmentChunk);
 
     return (Request request) async {
       final requestId = const Uuid().v4();
@@ -236,6 +243,82 @@ class LocalServer {
     return _json(await _snapshots.forRepresentative(device.representative.id));
   }
 
+  /// A suspended phone may still hand in its work.
+  Future<Response> _operations(Request request) async {
+    final device = await _authenticate(request);
+    final Object? json;
+    try {
+      // Payloads travel as base64 inside JSON.
+      json = jsonDecode(utf8.decode(await _bytes(request, maxBatchBytes * 2)));
+    } on FormatException {
+      throw _badRequest;
+    }
+    if (json case {'operations': final List<Object?> list} when list.length <= maxOperationsPerBatch) {
+      final from = (
+        deviceId: device.device.id,
+        representativeId: device.representative.id,
+        userId: device.user.id,
+      );
+      final results = <Map<String, Object?>>[];
+      for (final item in list) {
+        final op = WireOperation.tryParse(item);
+        if (op == null) throw _badRequest;
+        final ack = await _accept(from, device.device.publicKey, op);
+        results.add({'opId': op.opId, 'result': ack.result, 'code': ack.code});
+      }
+      return _json({'results': results});
+    }
+    throw _badRequest;
+  }
+
+  Future<Acknowledgment> _accept(Submitter from, List<int> publicKey, WireOperation op) async {
+    if (sha256.convert(utf8.encode(op.payload)).toString() != op.payloadSha256) {
+      return (result: 'rejected_transport', code: 'hash_mismatch');
+    }
+    final message = operationMessage(
+        opId: op.opId,
+        deviceId: from.deviceId,
+        representativeId: from.representativeId,
+        tripId: op.tripId,
+        deviceSeq: op.deviceSeq,
+        type: op.type,
+        schemaVersion: op.schemaVersion,
+        createdAt: op.createdAt,
+        payloadSha256: op.payloadSha256);
+    if (!await verifyDeviceSignature(message, op.signature, publicKey)) {
+      await _audit.record('security.bad_operation_signature', deviceId: from.deviceId);
+      return (result: 'rejected_transport', code: 'bad_signature');
+    }
+    return _inbox.accept(from, (
+      opId: op.opId,
+      deviceSeq: op.deviceSeq,
+      tripId: op.tripId,
+      type: op.type,
+      schemaVersion: op.schemaVersion,
+      createdAt: op.createdAt,
+      payload: op.payload,
+      payloadSha256: op.payloadSha256,
+      signature: Uint8List.fromList(op.signature),
+    ));
+  }
+
+  Future<Response> _attachmentState(Request request, String id) async {
+    final device = await _authenticate(request);
+    final state = await _inbox.attachmentState(device.device.id, id);
+    if (state == null) throw const _Failure(404, ApiErrorCode.notFound, 'Not found.');
+    return _json({'received': state.received, 'complete': state.complete});
+  }
+
+  Future<Response> _attachmentChunk(Request request, String id) async {
+    final device = await _authenticate(request);
+    final offset = int.tryParse(request.url.queryParameters['offset'] ?? '');
+    if (offset == null || offset < 0) throw _badRequest;
+    final state =
+        await _inbox.writeChunk(device.device.id, id, offset, await _bytes(request, attachmentChunkBytes));
+    if (state == null) throw const _Failure(404, ApiErrorCode.notFound, 'Not found.');
+    return _json({'received': state.received, 'complete': state.complete});
+  }
+
   /// Device status is read on every request, so revocation is immediate.
   Future<PairedDevice> _authenticate(Request request) async {
     final session = _sessions[_bearer(request)];
@@ -266,7 +349,7 @@ class LocalServer {
   }
 
   /// Exactly the expected fields, all strings, within a size limit.
-  Future<Map<String, String>> _body(Request request, Set<String> fields) async {
+  Future<List<int>> _bytes(Request request, int limit) async {
     const tooLarge = _Failure(413, ApiErrorCode.payloadTooLarge, 'The request is too large.');
     final bytes = <int>[];
     var received = 0;
@@ -274,10 +357,15 @@ class LocalServer {
       received += chunk.length;
       // A modest overrun is read and discarded so the sender gets the answer;
       // a large one is cut off.
-      if (received > _maxBodyBytes * 16) throw tooLarge;
-      if (received <= _maxBodyBytes) bytes.addAll(chunk);
+      if (received > limit * 4) throw tooLarge;
+      if (received <= limit) bytes.addAll(chunk);
     }
-    if (received > _maxBodyBytes) throw tooLarge;
+    if (received > limit) throw tooLarge;
+    return bytes;
+  }
+
+  Future<Map<String, String>> _body(Request request, Set<String> fields) async {
+    final bytes = await _bytes(request, _maxBodyBytes);
     final Object? json;
     try {
       json = jsonDecode(utf8.decode(bytes));

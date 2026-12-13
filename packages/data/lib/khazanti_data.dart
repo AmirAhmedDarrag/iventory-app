@@ -11,6 +11,7 @@ export 'src/desktop_database.dart';
 export 'src/distribution.dart';
 export 'src/field.dart';
 export 'src/field_snapshot.dart';
+export 'src/inbox.dart';
 export 'src/devices.dart';
 export 'src/inventory.dart';
 export 'src/open.dart';

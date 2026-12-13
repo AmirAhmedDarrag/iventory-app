@@ -89,7 +89,7 @@ class Inventory extends Repository {
   // Movements
 
   Future<String> _account(String kind, Bucket? bucket,
-      {String? warehouseId, String? supplierId, String? representativeId}) async {
+      {String? warehouseId, String? supplierId, String? representativeId, String? customerId}) async {
     final bucketName = bucket?.name ?? 'external';
     final query = db.select(db.stockAccounts)
       ..where((a) =>
@@ -98,7 +98,7 @@ class Inventory extends Repository {
           (warehouseId == null ? a.warehouseId.isNull() : a.warehouseId.equals(warehouseId)) &
           (supplierId == null ? a.supplierId.isNull() : a.supplierId.equals(supplierId)) &
           (representativeId == null ? a.representativeId.isNull() : a.representativeId.equals(representativeId)) &
-          a.customerId.isNull() &
+          (customerId == null ? a.customerId.isNull() : a.customerId.equals(customerId)) &
           a.locationId.isNull());
     final found = await query.getSingleOrNull();
     if (found != null) return found.id;
@@ -109,7 +109,8 @@ class Inventory extends Repository {
         bucket: bucketName,
         warehouseId: Value(warehouseId),
         supplierId: Value(supplierId),
-        representativeId: Value(representativeId)));
+        representativeId: Value(representativeId),
+        customerId: Value(customerId)));
     return id;
   }
 
@@ -243,6 +244,35 @@ WHERE m.product_id = ?2
       });
 
   /// Moves loaded goods into a representative's custody.
+  /// Sellable pieces of one batch in a representative's custody.
+  Future<int> heldByRepresentative(String representativeId, String batchId) async => _balance(
+      await _account('representative', Bucket.sellable, representativeId: representativeId), batchId);
+
+  /// Goods that left the representative for a customer, or came back and wait
+  /// for inspection. The caller has checked the stock is there.
+  Future<void> fieldMovement(Actor actor,
+      {required bool sale,
+      required String representativeId,
+      required String customerId,
+      required String productId,
+      required String batchId,
+      required int quantity,
+      required String sourceId}) async {
+    final held = await _account('representative', sale ? Bucket.sellable : Bucket.quarantine,
+        representativeId: representativeId);
+    final customer = await _account('customer', null, customerId: customerId);
+    await _move(actor,
+        type: sale ? 'sale_delivery' : 'customer_return',
+        productId: productId,
+        batchId: batchId,
+        quantity: quantity,
+        from: sale ? held : customer,
+        to: sale ? customer : held,
+        unitCost: await _averageCost('representative_id', representativeId, productId),
+        sourceType: 'operation',
+        sourceId: sourceId);
+  }
+
   Future<void> handOver(Actor actor,
           {required String warehouseId,
           required String representativeId,

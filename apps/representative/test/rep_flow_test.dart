@@ -46,9 +46,12 @@ void main() {
         devices: devices,
         settings: settings,
         snapshots: FieldSnapshot(central),
+inbox: Inbox(central, audit, Inventory(central, audit, Catalog(central, audit)),
+            attachments: Directory.systemTemp.createTempSync('khazanti-inbox')),
 audit: audit);
     await server.start(address: InternetAddress.loopbackIPv4, port: 0);
-    phone = RepController(database: local, secrets: MemorySecrets(), discover: () async => [], hasher: hasher);
+    phone = RepController(
+        database: local, secrets: MemorySecrets(), discover: () async => [], hasher: hasher, retryDelays: const []);
   });
   tearDown(() async {
     phone.dispose();

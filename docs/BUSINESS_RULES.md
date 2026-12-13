@@ -1,6 +1,6 @@
 # Business Rules
 
-**Status: sections 1 and 9 and the stock rules are implemented on the desktop (Phase 3); selling rules (§7) run on the phone (Phase 5); approval and settlement are still design.**
+**Status: sections 1 and 9 and the stock rules are implemented on the desktop (Phase 3); selling rules (§7) run on the phone (Phase 5); the goods side of receipt (§3) happens on upload (Phase 6); approval and settlement are still design.**
 Rules marked **[DECIDE]** are defaults chosen by the engineering side that the product owner should confirm. They are collected at the end.
 
 ## 1. Money, quantities, rounding
@@ -72,6 +72,11 @@ The trip's settlement cannot be approved while its exceptions are open.
 - A return against a phone invoice credits what was charged. Without an invoice it credits today's price. **[DECIDE]**
 - A visit that did not end in a sale needs a reason.
 - Expense categories: fuel, meals, fees and tolls, repairs, other. There is no screen to change them yet.
+
+### On receipt (implemented, Phase 6)
+- A sale or return that the ledger cannot take (not enough stock with the representative, unknown customer or batch) is stored as `conflict` and moves nothing.
+- A new customer request creates the customer as `pending_approval`; visits are recorded directly.
+- A load confirmation from the phone is the representative's acknowledgment after handover. It moves nothing.
 
 ### Trips and loading (implemented, Phase 4)
 - A representative has one open trip (loading, on the road or returned) at a time.

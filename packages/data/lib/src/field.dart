@@ -159,7 +159,14 @@ class FieldBook {
     'expenseCategories': ('local_expense_categories', ['id', 'name_ar', 'name_en']),
   };
 
-  static const _unsent = "(SELECT op_id FROM sync_outbox WHERE transfer_state <> 'received')";
+  /// Goods the desktop's ledger does not show as gone: not received yet, or
+  /// received but impossible to record there.
+  static const _stockPending =
+      "(SELECT op_id FROM sync_outbox WHERE transfer_state <> 'received' OR review_state = 'conflict')";
+
+  /// Money the desktop has not posted: everything not yet decided.
+  static const _moneyPending =
+      "(SELECT op_id FROM sync_outbox WHERE review_state IS NULL OR review_state NOT IN ('approved','rejected'))";
 
   /// Replaces the reference data, then puts back the effect of everything the
   /// desktop has not received yet, so nothing sold is sellable again.
@@ -170,6 +177,24 @@ class FieldBook {
         final requested = await _rows("SELECT * FROM local_customers WHERE status = 'pending_approval' "
             'AND id IN (SELECT entity FROM (SELECT json_extract(payload, \'\$.id\') AS entity FROM sync_outbox '
             "WHERE type = 'customer_request' AND transfer_state <> 'received'))");
+
+        for (final op in list(data['operations'])) {
+          await db.customStatement(
+              'UPDATE sync_outbox SET review_state = ? WHERE op_id = ?', [op['state'], op['op_id']]);
+        }
+
+        final confirmed = {
+          for (final row in await _rows('SELECT id, confirmed_at FROM local_dispatch_orders WHERE confirmed_at IS NOT NULL'))
+            row['id']! as String: row['confirmed_at']! as int
+        };
+        await db.customStatement('DELETE FROM local_dispatch_orders');
+        for (final load in list(data['loads'])) {
+          await _insert('local_dispatch_orders', {
+            for (final c in ['id', 'number', 'trip_id', 'status']) c: load[c],
+            'items_json': jsonEncode(load['items']),
+            'confirmed_at': confirmed[load['id']] ?? (load['confirmed'] == true ? _now : null),
+          });
+        }
 
         for (final MapEntry(key: key, value: (table, columns)) in _tables.entries) {
           await db.customStatement('DELETE FROM $table');
@@ -199,7 +224,7 @@ class FieldBook {
           await _insert('local_stock', row);
         }
         for (final m in await _rows(
-            "SELECT * FROM local_inventory_movements WHERE origin = 'device' AND source_id IN $_unsent "
+            "SELECT * FROM local_inventory_movements WHERE origin = 'device' AND source_id IN $_stockPending "
             'ORDER BY occurred_at, id')) {
           // The desktop may have taken goods back that it did not know were sold.
           await _adjust(m['product_id']! as String, m['batch_id']! as String, m['bucket']! as String,
@@ -321,8 +346,8 @@ class FieldBook {
   /// What the customer owes: what the desktop posted, plus what happened here since.
   Future<int> balanceOf(String customerId) => _sum(
       'SELECT ifnull((SELECT posted_balance FROM local_customer_balances WHERE customer_id = ?1), 0) '
-      '+ ifnull((SELECT sum(total - paid) FROM local_invoices WHERE customer_id = ?1 AND op_id IN $_unsent), 0) '
-      '- ifnull((SELECT sum(amount) FROM local_collections WHERE customer_id = ?1 AND op_id IN $_unsent), 0)',
+      '+ ifnull((SELECT sum(total - paid) FROM local_invoices WHERE customer_id = ?1 AND op_id IN $_moneyPending), 0) '
+      '- ifnull((SELECT sum(amount) FROM local_collections WHERE customer_id = ?1 AND op_id IN $_moneyPending), 0)',
       [customerId]);
 
   /// The trip's customers first, in visit order.
@@ -750,6 +775,82 @@ class FieldBook {
         return id;
       });
 
+  // ---------------------------------------------------------------- Loads
+
+  Future<List<LocalDispatchOrder>> unconfirmedLoads() => (db.select(db.localDispatchOrders)
+        ..where((o) => o.confirmedAt.isNull())
+        ..orderBy([(o) => OrderingTerm.asc(o.number)]))
+      .get();
+
+  /// The representative's own word that the load is with them. A difference is
+  /// described in [note] for the warehouse to check.
+  Future<void> confirmLoad(String orderId, {String? note}) => db.transaction(() async {
+        final order = await (db.select(db.localDispatchOrders)..where((o) => o.id.equals(orderId)))
+            .getSingle();
+        if (order.confirmedAt != null) return;
+        await (db.update(db.localDispatchOrders)..where((o) => o.id.equals(orderId)))
+            .write(LocalDispatchOrdersCompanion(confirmedAt: Value(_now)));
+        final text = note?.trim() ?? '';
+        await _enqueue(_id(), 'load_confirmation', {
+          'dispatchOrderId': orderId,
+          'number': order.number,
+          'items': jsonDecode(order.itemsJson),
+          'note': text.isEmpty ? null : text,
+          'confirmedAt': _now,
+        });
+      });
+
+  // ---------------------------------------------------------------- Sending
+
+  /// The next operations to send, in the order they happened, within the
+  /// protocol's batch limits.
+  Future<List<SyncOutboxData>> outboxAfter(int deviceSeq, {required int maxCount, required int maxBytes}) async {
+    final rows = await (db.select(db.syncOutbox)
+          ..where((o) => o.transferState.isNotValue('received') & o.deviceSeq.isBiggerThanValue(deviceSeq))
+          ..orderBy([(o) => OrderingTerm.asc(o.deviceSeq)])
+          ..limit(maxCount))
+        .get();
+    var size = 0;
+    return rows.takeWhile((r) => (size += r.payload.length) <= maxBytes || size == r.payload.length).toList();
+  }
+
+  Future<void> markSent(String opId, {required bool received, String? error}) =>
+      (db.update(db.syncOutbox)..where((o) => o.opId.equals(opId))).write(SyncOutboxCompanion(
+          transferState: Value(received ? 'received' : 'failed'),
+          lastError: Value(error),
+          receivedAt: Value(received ? _now : null)));
+
+  Future<void> noteRetry() => db.customStatement(
+      "UPDATE sync_outbox SET retry_count = retry_count + 1 WHERE transfer_state <> 'received'");
+
+  /// A desktop restored from a backup has a new epoch and has lost what it
+  /// received after that backup, so everything kept here is offered again.
+  Future<void> adoptEpoch(String epoch) => db.transaction(() async {
+        final known = await db.setting('server_epoch');
+        if (known == epoch) return;
+        if (known != null) {
+          await db.customStatement(
+              "UPDATE sync_outbox SET transfer_state = 'pending', review_state = NULL, received_at = NULL");
+          await db.customStatement("UPDATE local_attachments SET state = 'pending', uploaded_bytes = 0");
+        }
+        await db.setSetting('server_epoch', epoch);
+      });
+
+  /// Photos whose operation the desktop has, but which it has not confirmed.
+  Future<List<LocalAttachment>> attachmentsToSend() async {
+    final ids = [
+      for (final r in await _rows(
+          'SELECT a.id FROM local_attachments a JOIN sync_outbox o ON o.op_id = a.op_id '
+          "WHERE a.state <> 'received' AND o.transfer_state = 'received' ORDER BY o.device_seq"))
+        r['id']! as String
+    ];
+    return (db.select(db.localAttachments)..where((a) => a.id.isIn(ids))).get();
+  }
+
+  Future<void> markAttachment(String id, {required String state, required int uploaded}) =>
+      (db.update(db.localAttachments)..where((a) => a.id.equals(id)))
+          .write(LocalAttachmentsCompanion(state: Value(state), uploadedBytes: Value(uploaded)));
+
   // ---------------------------------------------------------------- Reports
 
   Future<List<StockLine>> stock() async => [
@@ -782,7 +883,8 @@ class FieldBook {
 
   /// What was recorded on this phone, newest first.
   Future<List<Activity>> activity({String? customerId}) async {
-    const state = '(SELECT transfer_state FROM sync_outbox o WHERE o.op_id = x.op_id)';
+    const state = "(SELECT CASE WHEN o.review_state = 'conflict' THEN 'conflict' ELSE o.transfer_state END "
+        'FROM sync_outbox o WHERE o.op_id = x.op_id)';
     final where = customerId == null ? '' : 'WHERE x.customer_id = ?1';
     const name = "ifnull((SELECT name FROM local_customers c WHERE c.id = x.customer_id), '')";
     final rows = await _rows(

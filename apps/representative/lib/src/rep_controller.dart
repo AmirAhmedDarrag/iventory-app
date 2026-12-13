@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:khazanti_data/khazanti_data.dart';
@@ -6,6 +9,9 @@ import 'package:khazanti_protocol/khazanti_protocol.dart';
 
 import 'discovery.dart';
 import 'secrets.dart';
+
+/// What became of an attempt to sync.
+enum SyncOutcome { done, needsPassword, suspended }
 
 enum Stage { unpaired, waitingApproval, signedOut, signedIn }
 
@@ -25,6 +31,13 @@ class RepController extends ChangeNotifier {
     required SecretStore secrets,
     Future<List<Endpoint>> Function() discover = discoverDesktops,
     PasswordHasher hasher = const PasswordHasher.mobile(),
+    this.retryDelays = const [
+      Duration(seconds: 5),
+      Duration(seconds: 15),
+      Duration(seconds: 45),
+      Duration(minutes: 2),
+      Duration(minutes: 5),
+    ],
   })  : _db = database,
         _secrets = secrets,
         _discover = discover,
@@ -40,6 +53,16 @@ class RepController extends ChangeNotifier {
 
   /// Grows with every change, so screens know to read again.
   int revision = 0;
+
+  /// Waits between automatic tries; the last one repeats.
+  final List<Duration> retryDelays;
+  Future<SyncOutcome>? _syncing;
+  Timer? _retry;
+  var _attempt = 0;
+  var _disposed = false;
+  var _username = '';
+  String? _password;
+  bool clockIsWrong = false;
 
   Stage stage = Stage.unpaired;
   String displayName = '';
@@ -133,11 +156,13 @@ class RepController extends ChangeNotifier {
     }
     stage = Stage.signedIn;
     changed();
+    _username = username.trim();
+    _password = password;
     if (connected) {
       try {
-        await download();
+        await sync();
       } on ApiException catch (e) {
-        // Signed in all the same; the data can be fetched later.
+        // Signed in all the same; syncing is retried later.
         if (e.code != ApiErrorCode.unreachable) rethrow;
       }
     }
@@ -146,25 +171,136 @@ class RepController extends ChangeNotifier {
   void changed() {
     revision++;
     notifyListeners();
+    unawaited(_scheduleRetry());
   }
 
-  /// Fetches the trip, stock, prices and customers. False when the password is
-  /// needed again, which includes having signed in without the desktop.
-  Future<bool> download() async {
-    final token = _sessionToken;
-    if (token == null) return false;
+  /// Sends what is waiting, then fetches fresh data. Only one runs at a time.
+  Future<SyncOutcome> sync() => _syncing ??= _sync().whenComplete(() => _syncing = null);
+
+  Future<SyncOutcome> _sync() async {
     try {
-      final data = await _withDesktop((api) => api.snapshot(token));
-      await field.applySnapshot(data);
-      connected = true;
+      if (_sessionToken == null && !await _renewSession()) return SyncOutcome.needsPassword;
+      try {
+        return await _exchange(_sessionToken!);
+      } on ApiException catch (e) {
+        if (e.code != ApiErrorCode.unauthenticated || !await _renewSession()) rethrow;
+        return await _exchange(_sessionToken!);
+      }
     } on ApiException catch (e) {
-      if (e.code == ApiErrorCode.unauthenticated) return false;
-      if (e.code == ApiErrorCode.unreachable) connected = false;
+      if (e.code == ApiErrorCode.unreachable) {
+        connected = false;
+        await field.noteRetry();
+      }
+      if (e.code == ApiErrorCode.deviceNotAuthorized) {
+        await _db.delete(_db.localUser).go();
+        signOut();
+      }
       rethrow;
     } finally {
       changed();
     }
-    return true;
+  }
+
+  /// The password stays in memory only while signed in, so syncing can carry
+  /// on after the desktop forgets the session.
+  Future<bool> _renewSession() async {
+    final password = _password;
+    if (password == null) return false;
+    final deviceId = (await _db.setting('device_id'))!;
+    final key = await DeviceKey.fromSeed(base64.decode((await _secrets.read(deviceSeedName))!));
+    try {
+      final result = await _withDesktop(
+          (api) => api.signIn(deviceId: deviceId, key: key, username: _username, password: password));
+      _sessionToken = result.sessionToken;
+      return true;
+    } on ApiException catch (e) {
+      // The password was changed on the desktop.
+      if (e.code == ApiErrorCode.unauthenticated) return false;
+      rethrow;
+    }
+  }
+
+  Future<SyncOutcome> _exchange(String token) async {
+    final hello = await _withDesktop((api) => api.hello(token));
+    connected = true;
+    await field.adoptEpoch(hello.serverEpoch);
+    clockIsWrong = hello.serverTime.difference(DateTime.now().toUtc()).abs() > const Duration(minutes: 10);
+
+    // Upload first, so the data downloaded afterwards already reflects it.
+    await _sendOperations(token);
+    await _sendAttachments(token);
+    if (hello.deviceStatus == 'suspended') return SyncOutcome.suspended;
+    final data = await _withDesktop((api) => api.snapshot(token));
+    await field.applySnapshot(data);
+    return SyncOutcome.done;
+  }
+
+  Future<void> _sendOperations(String token) async {
+    var after = 0;
+    while (true) {
+      final batch = await field.outboxAfter(after, maxCount: maxOperationsPerBatch, maxBytes: maxBatchBytes);
+      if (batch.isEmpty) return;
+      after = batch.last.deviceSeq;
+      final results = await _withDesktop((api) => api.upload(token, [
+            for (final row in batch)
+              WireOperation(
+                  opId: row.opId,
+                  deviceSeq: row.deviceSeq,
+                  tripId: row.tripId,
+                  type: row.type,
+                  schemaVersion: row.schemaVersion,
+                  createdAt: row.createdAt,
+                  payload: row.payload,
+                  payloadSha256: row.payloadSha256,
+                  signature: row.signature)
+          ]));
+      for (final r in results) {
+        final stored = r.result == 'received' || r.result == 'duplicate';
+        await field.markSent(r.opId, received: stored, error: stored ? null : r.code ?? r.result);
+      }
+    }
+  }
+
+  Future<void> _sendAttachments(String token) async {
+    for (final attachment in await field.attachmentsToSend()) {
+      final file = File(attachment.path);
+      if (!await file.exists()) {
+        await field.markAttachment(attachment.id, state: 'failed', uploaded: 0);
+        continue;
+      }
+      final bytes = await file.readAsBytes();
+      var state = await _withDesktop((api) => api.attachmentState(token, attachment.id));
+      // Bounded, so a desktop that keeps refusing cannot hold the phone here.
+      var attempts = bytes.length ~/ attachmentChunkBytes + 3;
+      while (!state.complete && attempts-- > 0 && state.received < bytes.length) {
+        final offset = state.received;
+        final end = min(offset + attachmentChunkBytes, bytes.length);
+        state = await _withDesktop(
+            (api) => api.putChunk(token, attachment.id, offset, bytes.sublist(offset, end)));
+        await field.markAttachment(attachment.id, state: 'uploading', uploaded: state.received);
+      }
+      await field.markAttachment(attachment.id,
+          state: state.complete ? 'received' : 'pending', uploaded: state.received);
+    }
+  }
+
+  Future<void> _scheduleRetry() async {
+    if (retryDelays.isEmpty || _disposed || stage != Stage.signedIn || (_retry?.isActive ?? false)) return;
+    if (await field.pendingCount() == 0) {
+      _attempt = 0;
+      return;
+    }
+    if (_disposed || (_retry?.isActive ?? false)) return;
+    final base = retryDelays[min(_attempt, retryDelays.length - 1)];
+    // Spread out, so phones arriving together do not knock in step.
+    _retry = Timer(base + Duration(milliseconds: Random().nextInt(1000)), () async {
+      _attempt++;
+      try {
+        await sync();
+      } on ApiException {
+        // Expected while away from the warehouse; sync() scheduled the next try.
+      }
+    });
   }
 
   Future<List<int>> _signOperation(OperationHeader h) async {
@@ -211,7 +347,6 @@ class RepController extends ChangeNotifier {
       await _db.setSetting('display_name', hello.representativeName);
       await _db.setSetting('representative_code', hello.representativeCode);
       await _db.setSetting('device_code', hello.deviceCode);
-      await _db.setSetting('server_epoch', hello.serverEpoch);
     });
     displayName = hello.representativeName;
     representativeCode = hello.representativeCode;
@@ -242,6 +377,8 @@ class RepController extends ChangeNotifier {
 
   void signOut() {
     _sessionToken = null;
+    _password = null;
+    _retry?.cancel();
     connected = false;
     stage = Stage.signedOut;
     notifyListeners();
@@ -284,24 +421,31 @@ class RepController extends ChangeNotifier {
     final tried = <Endpoint>{};
     ApiException? failure;
 
+    // A connection kept open may have died with a restarted desktop, so a
+    // failure on it is tried once more from scratch.
+    if (_api case final kept?) {
+      try {
+        return await call(kept);
+      } on ApiException catch (e) {
+        if (e.code != ApiErrorCode.unreachable && e.code != ApiErrorCode.untrustedServer) rethrow;
+        kept.close();
+        _api = null;
+      }
+    }
+
     Future<({T value})?> attempt(Endpoint at) async {
       if (!tried.add(at)) return null;
-      final api = _api?.host == at.host && _api?.port == at.port
-          ? _api!
-          : ApiClient(host: at.host, port: at.port, fingerprint: fingerprint);
+      final api = ApiClient(host: at.host, port: at.port, fingerprint: fingerprint);
       try {
         final value = await call(api);
-        if (!identical(api, _api)) {
-          _api?.close();
-          _api = api;
-          await _db.setSetting('host', at.host);
-          await _db.setSetting('port', '${at.port}');
-        }
+        _api = api;
+        await _db.setSetting('host', at.host);
+        await _db.setSetting('port', '${at.port}');
         return (value: value);
       } on ApiException catch (e) {
         if (e.code != ApiErrorCode.unreachable && e.code != ApiErrorCode.untrustedServer) rethrow;
         failure = e;
-        if (!identical(api, _api)) api.close();
+        api.close();
         return null;
       }
     }
@@ -319,6 +463,8 @@ class RepController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _retry?.cancel();
     _api?.close();
     super.dispose();
   }

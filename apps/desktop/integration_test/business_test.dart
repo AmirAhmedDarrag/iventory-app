@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -204,6 +206,36 @@ void main() {
     final warehouse = (await services.inventory.warehouses()).single.id;
     expect((await services.inventory.stock(warehouse)).map((r) => (r.quantity, r.reserved)), [(47, 0)]);
     expect((await services.inventory.history()).map((m) => m.type).take(2), ['return_to_warehouse', 'handover']);
+
+    // Something a representative's phone sent.
+    final rep = (await services.accounts.representatives()).single;
+    final device = await services.devices.registerPending(
+        representativeId: rep.representative.id,
+        publicKey: Uint8List(32),
+        platform: 'android',
+        name: 'Phone');
+    final customer = (await services.customers.list()).single.customer.id;
+    final sent = jsonEncode({'number': 'R1-D01-COL-000001', 'customerId': customer, 'amount': 5000});
+    final answer = await services.inbox.accept((
+      deviceId: device.id,
+      representativeId: rep.representative.id,
+      userId: rep.user.id,
+    ), (
+      opId: 'op-1',
+      deviceSeq: 1,
+      tripId: null,
+      type: 'collection',
+      schemaVersion: 1,
+      createdAt: 0,
+      payload: sent,
+      payloadSha256: 'x',
+      signature: Uint8List(64),
+    ));
+    expect(answer.result, 'received');
+    await tap(find.byType(BackButton));
+    await nav(s.navIncoming);
+    await waitFor(find.textContaining('R1-D01-COL-000001'));
+    await shot('incoming');
 
     expect(await services.inventory.mismatchedBalances(), 0);
     expect(await services.audit.firstBrokenEntry(), isNull);

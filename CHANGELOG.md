@@ -2,6 +2,7 @@
 
 ## Unreleased
 ### Added
+- Phase 6 synchronisation: signed uploads, conflicts, retry, resumable photos, re-send after restore, load confirmation, incoming screen.
 - Phase 5 representative app: data download, offline sales, collections, returns, expenses, visits, receipts, signed outbox.
 - Phase 4 distribution: routes, trips, load orders with barcode scanning, handover, return to warehouse.
 - Phase 3 desktop core: products and units, warehouses, receiving, transfers, adjustments, stock counts, customers, representative terms, dashboard.

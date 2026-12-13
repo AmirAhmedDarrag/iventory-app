@@ -9,6 +9,7 @@ import 'customers_screen.dart';
 import 'dashboard_screen.dart';
 import 'devices_screen.dart';
 import 'distribution_screen.dart';
+import 'incoming_screen.dart';
 import 'language_button.dart';
 import 'other_screens.dart';
 import 'products_screen.dart';
@@ -34,6 +35,8 @@ class _ShellState extends ConsumerState<Shell> {
       (Icons.inventory_2_outlined, s.navProducts, const ProductsScreen()),
       (Icons.warehouse_outlined, s.navStock, const StockScreen()),
       (Icons.storefront_outlined, s.navCustomers, const CustomersScreen()),
+      if (may(Permission.approvalsDecide))
+        (Icons.move_to_inbox_outlined, s.navIncoming, const IncomingScreen()),
       if (may(Permission.tripsManage))
         (Icons.local_shipping_outlined, s.navDistribution, const DistributionScreen()),
       if (may(Permission.devicesManage)) (Icons.smartphone, s.navDevices, const DevicesScreen()),

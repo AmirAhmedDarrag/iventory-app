@@ -63,14 +63,15 @@ class _Today extends StatefulWidget {
 class _TodayState extends State<_Today> with Busy {
   String? _done;
 
-  Future<void> _refresh() => run(() async {
+  Future<void> _sync() => run(() async {
         final s = Strings.of(context);
         setState(() => _done = null);
-        if (!await widget.controller.download()) {
+        final outcome = await widget.controller.sync();
+        if (outcome == SyncOutcome.needsPassword) {
           widget.controller.signOut();
           return;
         }
-        if (mounted) setState(() => _done = s.dataUpdated);
+        if (mounted) setState(() => _done = outcome == SyncOutcome.suspended ? s.suspendedDevice : s.synced);
       });
 
   Widget _figure(String label, String value) => Card(
@@ -119,6 +120,8 @@ class _TodayState extends State<_Today> with Busy {
             ? s.neverDownloaded
             : '${s.lastDownload}: ${dateTime(day.downloadedAt!)}'),
         Text(day.trip == null ? s.noTrip : '${s.currentTrip}: ${ltr(day.trip!.number)}'),
+        if (c.clockIsWrong) StatusBadge(label: s.clockWrong, tone: StatusTone.danger),
+        _Loads(c),
         const SizedBox(height: Space.m),
         for (var i = 0; i < figures.length; i += 2)
           Row(children: [Expanded(child: figures[i]), Expanded(child: figures[i + 1])]),
@@ -129,7 +132,7 @@ class _TodayState extends State<_Today> with Busy {
         if (_done != null) StatusBadge(label: _done!, tone: StatusTone.success),
         const SizedBox(height: Space.s),
         FilledButton.icon(
-            onPressed: busy ? null : _refresh, icon: const Icon(Icons.sync), label: Text(s.refreshData)),
+            onPressed: busy ? null : _sync, icon: const Icon(Icons.sync), label: Text(s.syncNow)),
         const SizedBox(height: Space.s),
         OutlinedButton.icon(
             onPressed: () async {
@@ -141,6 +144,33 @@ class _TodayState extends State<_Today> with Busy {
         TextButton(onPressed: c.signOut, child: Text(s.signOut)),
       ]);
     });
+  }
+}
+
+/// Loads the warehouse handed over that this phone has not confirmed.
+class _Loads extends StatelessWidget {
+  const _Loads(this.controller);
+  final RepController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Live<List<LocalDispatchOrder>>(controller, load: controller.field.unconfirmedLoads,
+        builder: (context, loads) => Column(children: [
+              for (final load in loads)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.local_shipping_outlined),
+                    title: Text(s.loadToConfirm),
+                    subtitle: Text(ltr(load.number)),
+                    onTap: () async {
+                      if (await push<Object>(context, ConfirmLoadForm(controller, load)) != null) {
+                        controller.changed();
+                      }
+                    },
+                  ),
+                ),
+            ]));
   }
 }
 
@@ -228,7 +258,12 @@ class ActivityTile extends StatelessWidget {
       subtitle: Text([
         ltr(activity.number),
         dateTime(activity.at),
-        if (activity.state != 'received') s.pendingSync,
+        switch (activity.state) {
+          'received' => s.received2,
+          'conflict' => s.conflictState,
+          'failed' => s.failedState,
+          _ => s.pendingSync,
+        },
       ].join(' · ')),
       trailing: Text(money(activity.amount), style: Theme.of(context).textTheme.titleMedium),
       onTap: activity.kind == 'invoice'

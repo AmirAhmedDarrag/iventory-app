@@ -1,8 +1,13 @@
 # Synchronization Protocol (v1)
 
-**Status: design draft (Phase 1). Not implemented.**
+**Status: implemented (Phase 6), with the differences below.**
 
-Implemented so far: discovery, pinning, pairing, sign-in, `hello`, a full download (`GET /sync/snapshot`, one response, no cursor) and the phone's signed outbox. Nothing is uploaded yet (Phase 6). After a download the phone applies its unreceived stock movements again, so goods sold offline do not reappear.
+- Download is one full response (`GET /sync/snapshot`). The change feed, cursor and `POST /sync/ack` of §3 and §7 are not built.
+- Attachments: `GET /sync/attachments/{id}` returns the bytes stored (instead of `HEAD`).
+- Operation types in use: `sales_invoice`, `collection`, `customer_return`, `expense`, `visit`, `customer_request`, `load_confirmation`.
+- After a download the phone re-applies the stock movements the desktop has not recorded (unsent, or in conflict), so sold goods do not reappear.
+- The device keeps the password in memory while signed in, to renew an expired session.
+- Operations depending on a failed one are not specially flagged.
 
 ## 1. Model
 - The desktop is the source of truth. Devices never merge reference data; they **replace** it from the server.

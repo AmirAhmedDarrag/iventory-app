@@ -81,12 +81,36 @@ class ApiClient {
   Future<Map<String, Object?>> snapshot(String sessionToken) =>
       _send('GET', '/sync/snapshot', bearer: sessionToken);
 
+  /// One answer per operation, each given after the desktop stored it.
+  Future<List<OperationResult>> upload(String sessionToken, List<WireOperation> operations) async {
+    final reply = await _send('POST', '/sync/operations',
+        bearer: sessionToken, body: {'operations': [for (final op in operations) op.toJson()]});
+    final results = reply['results'];
+    if (results is! List<Object?>) throw const ApiException(ApiErrorCode.internal, 'bad response');
+    return [
+      for (final r in results.cast<Map<String, Object?>>())
+        (opId: r['opId']! as String, result: r['result']! as String, code: r['code'] as String?)
+    ];
+  }
+
+  Future<({int received, bool complete})> attachmentState(String sessionToken, String id) async {
+    final reply = await _send('GET', '/sync/attachments/$id', bearer: sessionToken);
+    return (received: reply['received']! as int, complete: reply['complete']! as bool);
+  }
+
+  Future<({int received, bool complete})> putChunk(
+      String sessionToken, String id, int offset, List<int> bytes) async {
+    final reply =
+        await _send('PUT', '/sync/attachments/$id?offset=$offset', bearer: sessionToken, bytes: bytes);
+    return (received: reply['received']! as int, complete: reply['complete']! as bool);
+  }
+
   Future<void> signOut(String sessionToken) => _send('DELETE', '/auth/session', bearer: sessionToken);
 
   void close() => _http.close(force: true);
 
   Future<Map<String, Object?>> _send(String method, String path,
-      {Map<String, Object?>? body, String? bearer}) async {
+      {Map<String, Object?>? body, List<int>? bytes, String? bearer}) async {
     _sawWrongCertificate = false;
     try {
       final uri = Uri.parse('https://${host.contains(':') ? '[$host]' : host}:$port$apiPrefix$path');
@@ -96,6 +120,10 @@ class ApiClient {
       if (body != null) {
         request.headers.contentType = ContentType.json;
         request.add(utf8.encode(jsonEncode(body)));
+      }
+      if (bytes != null) {
+        request.headers.contentType = ContentType.binary;
+        request.add(bytes);
       }
       final response = await request.close().timeout(const Duration(seconds: 20));
       final text = await utf8.decoder.bind(response).join().timeout(const Duration(seconds: 20));

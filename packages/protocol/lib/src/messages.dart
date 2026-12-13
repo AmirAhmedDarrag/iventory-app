@@ -94,3 +94,78 @@ class ServerHello {
         'deviceCode': deviceCode,
       };
 }
+
+const maxOperationsPerBatch = 100;
+const maxBatchBytes = 1024 * 1024;
+const attachmentChunkBytes = 256 * 1024;
+
+/// One outbox row as it travels. The payload is base64 so the hashed bytes are
+/// exactly the stored bytes.
+class WireOperation {
+  const WireOperation(
+      {required this.opId,
+      required this.deviceSeq,
+      required this.tripId,
+      required this.type,
+      required this.schemaVersion,
+      required this.createdAt,
+      required this.payload,
+      required this.payloadSha256,
+      required this.signature});
+
+  final String opId;
+  final int deviceSeq;
+  final String? tripId;
+  final String type;
+  final int schemaVersion;
+  final int createdAt;
+  final String payload;
+  final String payloadSha256;
+  final List<int> signature;
+
+  Map<String, Object?> toJson() => {
+        'opId': opId,
+        'deviceSeq': deviceSeq,
+        'tripId': tripId,
+        'type': type,
+        'schemaVersion': schemaVersion,
+        'createdAt': createdAt,
+        'payload': base64.encode(utf8.encode(payload)),
+        'payloadSha256': payloadSha256,
+        'signature': base64.encode(signature),
+      };
+
+  /// Null when the shape or an encoding is wrong.
+  static WireOperation? tryParse(Object? json) {
+    if (json
+        case {
+          'opId': final String opId,
+          'deviceSeq': final int deviceSeq,
+          'tripId': final String? tripId,
+          'type': final String type,
+          'schemaVersion': final int schemaVersion,
+          'createdAt': final int createdAt,
+          'payload': final String payload,
+          'payloadSha256': final String hash,
+          'signature': final String signature
+        }) {
+      try {
+        return WireOperation(
+            opId: opId,
+            deviceSeq: deviceSeq,
+            tripId: tripId,
+            type: type,
+            schemaVersion: schemaVersion,
+            createdAt: createdAt,
+            payload: utf8.decode(base64.decode(payload)),
+            payloadSha256: hash,
+            signature: base64.decode(signature));
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+typedef OperationResult = ({String opId, String result, String? code});
