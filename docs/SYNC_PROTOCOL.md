@@ -2,6 +2,8 @@
 
 **Status: design draft (Phase 1). Not implemented.**
 
+Implemented so far: discovery, pinning, pairing, sign-in and `hello`. No data is synchronised yet (Phase 6).
+
 ## 1. Model
 - The desktop is the source of truth. Devices never merge reference data; they **replace** it from the server.
 - Devices never edit server records. They submit **operations** (immutable facts). So most "conflicts" are rule violations found at review, not competing edits.
@@ -24,7 +26,7 @@
 The device writes the business rows, the stock movement and the outbox row in **one SQLite transaction**.
 
 ## 3. Session sequence
-1. Discover (mDNS `_wds._tcp`, saved address, or manual IP) and verify the pinned certificate.
+1. Discover (mDNS `_khazanti._tcp`, saved address, or manual IP) and verify the pinned certificate.
 2. `POST /auth/session` — device signs a server nonce; receives a short-lived token.
 3. `GET /sync/hello` — server returns `serverEpoch`, protocol versions, server time, device status.
 4. **Upload first**: `POST /sync/operations` in batches (≤100 operations or ≤1 MB), ordered by `deviceSeq`.

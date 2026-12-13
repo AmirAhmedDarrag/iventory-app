@@ -1,0 +1,125 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:khazanti_desktop/src/app.dart';
+import 'package:khazanti_desktop/src/services.dart';
+import 'package:khazanti_desktop/src/state.dart';
+import 'package:khazanti_l10n/khazanti_l10n.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+class MemorySecrets implements SecretStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+}
+
+/// The real desktop screens on the real database and server, with temporary data.
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('first run, add a representative, offer pairing, back up', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('khazanti_ui');
+    late Services services;
+    final boundary = GlobalKey();
+    const s = Strings(Locale('ar'));
+
+    await tester.pumpWidget(RepaintBoundary(
+      key: boundary,
+      child: ProviderScope(
+        overrides: [
+          servicesProvider.overrideWith((ref) async {
+            services = await Services.open(directory: directory, secrets: MemorySecrets());
+            await services.startServer(port: 0, advertise: false);
+            return services;
+          }),
+        ],
+        child: const DesktopApp(),
+      ),
+    ));
+
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(finder, findsWidgets);
+    }
+
+    Future<void> shot(String name) async {
+      await tester.pumpAndSettle();
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await render.toImage();
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = File('${Directory.systemTemp.path}/khazanti-$name.png')
+        ..writeAsBytesSync(png!.buffer.asUint8List());
+      debugPrint('SHOT ${file.path}');
+    }
+
+    Future<void> type(String label, String text) =>
+        tester.enterText(find.widgetWithText(TextField, label), text);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder.first);
+      await tester.tap(finder.first);
+      await tester.pumpAndSettle();
+    }
+
+    await waitFor(find.text(s.firstRunTitle));
+    await type(s.businessName, 'شركة التجربة للتوزيع');
+    await type(s.displayName, 'أحمد');
+    await type(s.username, 'owner');
+    await type(s.password, 'test-password-1');
+    await type(s.recoveryPassphrase, 'test recovery passphrase');
+    await tap(find.byType(CheckboxListTile));
+    await shot('first-run');
+    await tap(find.widgetWithText(FilledButton, s.create));
+
+    await waitFor(find.text(s.serverRunning));
+    await shot('home');
+
+    await tap(find.text(s.navDevices));
+    await waitFor(find.text(s.noRepresentatives));
+    await tap(find.text(s.addRepresentative));
+    await type(s.displayName, 'محمود');
+    await type(s.representativeCode, 'R1');
+    await type(s.username, 'rep1');
+    await type(s.password, 'test-password-2');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    // Hashing the password takes a moment; the button appears once it is saved.
+    await waitFor(find.text(s.pairPhone));
+
+    await tap(find.text(s.pairPhone));
+    await waitFor(find.byType(QrImageView));
+    await shot('pairing');
+    await tap(find.text(s.close));
+
+    await tap(find.text(s.navBackup));
+    await waitFor(find.text(s.backupNow));
+    await tap(find.text(s.backupNow));
+    await waitFor(find.text(s.backupDone));
+    await shot('backup');
+
+    // Switching language flips the layout direction.
+    await tap(find.byIcon(Icons.language));
+    await waitFor(find.text(const Strings(Locale('en')).navDevices));
+    await shot('english');
+
+    const en = Strings(Locale('en'));
+    for (final (choice, name) in [(en.themeLight, 'light'), (en.themeDark, 'dark')]) {
+      await tap(find.byTooltip(en.appearance));
+      await tap(find.text(choice));
+      await tap(find.text(en.navDevices));
+      await waitFor(find.text(en.representatives));
+      await shot(name);
+    }
+    expect(await services.settings.read('theme'), 'dark');
+
+    await services.close();
+    directory.deleteSync(recursive: true);
+  });
+}

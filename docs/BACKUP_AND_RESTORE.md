@@ -1,6 +1,6 @@
 # Backup and Restore
 
-**Status: design draft (Phase 1). Not implemented; do not rely on any backup yet.**
+**Status: partly implemented (Phase 2).** Working: an encrypted, verified copy of the database (manual, daily at start-up, before a migration), and restore in code. Not yet: attachments, images and manifest in the archive, restore screen, missing-drive warning and fallback. The rest of this page is the target design.
 
 ## What a backup contains
 One encrypted archive: a consistent database copy made with SQLite's online backup API (or `VACUUM INTO`), attachments and product images, and a manifest (schema version, app version, hashes, time). A live database file is never copied directly.

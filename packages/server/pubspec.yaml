@@ -1,0 +1,25 @@
+name: khazanti_server
+description: The local HTTPS API that runs inside the desktop app.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  basic_utils: ^5.8.2
+  crypto: ^3.0.7
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
+  uuid: ^4.7.0
+  khazanti_data:
+    path: ../data
+  khazanti_domain:
+    path: ../domain
+  khazanti_protocol:
+    path: ../protocol
+
+dev_dependencies:
+  lints: ^6.1.0
+  drift: any
+  test: any

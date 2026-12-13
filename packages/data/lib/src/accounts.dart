@@ -1,0 +1,184 @@
+import 'package:drift/drift.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
+import 'package:uuid/uuid.dart';
+
+import 'audit.dart';
+import 'desktop_database.dart';
+import 'passwords.dart';
+
+/// The signed-in person on whose behalf a change is made.
+class Actor {
+  const Actor({required this.userId, required this.displayName, required this.role});
+  final String userId;
+  final String displayName;
+  final Role role;
+}
+
+enum AccountError { usernameTaken, weakPassword, ownerExists, codeTaken, invalidInput }
+
+class AccountException implements Exception {
+  const AccountException(this.error);
+  final AccountError error;
+  @override
+  String toString() => 'AccountException(${error.name})';
+}
+
+class SignInResult {
+  const SignInResult.success(Actor this.actor) : lockedUntil = null;
+  const SignInResult.failure({this.lockedUntil}) : actor = null;
+  final Actor? actor;
+  final DateTime? lockedUntil;
+}
+
+typedef RepresentativeAccount = ({Representative representative, User user});
+
+class Accounts {
+  Accounts(this._db, this._audit,
+      {PasswordHasher hasher = const PasswordHasher(), DateTime Function()? clock})
+      : _hasher = hasher,
+        _clock = clock ?? DateTime.now;
+
+  static const _attemptsBeforeLock = 5;
+
+  final DesktopDatabase _db;
+  final AuditTrail _audit;
+  final PasswordHasher _hasher;
+  final DateTime Function() _clock;
+
+  int get _now => _clock().toUtc().millisecondsSinceEpoch;
+
+  Future<bool> hasUsers() async => (await (_db.select(_db.users)..limit(1)).get()).isNotEmpty;
+
+  /// First run only. There are no default credentials.
+  Future<Actor> createOwner(
+      {required String username, required String displayName, required String password}) async {
+    final hash = await _checkAndHash(username, displayName, password);
+    return _db.transaction(() async {
+      if (await hasUsers()) throw const AccountException(AccountError.ownerExists);
+      final id = const Uuid().v7();
+      await _insertUser(id, username, displayName, hash, Role.owner);
+      await _audit.record('user.owner_created', userId: id, entity: 'user', entityId: id);
+      return Actor(userId: id, displayName: displayName.trim(), role: Role.owner);
+    });
+  }
+
+  Future<String> createUser(Actor actor,
+      {required String username,
+      required String displayName,
+      required String password,
+      required Role role}) async {
+    requirePermission(actor.role, Permission.usersManage);
+    if (role == Role.representative) throw const AccountException(AccountError.invalidInput);
+    final hash = await _checkAndHash(username, displayName, password);
+    return _db.transaction(() async {
+      final id = const Uuid().v7();
+      await _insertUser(id, username, displayName, hash, role);
+      await _audit.record('user.created',
+          userId: actor.userId, entity: 'user', entityId: id, detail: {'role': role.code});
+      return id;
+    });
+  }
+
+  Future<String> createRepresentative(Actor actor,
+      {required String username,
+      required String displayName,
+      required String password,
+      required String code}) async {
+    requirePermission(actor.role, Permission.usersManage);
+    final normalized = code.trim().toUpperCase();
+    // The code becomes part of every document number made on the phone.
+    if (!RegExp(r'^[A-Z0-9]{1,8}$').hasMatch(normalized)) {
+      throw const AccountException(AccountError.invalidInput);
+    }
+    final hash = await _checkAndHash(username, displayName, password);
+    return _db.transaction(() async {
+      final taken = await (_db.select(_db.representatives)..where((r) => r.code.equals(normalized)))
+          .getSingleOrNull();
+      if (taken != null) throw const AccountException(AccountError.codeTaken);
+      final userId = const Uuid().v7();
+      final id = const Uuid().v7();
+      await _insertUser(userId, username, displayName, hash, Role.representative);
+      await _db.into(_db.representatives).insert(
+          RepresentativesCompanion.insert(id: id, code: normalized, userId: userId, updatedAt: _now));
+      await _audit.record('representative.created',
+          userId: actor.userId, entity: 'representative', entityId: id);
+      return id;
+    });
+  }
+
+  Future<List<RepresentativeAccount>> representatives() async {
+    final query = _db.select(_db.representatives).join(
+        [innerJoin(_db.users, _db.users.id.equalsExp(_db.representatives.userId))])
+      ..orderBy([OrderingTerm.asc(_db.representatives.code)]);
+    return [
+      for (final row in await query.get())
+        (representative: row.readTable(_db.representatives), user: row.readTable(_db.users))
+    ];
+  }
+
+  Future<List<User>> officeUsers() => (_db.select(_db.users)
+        ..where((u) => u.roleId.equals(Role.representative.code).not())
+        ..orderBy([(u) => OrderingTerm.asc(u.username)]))
+      .get();
+
+  /// Desktop sign-in. Representatives are refused here.
+  Future<SignInResult> signIn(String username, String password) async {
+    final result = await checkCredentials(username, password);
+    final actor = result.actor;
+    if (actor != null && !actor.role.canUseDesktop) return const SignInResult.failure();
+    return result;
+  }
+
+  /// Verifies a password for any role, with a growing lock after repeated failures.
+  Future<SignInResult> checkCredentials(String username, String password) async {
+    final user = await (_db.select(_db.users)..where((u) => u.username.equals(username.trim())))
+        .getSingleOrNull();
+    if (user == null) {
+      // Spend the same time as a real check, so usernames cannot be probed.
+      await _hasher.hash(password);
+      return const SignInResult.failure();
+    }
+    final lockedUntil = user.lockedUntil;
+    if (lockedUntil != null && lockedUntil > _now) {
+      return SignInResult.failure(lockedUntil: DateTime.fromMillisecondsSinceEpoch(lockedUntil, isUtc: true));
+    }
+    final ok = await PasswordHasher.verify(password, user.passwordHash) && user.isActive == 1;
+    final mine = _db.update(_db.users)..where((u) => u.id.equals(user.id));
+    if (ok) {
+      await mine.write(const UsersCompanion(failedLogins: Value(0), lockedUntil: Value(null)));
+      await _audit.record('auth.signed_in', userId: user.id);
+      return SignInResult.success(
+          Actor(userId: user.id, displayName: user.displayName, role: Role.parse(user.roleId)));
+    }
+    final failures = user.failedLogins + 1;
+    final over = failures - _attemptsBeforeLock;
+    final until = over >= 0 ? _now + Duration(minutes: 1 << over.clamp(0, 6)).inMilliseconds : null;
+    await mine.write(UsersCompanion(failedLogins: Value(failures), lockedUntil: Value(until)));
+    await _audit.record('auth.failed', userId: user.id);
+    return SignInResult.failure(
+        lockedUntil: until == null ? null : DateTime.fromMillisecondsSinceEpoch(until, isUtc: true));
+  }
+
+  Future<String> _checkAndHash(String username, String displayName, String password) {
+    if (username.trim().isEmpty || displayName.trim().isEmpty) {
+      throw const AccountException(AccountError.invalidInput);
+    }
+    if (password.length < minPasswordLength) throw const AccountException(AccountError.weakPassword);
+    return _hasher.hash(password);
+  }
+
+  Future<void> _insertUser(String id, String username, String displayName, String hash, Role role) async {
+    final existing = await (_db.select(_db.users)..where((u) => u.username.equals(username.trim())))
+        .getSingleOrNull();
+    if (existing != null) throw const AccountException(AccountError.usernameTaken);
+    await _db.into(_db.users).insert(UsersCompanion.insert(
+          id: id,
+          username: username.trim(),
+          displayName: displayName.trim(),
+          passwordHash: hash,
+          roleId: role.code,
+          createdAt: _now,
+          updatedAt: _now,
+        ));
+  }
+}

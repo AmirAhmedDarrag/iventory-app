@@ -1,0 +1,150 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:bonsoir/bonsoir.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_protocol/khazanti_protocol.dart';
+import 'package:khazanti_server/khazanti_server.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+/// Where the database key and recovery passphrase are kept.
+abstract interface class SecretStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+}
+
+class KeychainStore implements SecretStore {
+  // The data protection keychain needs a signing team; the login keychain does not.
+  static const _storage =
+      FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+  @override
+  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+}
+
+const databaseKeyName = 'khazanti.desktop.database_key';
+const recoveryPassphraseName = 'khazanti.desktop.recovery_passphrase';
+
+/// Everything the desktop needs, opened once at startup.
+class Services {
+  Services._(this.database, this.secrets, this.dataDirectory, this.databaseKey)
+      : audit = AuditTrail(database),
+        settings = AppSettings(database) {
+    accounts = Accounts(database, audit);
+    devices = DeviceRegistry(database, audit);
+    backups = BackupService(database, audit, databaseKey: databaseKey);
+  }
+
+  final DesktopDatabase database;
+  final SecretStore secrets;
+  final Directory dataDirectory;
+  final String databaseKey;
+  final AuditTrail audit;
+  final AppSettings settings;
+  late final Accounts accounts;
+  late final DeviceRegistry devices;
+  late final BackupService backups;
+  LocalServer? server;
+  String? serverError;
+  BonsoirBroadcast? _broadcast;
+
+  static Future<Services> open({Directory? directory, SecretStore? secrets}) async {
+    final dataDirectory = directory ?? await getApplicationSupportDirectory();
+    await dataDirectory.create(recursive: true);
+    final store = secrets ?? KeychainStore();
+    final file = File(p.join(dataDirectory.path, 'khazanti.db'));
+    var key = await store.read(databaseKeyName);
+    if (key == null) {
+      // Never make a new key over an existing database: the data would be lost.
+      if (file.existsSync()) {
+        throw const DatabaseOpenException('The key for this database is missing from the system keychain.');
+      }
+      final random = Random.secure();
+      key = List.generate(32, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      await store.write(databaseKeyName, key);
+    }
+    final passphrase = await store.read(recoveryPassphraseName);
+    late final DesktopDatabase database;
+    database = await openDesktopDatabase(file, key, beforeMigration: () async {
+      // Released upgrades will back up here before changing anything.
+      throw const DatabaseOpenException('Upgrading is not supported by this version.');
+    });
+    final services = Services._(database, store, dataDirectory, key);
+    if (passphrase != null) await services._dailyBackup(passphrase);
+    return services;
+  }
+
+  Future<Directory> backupDirectory() async => Directory(
+      await settings.read(AppSettings.backupDirectoryKey) ?? p.join(dataDirectory.path, 'backups'));
+
+  Future<void> _dailyBackup(String passphrase) async {
+    try {
+      final today = DateTime.now().toUtc();
+      final latest = (await backups.history()).firstOrNull;
+      if (latest != null) {
+        final at = DateTime.fromMillisecondsSinceEpoch(latest.createdAt, isUtc: true);
+        if (today.difference(at) < const Duration(hours: 20)) return;
+      }
+      await backups.create(await backupDirectory(), passphrase, BackupKind.daily);
+    } catch (error, stack) {
+      // A missing USB drive must not stop the business from opening.
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+      await audit.record('backup.failed', detail: {'kind': 'daily'});
+    }
+  }
+
+  Future<void> startServer({Object? address, int port = defaultPort, bool advertise = true}) async {
+    try {
+      final created = LocalServer(
+        certificate: await ServerCertificate.loadOrCreate(settings),
+        accounts: accounts,
+        devices: devices,
+        settings: settings,
+        audit: audit,
+        onError: (error, stack) =>
+            FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack)),
+      );
+      await created.start(address: address, port: port);
+      server = created;
+      serverError = null;
+    } on SocketException catch (e) {
+      serverError = e.message;
+      return;
+    }
+    if (advertise) await _advertise();
+  }
+
+  /// Lets phones find the desktop again after its address changes. Pairing and
+  /// manual entry work without it, so a failure is reported and ignored.
+  Future<void> _advertise() async {
+    try {
+      final broadcast = BonsoirBroadcast(
+          service: BonsoirService(name: 'Khazanti', type: serviceType, port: server!.port));
+      await broadcast.initialize();
+      await broadcast.start();
+      _broadcast = broadcast;
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    }
+  }
+
+  static Future<List<String>> localAddresses() async {
+    final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    return [
+      for (final interface in interfaces)
+        for (final address in interface.addresses)
+          if (!address.isLoopback && !address.isLinkLocal) address.address
+    ];
+  }
+
+  Future<void> close() async {
+    await _broadcast?.stop();
+    await server?.stop();
+    await database.close();
+  }
+}

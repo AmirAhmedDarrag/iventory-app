@@ -1,8 +1,22 @@
-# Offline Warehouse & Distribution Management System
+# Khazanti · خزانتي
 
-Working name **Ohda (عُهدة)** — not yet confirmed. Repository code is still the default Flutter template; the project is at **Phase 1 (design)**. Nothing described in `docs/` is implemented.
+Offline Warehouse & Distribution Management System.
+
+Phase 2 (foundation) is built: encrypted databases, accounts, the local server and phone pairing. Stock, sales and accounting are not built yet. See [progress](PROJECT_PROGRESS.md) for what is verified.
 
 Three applications: Desktop Management (Windows, macOS), Representative (Android, iOS) and a private License Administration app (Android, iOS). Works without internet; phones sync with the desktop over warehouse Wi-Fi.
+
+## Development
+```bash
+flutter pub get
+```
+```bash
+flutter analyze
+```
+```bash
+cd apps/desktop && flutter run -d macos
+```
+Test commands are in [Testing](docs/TESTING.md).
 
 ## Documents
 - [Requirements (original brief)](docs/REQUIREMENTS.md)

@@ -2,8 +2,13 @@
 
 ## Unreleased
 ### Added
+- Phase 2 foundation: Dart workspace with three applications and seven packages.
+- Encrypted SQLite databases, migrations framework, verified backups.
+- Accounts, roles, audit log, local HTTPS server with pinned certificate, device pairing.
+- Arabic and English interface; light (default), dark and device modes.
 - Phase 1 design documents and design database schemas with an integrity check script.
-- Draft brand guideline and logo mark.
+- Brand guideline for Khazanti · خزانتي with logo mark and lockups.
 
 ### Changed
-- Replaced the default Flutter README.
+- Replaced the default Flutter README and removed the Flutter template.
+- The product is named Khazanti · خزانتي (was Makhzora); dark green is the main colour.

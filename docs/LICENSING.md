@@ -18,7 +18,7 @@ Contents: format version, product id, `installId`, install public key, hashed ha
 
 ## 4. Licence file (owner → desktop)
 ```
-"WDSL1" . base64url(payload bytes) . base64url(Ed25519 signature over "WDSL1." + base64url(payload))
+"KZTL1" . base64url(payload bytes) . base64url(Ed25519 signature over "KZTL1." + base64url(payload))
 ```
 The signature covers the exact bytes, so no JSON canonicalization is needed.
 

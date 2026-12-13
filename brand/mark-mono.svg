@@ -1,4 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Product mark, one colour" color="#10201F">
-  <path d="M22 50V30a8 8 0 0 1 8-8h30M74 46v20a8 8 0 0 1-8 8H36" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
-  <rect x="37" y="37" width="22" height="22" rx="5" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Khazanti, one colour" color="#0F3D2A">
+  <g fill="currentColor"><path d="M48 16 74 30 48 44 22 30Z"/><path d="M20 35 45 49V78L20 64Z"/><path d="M76 35V64L51 78V49Z"/></g>
 </svg>

@@ -7,7 +7,7 @@
 | Flutter 3.47.9 / Dart 3.13.7 | installed | everything |
 | Xcode 27.2, CocoaPods 1.17.0 | installed; iOS 27.2 simulator runtime not installed (an iOS 26.5 simulator is available) | macOS, iOS |
 | Android SDK 36.1.0 | installed; some licences not accepted | Android |
-| Free disk space | about 16 GB | several platform builds can use this up |
+| Free disk space | about 13 GB | several platform builds can use this up |
 | Windows machine or CI runner | not available here | Windows builds and testing |
 | Apple Developer Program | unknown | iOS devices, macOS notarization |
 

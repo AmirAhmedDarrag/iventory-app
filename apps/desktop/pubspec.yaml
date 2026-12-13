@@ -1,0 +1,42 @@
+name: khazanti_desktop
+description: Khazanti desktop application.
+publish_to: none
+version: 0.2.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  khazanti_design_system:
+    path: ../../packages/design_system
+  khazanti_l10n:
+    path: ../../packages/l10n
+  khazanti_domain:
+    path: ../../packages/domain
+  khazanti_protocol:
+    path: ../../packages/protocol
+  bonsoir: ^7.1.6
+  drift: any
+  file_selector: ^1.0.3
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
+  khazanti_data:
+    path: ../../packages/data
+  khazanti_server:
+    path: ../../packages/server
+
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

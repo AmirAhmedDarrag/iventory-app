@@ -1,0 +1,73 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_l10n/khazanti_l10n.dart';
+
+import 'screens/auth_screens.dart';
+import 'screens/shell.dart';
+import 'services.dart';
+import 'state.dart';
+
+class DesktopApp extends ConsumerStatefulWidget {
+  const DesktopApp({super.key});
+
+  @override
+  ConsumerState<DesktopApp> createState() => _DesktopAppState();
+}
+
+class _DesktopAppState extends ConsumerState<DesktopApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The local server must not outlive the application.
+    _lifecycle = AppLifecycleListener(onExitRequested: () async {
+      await ref.read(servicesProvider).value?.close();
+      return AppExitResponse.exit;
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) => Strings.of(context).appName,
+        locale: ref.watch(localeProvider),
+        supportedLocales: supportedLocales,
+        localizationsDelegates: Strings.delegates,
+        theme: khazantiTheme(Brightness.light),
+        darkTheme: khazantiTheme(Brightness.dark),
+        themeMode: ref.watch(themeModeProvider),
+        home: const _Root(),
+      );
+}
+
+class _Root extends ConsumerWidget {
+  const _Root();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref.watch(servicesProvider).when(
+          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (error, _) => FormPage(
+              title: Strings.of(context).startupFailed,
+              children: [SelectableText(error is DatabaseOpenException ? error.reason : '$error')]),
+          data: (Services services) {
+            if (ref.watch(sessionProvider) != null) return const Shell();
+            return ref.watch(hasUsersProvider).maybeWhen(
+                  data: (hasUsers) => hasUsers ? const SignInScreen() : const FirstRunScreen(),
+                  orElse: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+                );
+          },
+        );
+  }
+}

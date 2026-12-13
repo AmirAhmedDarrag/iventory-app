@@ -1,0 +1,136 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
+
+void main() {
+  late Directory directory;
+  late File file;
+  late DesktopDatabase db;
+  late AuditTrail audit;
+  late Accounts accounts;
+  var now = DateTime.utc(2026, 1, 1);
+
+  setUp(() async {
+    now = DateTime.utc(2026, 1, 1);
+    directory = Directory.systemTemp.createTempSync('khazanti_test');
+    file = File(p.join(directory.path, 'central.db'));
+    db = await openDesktopDatabase(file, 'machine-key');
+    audit = AuditTrail(db, clock: () => now);
+    accounts = Accounts(db, audit, hasher: hasher, clock: () => now);
+  });
+  tearDown(() async {
+    await db.close();
+    directory.deleteSync(recursive: true);
+  });
+
+  Future<Actor> owner() =>
+      accounts.createOwner(username: 'boss', displayName: 'Boss', password: 'correct horse');
+
+  test('the database file is encrypted and needs its key', () async {
+    await owner();
+    await db.close();
+    expect(String.fromCharCodes(file.readAsBytesSync().take(16)), isNot(startsWith('SQLite format 3')));
+    expect(() => schemaVersionOf(file, 'other-key'), throwsA(anything));
+    expect(schemaVersionOf(file, 'machine-key'), 1);
+    db = await openDesktopDatabase(file, 'machine-key');
+  });
+
+  test('only one owner can be created, with a strong enough password', () async {
+    await expectLater(accounts.createOwner(username: 'a', displayName: 'A', password: 'short'),
+        throwsA(isA<AccountException>().having((e) => e.error, 'error', AccountError.weakPassword)));
+    await owner();
+    await expectLater(owner(),
+        throwsA(isA<AccountException>().having((e) => e.error, 'error', AccountError.ownerExists)));
+  });
+
+  test('repeated wrong passwords lock the account for a growing time', () async {
+    await owner();
+    for (var i = 0; i < 4; i++) {
+      expect((await accounts.signIn('boss', 'wrong')).lockedUntil, isNull);
+    }
+    expect((await accounts.signIn('boss', 'wrong')).lockedUntil, now.add(const Duration(minutes: 1)));
+    expect((await accounts.signIn('boss', 'correct horse')).actor, isNull, reason: 'still locked');
+    now = now.add(const Duration(minutes: 2));
+    expect((await accounts.signIn('BOSS', 'correct horse')).actor?.role, Role.owner);
+  });
+
+  test('representatives cannot use the desktop or manage it', () async {
+    final boss = await owner();
+    await accounts.createRepresentative(boss,
+        username: 'ali', displayName: 'Ali', password: 'password-1', code: 'r1');
+    expect((await accounts.signIn('ali', 'password-1')).actor, isNull);
+    final actor = (await accounts.checkCredentials('ali', 'password-1')).actor!;
+    await expectLater(
+        accounts.createUser(actor, username: 'x', displayName: 'X', password: 'password-2', role: Role.owner),
+        throwsA(isA<AccessDenied>()));
+    await expectLater(
+        accounts.createRepresentative(boss,
+            username: 'omar', displayName: 'Omar', password: 'password-1', code: 'R1'),
+        throwsA(isA<AccountException>().having((e) => e.error, 'error', AccountError.codeTaken)));
+  });
+
+  test('a device is pending until confirmed and revocation is final', () async {
+    final boss = await owner();
+    final rep = await accounts.createRepresentative(boss,
+        username: 'ali', displayName: 'Ali', password: 'password-1', code: 'R1');
+    final registry = DeviceRegistry(db, audit);
+    final device = await registry.registerPending(
+        representativeId: rep, publicKey: Uint8List(32), platform: 'android', name: 'Phone');
+    expect((device.status, device.deviceCode), ('pending', 'D01'));
+    await registry.confirm(boss, device.id);
+    await registry.suspend(boss, device.id);
+    await registry.revoke(boss, device.id);
+    await expectLater(registry.confirm(boss, device.id), throwsStateError);
+    expect((await registry.all()).single.representative.code, 'R1');
+  });
+
+  test('tampering with the audit log is detected', () async {
+    await owner();
+    await audit.record('one');
+    expect(await audit.firstBrokenEntry(), isNull);
+    await expectLater(db.customStatement("UPDATE audit_logs SET \"action\"='x'"), throwsA(anything));
+    // Even with the guard removed, the chain shows the edit.
+    await db.customStatement('DROP TRIGGER trg_audit_no_update');
+    await db.customStatement("UPDATE audit_logs SET \"action\"='x' WHERE seq=1");
+    expect(await audit.firstBrokenEntry(), 1);
+  });
+
+  test('a backup verifies, restores, and starts a new server epoch', () async {
+    await owner();
+    final epoch = await AppSettings(db).serverEpoch();
+    final backups = BackupService(db, audit, databaseKey: 'machine-key');
+    final backup = await backups.create(directory, 'recovery words', BackupKind.manual);
+    expect((await backups.history()).single.status, 'ok');
+    expect(await BackupService.verify(backup, 'recovery words'), 1);
+    await expectLater(BackupService.verify(backup, 'machine-key'), throwsA(isA<BackupException>()));
+
+    await audit.record('after.backup');
+    await db.close();
+    await BackupService.restore(
+        backup: backup, passphrase: 'recovery words', database: file, databaseKey: 'new-machine-key');
+    db = await openDesktopDatabase(file, 'new-machine-key');
+    expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
+    expect(await AppSettings(db).serverEpoch(), isNot(epoch));
+    expect(directory.listSync().map((e) => e.path), contains(contains('.replaced-')));
+  });
+
+  test('a database from a newer version is refused', () async {
+    await db.customStatement('PRAGMA user_version = 99');
+    await db.close();
+    await expectLater(openDesktopDatabase(file, 'machine-key'), throwsA(isA<DatabaseOpenException>()));
+    db = await openDesktopDatabase(File(p.join(directory.path, 'other.db')), 'k');
+  });
+
+  test('the phone database is created encrypted', () async {
+    final phone = await openRepresentativeDatabase(File(p.join(directory.path, 'phone.db')), 'k');
+    await phone.setSetting('device_id', 'abc');
+    expect(await phone.setting('device_id'), 'abc');
+    await phone.close();
+  });
+}

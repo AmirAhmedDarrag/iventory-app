@@ -1,6 +1,6 @@
 # Database Relationships (desktop)
 
-**Status: design draft (Phase 1).** Main relationships only; all foreign keys are in [schema/desktop.sql](schema/desktop.sql).
+**Status: design draft (Phase 1).** Main relationships only; all foreign keys are in [desktop.drift](../packages/data/lib/src/desktop.drift).
 
 ## Catalog and inventory
 ```mermaid

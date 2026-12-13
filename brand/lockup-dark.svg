@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 144" width="520" height="144" role="img" aria-label="Khazanti خزانتي">
+<rect width="520" height="144" fill="#0A140F"/>
+<g transform="translate(24,24)"><rect width="96" height="96" rx="18" fill="#0F3D2A"/><path d="M48 16 76 32 48 48 20 32Z" fill="#FFC53D"/><path d="M20 32 48 48V80L20 64Z" fill="#FF8A1F"/><path d="M76 32V64L48 80V48Z" fill="#E8590C"/><path d="M20 32 48 48 76 32M48 48V80" fill="none" stroke="#0F3D2A" stroke-width="3.5"/><path d="M34 24 62 40V52" fill="none" stroke="#0F3D2A" stroke-width="5"/></g><rect x="24" y="24" width="96" height="96" rx="18" fill="none" stroke="#2F5443" stroke-width="2"/>
+<text x="144" y="78" font-family="IBM Plex Sans, Avenir Next, Helvetica" font-size="62" font-weight="700" fill="#FFFFFF">khazanti</text>
+<text x="146" y="118" font-family="IBM Plex Sans Arabic, Geeza Pro" font-size="30" font-weight="700" fill="#FFFFFF">خزانتي</text>
+</svg>

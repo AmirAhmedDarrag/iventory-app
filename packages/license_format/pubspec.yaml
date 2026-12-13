@@ -1,0 +1,14 @@
+name: khazanti_license_format
+description: Licence file parsing and signature verification. No signing.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: any

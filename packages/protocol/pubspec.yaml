@@ -1,0 +1,17 @@
+name: khazanti_protocol
+description: Messages exchanged between the phone and the desktop.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  khazanti_domain:
+    path: ../domain
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: any

@@ -1,6 +1,6 @@
 # Security
 
-**Status: design draft (Phase 1). None of these controls exist yet.**
+**Status: accounts, transport, server, encryption at rest and device states are implemented (Phase 2). Not implemented: phone app lock, attachment encryption, operation signing, sync-time checks.**
 
 ## 1. Threats considered
 | Threat | Main control |
@@ -17,26 +17,26 @@
 **Not defended:** an administrator with full control of the desktop can ultimately alter it (the audit hash chain makes casual edits detectable, not impossible). Offline licensing limits are in [LICENSING.md](LICENSING.md).
 
 ## 2. Accounts and permissions
-- Passwords: Argon2id, per-user salt, parameters tuned on target hardware (start: 64 MiB, 3 iterations).
-- Lockout with growing delay after 5 failures.
+- Passwords: Argon2id, per-user salt. Desktop: 64 MiB, 3 iterations; phone offline verifier: 19 MiB, 2 iterations. Not yet timed on real phones or Windows.
+- The account locks for a while after 5 failures.
 - Permissions are checked in the application/domain layer, not only by hiding buttons.
 - Default roles: Owner, Manager, Accountant, Storekeeper, Representative. Representatives cannot sign in to the desktop.
 - First run forces creation of the owner account; there are no default credentials.
 
 ## 3. Transport
 - The desktop generates its own key and certificate on first run.
-- Pairing QR: address, port, certificate SHA-256 public-key fingerprint, one-time token (5 minutes).
+- Pairing QR: address, port, SHA-256 fingerprint of the certificate, one-time token (5 minutes).
 - Phones pin that fingerprint, so changing IP addresses is fine and public certificate authorities are not needed.
 - Manual pairing: enter the address and code, then compare a short fingerprint shown on both screens before continuing.
-- Certificate renewal is announced to paired phones over the old trusted channel.
+- Certificate renewal over the old trusted channel is not implemented.
 
 ## 4. Server
 Binds to the chosen LAN interface; per-route authorization; schema validation; body limits; rate limits on pairing, auth and uploads; parameterized SQL only; errors without internals; security events logged.
 
 ## 5. Data at rest
-- Desktop and phone databases use SQLite3 Multiple Ciphers (through the `sqlite3` package build hook). The random key is kept in Windows DPAPI / Keychain / Keystore.
+- Desktop and phone databases use SQLite3 Multiple Ciphers (through the `sqlite3` package build hook). The random key is kept in Windows DPAPI / Keychain / Keystore. On macOS the login keychain is used, not the data-protection keychain.
 - Attachments live in the app's private directory; file encryption for them is a Phase 2 decision.
-- **Backups** are encrypted with a **recovery passphrase** chosen at setup, not with the machine's key, so they can be restored on a replacement computer. If the passphrase is lost the backups cannot be opened; the setup screen says so and requires confirmation.
+- **Backups** are encrypted with a **recovery passphrase** chosen at setup, not with the machine's key, so they can be restored on a replacement computer. If the passphrase is lost the backups cannot be opened; the setup screen says so and requires confirmation. The passphrase is also kept in the desktop's secure storage so automatic backups can run.
 - Android auto-backup is disabled for both phone apps.
 
 ## 6. Devices

@@ -1,0 +1,23 @@
+name: khazanti_data
+description: Databases, migrations, accounts, audit and backup.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  drift: any
+  path: ^1.9.1
+  sqlite3: ^3.9.3
+  uuid: ^4.7.0
+  khazanti_domain:
+    path: ../domain
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: any
+  build_runner: any
+  drift_dev: any

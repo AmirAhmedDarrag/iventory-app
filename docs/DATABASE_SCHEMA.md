@@ -2,11 +2,11 @@
 
 **Status: design draft (Phase 1).** The SQL files are the detailed definition:
 
-- [schema/desktop.sql](schema/desktop.sql) — central database
-- [schema/representative.sql](schema/representative.sql) — phone database
-- [schema/license_admin.sql](schema/license_admin.sql) — licence administration
+- [packages/data/lib/src/desktop.drift](../packages/data/lib/src/desktop.drift): central database (authoritative)
+- [packages/data/lib/src/representative.drift](../packages/data/lib/src/representative.drift): phone database (authoritative)
+- [schema/license_admin.sql](schema/license_admin.sql): licence administration, design only until Phase 8
 
-Check them with `python3 -B docs/schema/check.py`. It loads all three and exercises the desktop integrity rules. In Phase 2 the Drift schema and migrations become authoritative and these files are retired.
+After changing a `.drift` file, run `dart run build_runner build` in `packages/data`.
 
 ## Conventions
 UUIDv7 text ids · UTC epoch-millisecond timestamps · integer piasters · integer base-unit quantities · basis points · `STRICT` tables · foreign keys on · WAL, `synchronous=FULL` on the desktop · archive instead of delete.
@@ -48,5 +48,5 @@ A trigger cannot stop code from writing `stock_balances` directly; only the ledg
 | customer_balances | view over `customer_account_transactions` | same |
 | — | brands, suppliers, stock_accounts, change_log, document_sequences | needed by the features or the protocol |
 
-## Migrations (Phase 2)
-Forward-only, numbered, tested from every released version with fixture data; an automatic verified backup runs before any migration; the app refuses to open a database newer than itself.
+## Migrations
+Both schemas are at version 1. Future migrations are forward-only and numbered, tested from every released version with fixture data; an automatic verified backup runs before any migration; the app refuses to open a database newer than itself.

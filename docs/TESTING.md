@@ -1,11 +1,22 @@
 # Testing
 
-**Status: strategy (Phase 1).** The only test that exists today checks the design schemas:
+**Status: foundation tests exist (Phase 2).**
 
 ```bash
-python3 -B docs/schema/check.py
+for p in domain data server license_format; do (cd packages/$p && dart test); done
 ```
-`test/widget_test.dart` is the untouched Flutter template test.
+```bash
+(cd packages/design_system && flutter test) && (cd apps/representative && flutter test)
+```
+Desktop screens on macOS, with temporary data:
+```bash
+cd apps/desktop && flutter test integration_test/foundation_test.dart -d macos
+```
+Phone against a desktop, on a simulator on the same Mac: run `dart run tool/dev_server.dart` in `packages/server`, then pass the printed code:
+```bash
+cd apps/representative && flutter test integration_test/pairing_test.dart -d <simulator-id> --dart-define=CODE=<code>
+```
+The integration run removes the app from the simulator when it ends.
 
 ## Levels
 | Level | Covers | Runs |
