@@ -1,0 +1,172 @@
+import 'package:drift/native.dart';
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late DesktopDatabase db;
+  late Catalog catalog;
+  late Inventory inventory;
+  late CustomerBook customers;
+  late Dashboard dashboard;
+  late Actor owner;
+  late Actor accountant;
+  late String piece, carton, main_, side, supplier;
+  final today = DateTime(2026, 6, 15, 12);
+
+  setUp(() async {
+    db = DesktopDatabase(NativeDatabase.memory());
+    final audit = AuditTrail(db);
+    DateTime clock() => today;
+    catalog = Catalog(db, audit, clock: clock);
+    inventory = Inventory(db, audit, catalog, clock: clock);
+    customers = CustomerBook(db, audit, clock: clock);
+    dashboard = Dashboard(db, clock: clock);
+    owner = await Accounts(db, audit, hasher: const PasswordHasher(memoryKiB: 1024, iterations: 1))
+        .createOwner(username: 'boss', displayName: 'Boss', password: 'correct horse');
+    accountant = Actor(userId: owner.userId, displayName: 'A', role: Role.accountant);
+    piece = await catalog.saveUnit(owner, nameAr: 'قطعة', nameEn: 'Piece', symbol: 'pc');
+    carton = await catalog.saveUnit(owner, nameAr: 'كرتونة', nameEn: 'Carton', symbol: 'ctn');
+    main_ = await inventory.saveWarehouse(owner, code: 'main', name: 'الرئيسي');
+    side = await inventory.saveWarehouse(owner, code: 'b2', name: 'الفرعي');
+    supplier = await inventory.saveSupplier(owner, name: 'المورد');
+  });
+  tearDown(() async {
+    // Whatever a test did, the balances must still equal the ledger.
+    expect(await inventory.mismatchedBalances(), 0);
+    await db.close();
+  });
+
+  Future<String> product(String sku, {bool expiry = false, int minStock = 0, String? barcode}) =>
+      catalog.saveProduct(
+          owner,
+          ProductInput(sku: sku, nameAr: 'منتج $sku', tracksExpiry: expiry, minStock: minStock, units: [
+            UnitInput(unitId: piece, factor: 1, barcode: barcode, salePrice: 600),
+            UnitInput(unitId: carton, factor: 24, salePrice: 13000),
+          ]));
+
+  Future<int> held(String warehouse, String productId, [Bucket bucket = Bucket.sellable]) async =>
+      (await inventory.stock(warehouse))
+          .where((r) => r.productId == productId && r.bucket == bucket)
+          .fold<int>(0, (sum, r) => sum + r.quantity);
+
+  Future<void> receive(String productId, int quantity, int piasters,
+          {String? batch, String? expiry, String? warehouse}) =>
+      inventory.receive(owner, warehouseId: warehouse ?? main_, supplierId: supplier, lines: [
+        ReceiptLine(
+            productId: productId, quantity: quantity, unitCost: piasters * 10000, batchNo: batch, expiryDate: expiry)
+      ]);
+
+  Matcher fails(RecordError error) => throwsA(isA<RecordException>().having((e) => e.error, 'error', error));
+
+  test('products keep unique codes, price history and their base unit', () async {
+    final id = await product('A1', barcode: '622000');
+    await expectLater(product('A1'), fails(RecordError.duplicate));
+    await expectLater(product('A2', barcode: '622000'), fails(RecordError.duplicate));
+    expect((await catalog.products(search: '622000')).single.id, id);
+    expect((await catalog.unitsOf(id)).map((u) => (u.unit.factor, u.salePrice)), [(1, 600), (24, 13000)]);
+
+    await catalog.saveProduct(owner,
+        ProductInput(sku: 'A1', nameAr: 'جديد', units: [UnitInput(unitId: piece, factor: 1, salePrice: 650)]),
+        id: id);
+    final prices = await db.select(db.productPrices).get();
+    expect(prices.where((p) => p.validTo != null), isNotEmpty);
+    expect((await catalog.unitsOf(id)).single.salePrice, 650);
+
+    await receive(id, 5, 400);
+    await expectLater(
+        catalog.saveProduct(owner,
+            ProductInput(sku: 'A1', nameAr: 'x', units: [UnitInput(unitId: carton, factor: 1)]),
+            id: id),
+        fails(RecordError.inUse));
+  });
+
+  test('receiving averages cost and transfers carry it', () async {
+    final id = await product('A1');
+    await receive(id, 10, 400);
+    await receive(id, 30, 600);
+    expect(await inventory.averageCost(main_, id), 550 * 10000);
+
+    await inventory.transfer(owner, fromWarehouseId: main_, toWarehouseId: side, productId: id, quantity: 20);
+    expect([await held(main_, id), await held(side, id)], [20, 20]);
+    expect(await inventory.averageCost(side, id), 550 * 10000);
+    expect((await dashboard.load()).inventoryValue, 40 * 550);
+  });
+
+  test('stock never goes below zero and a failed transfer changes nothing', () async {
+    final id = await product('A1');
+    await receive(id, 10, 100);
+    await expectLater(
+        inventory.transfer(owner, fromWarehouseId: main_, toWarehouseId: side, productId: id, quantity: 11),
+        fails(RecordError.insufficientStock));
+    expect([await held(main_, id), await held(side, id)], [10, 0]);
+    expect((await inventory.history()).length, 1);
+  });
+
+  test('batches leave first expiry first', () async {
+    final id = await product('A1', expiry: true);
+    await expectLater(receive(id, 5, 100), fails(RecordError.required));
+    await receive(id, 5, 100, batch: 'LATE', expiry: '2027-01-01');
+    await receive(id, 5, 100, batch: 'SOON', expiry: '2026-07-01');
+    await inventory.transfer(owner, fromWarehouseId: main_, toWarehouseId: side, productId: id, quantity: 7);
+    expect((await inventory.stock(side)).map((r) => (r.batchNo, r.quantity)).toSet(), {('SOON', 5), ('LATE', 2)});
+
+    final figures = await dashboard.load();
+    expect(figures.expiring.map((e) => (e.batchNo, e.quantity)), [('SOON', 5)]);
+  });
+
+  test('damaged goods leave sellable stock and can be written off', () async {
+    final id = await product('A1', minStock: 9);
+    await receive(id, 10, 100);
+    final batch = (await inventory.stock(main_)).single.batchId;
+    Future<void> damage(int quantity, String reason) => inventory.reclassify(owner,
+        warehouseId: main_,
+        productId: id,
+        batchId: batch,
+        from: Bucket.sellable,
+        to: Bucket.damaged,
+        quantity: quantity,
+        reason: reason);
+    await expectLater(damage(2, '  '), fails(RecordError.required));
+    await damage(2, 'كسر');
+    expect([await held(main_, id), await held(main_, id, Bucket.damaged)], [8, 2]);
+    expect((await dashboard.load()).lowStock.single.quantity, 8);
+
+    await inventory.writeOff(owner,
+        warehouseId: main_, productId: id, batchId: batch, bucket: Bucket.damaged, quantity: 2, reason: 'إتلاف');
+    expect(await held(main_, id, Bucket.damaged), 0);
+    expect((await dashboard.load()).inventoryValue, 8 * 100);
+  });
+
+  test('a count posts only the differences, keeping later movements', () async {
+    final a = await product('A1');
+    final b = await product('B1');
+    await receive(a, 10, 100);
+    await receive(b, 10, 100);
+    final count = await inventory.openCount(owner, main_);
+    await expectLater(inventory.openCount(owner, main_), fails(RecordError.inUse));
+    // Goods keep arriving while the shelves are being counted.
+    await receive(a, 5, 100);
+    final lines = await inventory.countLines(count);
+    final counted = {for (final l in lines) l.item.id: l.item.productId == a ? 9 : 12};
+    await inventory.postCount(owner, count, counted);
+    expect([await held(main_, a), await held(main_, b)], [14, 12]);
+    await expectLater(inventory.postCount(owner, count, counted), fails(RecordError.inUse));
+  });
+
+  test('permissions are enforced below the screens', () async {
+    await expectLater(inventory.saveWarehouse(accountant, code: 'x', name: 'x'), throwsA(isA<AccessDenied>()));
+    final storekeeper = Actor(userId: owner.userId, displayName: 'S', role: Role.storekeeper);
+    await expectLater(customers.save(storekeeper, const CustomerInput(name: 'x')), throwsA(isA<AccessDenied>()));
+  });
+
+  test('customers get numbers and one opening balance', () async {
+    final first = await customers.save(accountant, const CustomerInput(name: 'بقالة النور', address: 'طنطا'));
+    await customers.save(accountant, const CustomerInput(name: 'سوبر ماركت'));
+    await customers.setOpeningBalance(accountant, first, 15000);
+    await expectLater(customers.setOpeningBalance(accountant, first, 1), fails(RecordError.duplicate));
+    final list = await customers.list(search: 'النور');
+    expect((list.single.customer.code, list.single.balance, list.single.address), ('CUS-000001', 15000, 'طنطا'));
+    expect((await customers.statement(first)).single.type, 'opening');
+  });
+}

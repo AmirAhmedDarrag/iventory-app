@@ -1,0 +1,273 @@
+import 'package:drift/drift.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
+
+import 'accounts.dart';
+import 'desktop_database.dart';
+import 'records.dart';
+
+/// One way of selling or buying a product: piece, box, carton.
+class UnitInput {
+  const UnitInput({required this.unitId, required this.factor, this.barcode, this.salePrice, this.minSalePrice});
+  final String unitId;
+
+  /// Base units held by one of this unit.
+  final int factor;
+  final String? barcode;
+  final int? salePrice;
+  final int? minSalePrice;
+}
+
+class ProductInput {
+  const ProductInput({
+    required this.sku,
+    required this.nameAr,
+    this.nameEn,
+    this.categoryId,
+    this.brandId,
+    this.taxRateBp = 0,
+    this.minStock = 0,
+    this.tracksExpiry = false,
+    required this.units,
+  });
+  final String sku;
+  final String nameAr;
+  final String? nameEn;
+  final String? categoryId;
+  final String? brandId;
+  final int taxRateBp;
+
+  /// In base units.
+  final int minStock;
+  final bool tracksExpiry;
+
+  /// The first entry is the base unit and has factor 1.
+  final List<UnitInput> units;
+}
+
+typedef ProductUnitDetail = ({ProductUnit unit, Unit kind, int? salePrice, int? minSalePrice});
+
+class Catalog extends Repository {
+  Catalog(super.db, super.audit, {super.clock});
+
+  static const defaultBatch = '-';
+
+  Future<String> saveUnit(Actor actor, {required String nameAr, required String nameEn, required String symbol}) =>
+      change(actor, Permission.catalogManage, () async {
+        final id = newId();
+        await db.into(db.units).insert(UnitsCompanion.insert(
+            id: id,
+            nameAr: Repository.need(nameAr, 'nameAr'),
+            nameEn: Repository.need(nameEn, 'nameEn'),
+            symbol: Repository.need(symbol, 'symbol'),
+            updatedAt: now));
+        await log(actor, 'unit.created', 'unit', id);
+        return id;
+      });
+
+  Future<List<Unit>> units() => (db.select(db.units)..orderBy([(u) => OrderingTerm.asc(u.nameAr)])).get();
+
+  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
+        final id = newId();
+        await db.into(db.categories).insert(
+            CategoriesCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'category.created', 'category', id);
+        return id;
+      });
+
+  Future<String> saveBrand(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
+        final id = newId();
+        await db
+            .into(db.brands)
+            .insert(BrandsCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'brand.created', 'brand', id);
+        return id;
+      });
+
+  Future<List<Category>> categories() =>
+      (db.select(db.categories)..orderBy([(c) => OrderingTerm.asc(c.nameAr)])).get();
+  Future<List<Brand>> brands() => (db.select(db.brands)..orderBy([(b) => OrderingTerm.asc(b.nameAr)])).get();
+
+  /// Creates a product, or updates the one with [id].
+  Future<String> saveProduct(Actor actor, ProductInput input, {String? id}) =>
+      change(actor, Permission.catalogManage, () async {
+        final sku = Repository.need(input.sku, 'sku');
+        final nameAr = Repository.need(input.nameAr, 'nameAr');
+        Repository.atLeast(input.taxRateBp, 0, 'taxRate');
+        Repository.atLeast(input.minStock, 0, 'minStock');
+        if (input.units.isEmpty || input.units.first.factor != 1) {
+          throw const RecordException(RecordError.invalid, 'units');
+        }
+        if (input.units.map((u) => u.unitId).toSet().length != input.units.length) {
+          throw const RecordException(RecordError.duplicate, 'units');
+        }
+
+        final sameSku = await (db.select(db.products)..where((p) => p.sku.equals(sku))).getSingleOrNull();
+        if (sameSku != null && sameSku.id != id) throw const RecordException(RecordError.duplicate, 'sku');
+
+        final existing =
+            id == null ? null : await (db.select(db.products)..where((p) => p.id.equals(id))).getSingle();
+        // Stock is counted in the base unit, so it cannot change once it exists.
+        if (existing != null && existing.baseUnitId != input.units.first.unitId) {
+          throw const RecordException(RecordError.inUse, 'units');
+        }
+        final productId = id ?? newId();
+        final row = ProductsCompanion(
+          id: Value(productId),
+          sku: Value(sku),
+          nameAr: Value(nameAr),
+          nameEn: Value(Repository.optional(input.nameEn)),
+          categoryId: Value(input.categoryId),
+          brandId: Value(input.brandId),
+          baseUnitId: Value(input.units.first.unitId),
+          taxRateBp: Value(input.taxRateBp),
+          minStock: Value(input.minStock),
+          tracksBatches: Value(input.tracksExpiry ? 1 : 0),
+          tracksExpiry: Value(input.tracksExpiry ? 1 : 0),
+          status: Value(existing?.status ?? 'active'),
+          createdAt: Value(existing?.createdAt ?? now),
+          updatedAt: Value(now),
+        );
+        if (existing == null) {
+          await db.into(db.products).insert(row);
+          await db.into(db.batches).insert(BatchesCompanion.insert(
+              id: newId(), productId: productId, batchNo: defaultBatch, createdAt: now));
+        } else {
+          await (db.update(db.products)..where((p) => p.id.equals(productId))).write(row);
+        }
+        await _saveUnits(actor, productId, input.units);
+        await log(actor, existing == null ? 'product.created' : 'product.updated', 'product', productId);
+        return productId;
+      });
+
+  Future<void> _saveUnits(Actor actor, String productId, List<UnitInput> inputs) async {
+    final current = await (db.select(db.productUnits)..where((u) => u.productId.equals(productId))).get();
+    final byUnit = {for (final u in current) u.unitId: u};
+    for (final input in inputs) {
+      Repository.atLeast(input.factor, 1, 'factor');
+      final old = byUnit.remove(input.unitId);
+      if (old != null && old.factor != input.factor && await _hasMovements(productId)) {
+        throw const RecordException(RecordError.inUse, 'factor');
+      }
+      final barcode = Repository.optional(input.barcode);
+      if (barcode != null) {
+        final other =
+            await (db.select(db.productUnits)..where((u) => u.barcode.equals(barcode))).getSingleOrNull();
+        if (other != null && other.id != old?.id) throw const RecordException(RecordError.duplicate, 'barcode');
+      }
+      final unitRowId = old?.id ?? newId();
+      await db.into(db.productUnits).insertOnConflictUpdate(ProductUnitsCompanion.insert(
+            id: unitRowId,
+            productId: productId,
+            unitId: input.unitId,
+            factor: input.factor,
+            barcode: Value(barcode),
+            archivedAt: const Value(null),
+            updatedAt: now,
+          ));
+      await _setPrice(actor, unitRowId, 'sale', input.salePrice);
+      await _setPrice(actor, unitRowId, 'min_sale', input.minSalePrice);
+    }
+    // Units taken off the product stay in the database for old documents.
+    for (final removed in byUnit.values) {
+      await (db.update(db.productUnits)..where((u) => u.id.equals(removed.id)))
+          .write(ProductUnitsCompanion(archivedAt: Value(now), barcode: const Value(null), updatedAt: Value(now)));
+    }
+  }
+
+  /// Prices are closed and replaced, never edited, so the history stays.
+  Future<void> _setPrice(Actor actor, String productUnitId, String kind, int? amount) async {
+    if (amount != null) Repository.atLeast(amount, 0, 'price');
+    final open = await (db.select(db.productPrices)
+          ..where((p) => p.productUnitId.equals(productUnitId) & p.kind.equals(kind) & p.validTo.isNull()))
+        .getSingleOrNull();
+    if (open?.amount == amount) return;
+    if (open != null) {
+      await (db.update(db.productPrices)..where((p) => p.id.equals(open.id)))
+          .write(ProductPricesCompanion(validTo: Value(now), updatedAt: Value(now)));
+    }
+    if (amount != null) {
+      await db.into(db.productPrices).insert(ProductPricesCompanion.insert(
+          id: newId(),
+          productUnitId: productUnitId,
+          kind: kind,
+          amount: amount,
+          validFrom: now,
+          createdBy: actor.userId,
+          updatedAt: now));
+    }
+  }
+
+  Future<bool> _hasMovements(String productId) async =>
+      (await (db.select(db.inventoryMovements)
+                ..where((m) => m.productId.equals(productId))
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
+  Future<void> setArchived(Actor actor, String productId, {required bool archived}) =>
+      change(actor, Permission.catalogManage, () async {
+        await (db.update(db.products)..where((p) => p.id.equals(productId))).write(
+            ProductsCompanion(status: Value(archived ? 'archived' : 'active'), updatedAt: Value(now)));
+        await log(actor, archived ? 'product.archived' : 'product.restored', 'product', productId);
+      });
+
+  /// Matches name, SKU or an exact barcode.
+  Future<List<Product>> products({String search = '', bool includeArchived = false}) {
+    final text = search.trim();
+    final query = db.select(db.products)..orderBy([(p) => OrderingTerm.asc(p.nameAr)]);
+    if (!includeArchived) query.where((p) => p.status.isNotValue('archived'));
+    if (text.isNotEmpty) {
+      final like = '%$text%';
+      query.where((p) =>
+          p.nameAr.like(like) |
+          p.nameEn.like(like) |
+          p.sku.like(like) |
+          existsQuery(db.select(db.productUnits)
+            ..where((u) => u.productId.equalsExp(p.id) & u.barcode.equals(text))));
+    }
+    return query.get();
+  }
+
+  /// Base unit first, then by size.
+  Future<List<ProductUnitDetail>> unitsOf(String productId) async {
+    final rows = await (db.select(db.productUnits).join(
+            [innerJoin(db.units, db.units.id.equalsExp(db.productUnits.unitId))])
+          ..where(db.productUnits.productId.equals(productId) & db.productUnits.archivedAt.isNull())
+          ..orderBy([OrderingTerm.asc(db.productUnits.factor)]))
+        .get();
+    final result = <ProductUnitDetail>[];
+    for (final row in rows) {
+      final unit = row.readTable(db.productUnits);
+      final prices = await (db.select(db.productPrices)
+            ..where((p) => p.productUnitId.equals(unit.id) & p.validTo.isNull()))
+          .get();
+      int? price(String kind) => prices.where((p) => p.kind == kind).firstOrNull?.amount;
+      result.add((
+        unit: unit,
+        kind: row.readTable(db.units),
+        salePrice: price('sale'),
+        minSalePrice: price('min_sale')
+      ));
+    }
+    return result;
+  }
+
+  /// The batch with this number, creating it if it is new. Null or empty number
+  /// means the product's untracked default batch.
+  Future<String> batch(String productId, {String? number, String? expiryDate}) async {
+    final batchNo = Repository.optional(number) ?? defaultBatch;
+    final found = await (db.select(db.batches)
+          ..where((b) => b.productId.equals(productId) & b.batchNo.equals(batchNo)))
+        .getSingleOrNull();
+    if (found != null) {
+      if (expiryDate != null && found.expiryDate != expiryDate) {
+        throw const RecordException(RecordError.invalid, 'expiry');
+      }
+      return found.id;
+    }
+    final id = newId();
+    await db.into(db.batches).insert(BatchesCompanion.insert(
+        id: id, productId: productId, batchNo: batchNo, expiryDate: Value(expiryDate), createdAt: now));
+    return id;
+  }
+}

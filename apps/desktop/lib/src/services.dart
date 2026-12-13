@@ -38,6 +38,10 @@ class Services {
     accounts = Accounts(database, audit);
     devices = DeviceRegistry(database, audit);
     backups = BackupService(database, audit, databaseKey: databaseKey);
+    catalog = Catalog(database, audit);
+    inventory = Inventory(database, audit, catalog);
+    customers = CustomerBook(database, audit);
+    dashboard = Dashboard(database);
   }
 
   final DesktopDatabase database;
@@ -49,6 +53,10 @@ class Services {
   late final Accounts accounts;
   late final DeviceRegistry devices;
   late final BackupService backups;
+  late final Catalog catalog;
+  late final Inventory inventory;
+  late final CustomerBook customers;
+  late final Dashboard dashboard;
   LocalServer? server;
   String? serverError;
   BonsoirBroadcast? _broadcast;

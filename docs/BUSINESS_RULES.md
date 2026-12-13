@@ -1,6 +1,6 @@
 # Business Rules
 
-**Status: design draft (Phase 1). Nothing here is implemented yet.**
+**Status: sections 1 and 9 and the stock rules are implemented on the desktop (Phase 3); selling, approval and settlement are still design.**
 Rules marked **[DECIDE]** are defaults chosen by the engineering side that the product owner should confirm. They are collected at the end.
 
 ## 1. Money, quantities, rounding
@@ -72,7 +72,9 @@ The trip's settlement cannot be approved while its exceptions are open.
 - Whether a gap-free single fiscal sequence or e-invoicing integration (Egyptian Tax Authority) is required is **[DECIDE]**; neither is designed here, and e-invoicing would need internet access.
 
 ## 9. Inventory valuation
-Moving weighted average cost per product and warehouse, updated on receiving. Cost is copied onto each movement, so past profit does not change later. FIFO costing is not planned. **[DECIDE]**
+Moving weighted average cost per product and warehouse, updated on receiving. Cost is copied onto each movement, so past profit does not change later. It is computed from the ledger (value held / quantity held); an empty warehouse keeps the last known cost. FIFO costing is not planned. **[DECIDE]**
+
+Stock counts cover sellable stock. Posting applies the difference from the quantity recorded when the count opened, so movements made while counting are kept. Transfers take the earliest-expiry batch first.
 
 ## 10. Settlement equations
 Per product and batch, for one trip:

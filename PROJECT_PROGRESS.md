@@ -1,35 +1,27 @@
 # Project Progress
 
 ## Current state
-**Phase 2 (foundation): built, awaiting owner review.** Checked on macOS and an iOS 26.5 simulator. Uncommitted.
+**Phase 3 (desktop core): built, awaiting owner review.** Checked on macOS only. Phase 2 is committed (03064c3).
 
-### Done
-- [x] Workspace: three apps, seven packages; the template was removed
-- [x] Domain rules: money, units, invoice totals, permissions, licence policy
-- [x] Encrypted databases (desktop and phone), schema v1, verified backup, daily and pre-migration backup
-- [x] Accounts, Argon2id passwords, lockout, roles, hash-chained audit log
-- [x] Desktop HTTPS server, certificate pinning, pairing with administrator approval
-- [x] Desktop screens: first run, sign-in, home, representatives and devices, backup, audit log
-- [x] Phone screens: pairing, approval wait, online and offline sign-in, connection check
-- [x] Arabic and light by default; English, dark and "same as device" selectable
-- [x] Name خزانتي (Khazanti), dark green theme, generated app icons
+### Done in Phase 3
+- [x] Products: units with factors, barcodes, selling and minimum prices with history, categories, brands, tax, minimum stock, archive, movement history
+- [x] Warehouses, suppliers, receiving, transfers, damaged/expired/quarantine, write-off, stock counts; every change is a ledger movement
+- [x] Batches and expiry dates, first-expiry-first-out on transfers
+- [x] Moving weighted average cost per warehouse, derived from the ledger
+- [x] Customers with address, representative, credit limit, opening balance and statement
+- [x] Representative selling terms and targets
+- [x] Dashboard from stored records
 
-### Checks (2026-12-13)
-`flutter analyze` clean · unit tests: domain 7, data 14, server 8, licence format 3, theme 3, phone 4 · integration: desktop screens on macOS, pairing and sign-in on the iOS simulator against a development server on the same Mac.
+### Checks
+`flutter analyze` clean · unit tests: domain 8, data 22, server 8, licence format 3, theme 2, phone 4 · desktop screen tests on macOS: foundation and a first business day (warehouse, product, receipt, count, customer, dashboard). The phone app was not changed in this phase.
 
 ### Not done or not verified
-- **Windows and Android:** never built or run. Android licences on this Mac are not all accepted.
-- **Real devices and Wi-Fi:** not tried. The camera scan, mDNS discovery and the iOS local-network prompt are untested.
-- **Licence:** signature verification exists; the applications do not enforce a licence yet (Phase 8).
-- **Restore:** implemented and tested in code; no screen (Phase 9).
-- **Fonts:** IBM Plex is not bundled; platform fonts are used.
-- **Spikes open:** hardware identifiers, mDNS. Arabic PDF works but tables need columns reversed by hand for right-to-left.
-- **Licence admin app:** placeholder screen only.
-- **Name and trademark:** see [brand guidelines](docs/BRAND_GUIDELINES.md); close existing names and the obvious domains are taken.
+- **Left out of Phase 3:** product images, storage locations inside a warehouse, stock reservations (nothing creates them yet), customer location and notes, customer-specific prices and quantity pricing (needed by selling, Phase 5), supplier returns, editing or archiving warehouses, suppliers, units, categories and brands.
+- Sales, collections, approvals and trips show as zero on the dashboard until their phases record them.
+- Stock adjustments post immediately for users with the inventory permission; there is no second-person approval.
+- **Windows and Android:** never built or run. Real devices and Wi-Fi not tried.
+- **Licence:** not enforced yet (Phase 8). **Restore:** no screen (Phase 9). IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
-
-### Discovery (2026-12-13)
-The starting point was an unmodified `flutter create` template with no reusable code.
 
 ## Plan
 Each phase ends with tests, analysis, updated docs, a summary and a request before committing.

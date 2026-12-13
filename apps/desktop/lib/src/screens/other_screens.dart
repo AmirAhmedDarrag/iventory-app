@@ -16,16 +16,16 @@ String formatTime(BuildContext context, int epochMs) {
   return '${l.formatShortDate(at)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
 }
 
-class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+/// Whether phones can reach this computer, and where.
+class ServerCard extends ConsumerWidget {
+  const ServerCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final services = ref.watch(servicesProvider).requireValue;
     final server = services.server;
-    return ListView(padding: const EdgeInsets.all(Space.l), children: [
-      Card(
+    return Card(
         child: Padding(
           padding: const EdgeInsets.all(Space.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -50,10 +50,7 @@ class HomeScreen extends ConsumerWidget {
             ],
           ]),
         ),
-      ),
-      const SizedBox(height: Space.m),
-      Text(s.comingLater),
-    ]);
+      );
   }
 }
 

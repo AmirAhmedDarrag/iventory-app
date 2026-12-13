@@ -5,9 +5,13 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
+import 'customers_screen.dart';
+import 'dashboard_screen.dart';
 import 'devices_screen.dart';
 import 'language_button.dart';
 import 'other_screens.dart';
+import 'products_screen.dart';
+import 'stock_screen.dart';
 
 class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
@@ -25,7 +29,10 @@ class _ShellState extends ConsumerState<Shell> {
     final role = ref.watch(sessionProvider)!.role;
     bool may(Permission p) => role.permissions.contains(p);
     final pages = <(IconData, String, Widget)>[
-      (Icons.home_outlined, s.navHome, const HomeScreen()),
+      (Icons.dashboard_outlined, s.navDashboard, const DashboardScreen()),
+      (Icons.inventory_2_outlined, s.navProducts, const ProductsScreen()),
+      (Icons.warehouse_outlined, s.navStock, const StockScreen()),
+      (Icons.storefront_outlined, s.navCustomers, const CustomersScreen()),
       if (may(Permission.devicesManage)) (Icons.smartphone, s.navDevices, const DevicesScreen()),
       if (may(Permission.backupRun)) (Icons.save_outlined, s.navBackup, const BackupScreen()),
       if (may(Permission.auditView)) (Icons.history, s.navAudit, const AuditScreen()),
@@ -48,6 +55,7 @@ class _ShellState extends ConsumerState<Shell> {
       body: Row(children: [
         if (pages.length > 1)
           NavigationRail(
+            scrollable: true,
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => _index = i),
             labelType: NavigationRailLabelType.all,

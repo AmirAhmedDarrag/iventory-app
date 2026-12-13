@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:khazanti_server/khazanti_server.dart';
@@ -13,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../services.dart';
 import '../state.dart';
 import 'auth_screens.dart';
+import 'common.dart';
 
 class DevicesScreen extends ConsumerStatefulWidget {
   const DevicesScreen({super.key});
@@ -56,6 +58,14 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
 
   Future<void> _add() async {
     await showDialog<void>(context: context, builder: (_) => const _AddRepresentativeDialog());
+    await _load();
+  }
+
+  Future<void> _terms(RepresentativeAccount account) async {
+    final warehouses = await _services.inventory.warehouses();
+    if (!mounted) return;
+    await showForm(context,
+        _TermsDialog(account: account, warehouses: {for (final w in warehouses) w.id: w.name}));
     await _load();
   }
 
@@ -183,8 +193,12 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
           leading: CircleAvatar(child: Text(r.representative.code, style: const TextStyle(fontSize: 11))),
           title: Text(r.user.displayName),
           subtitle: Text('\u2066${r.user.username}\u2069'),
-          trailing: OutlinedButton.icon(
-              onPressed: () => _pair(r), icon: const Icon(Icons.qr_code), label: Text(s.pairPhone)),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (mayAdd) TextButton(onPressed: () => _terms(r), child: Text(s.terms)),
+            const SizedBox(width: Space.s),
+            OutlinedButton.icon(
+                onPressed: () => _pair(r), icon: const Icon(Icons.qr_code), label: Text(s.pairPhone)),
+          ]),
         ),
       const Divider(height: Space.xl),
       Row(children: [
@@ -270,6 +284,64 @@ class _AddRepresentativeState extends ConsumerState<_AddRepresentativeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
         FilledButton(onPressed: _busy ? null : _save, child: Text(s.save)),
+      ],
+    );
+  }
+}
+
+class _TermsDialog extends ConsumerStatefulWidget {
+  const _TermsDialog({required this.account, required this.warehouses});
+  final RepresentativeAccount account;
+  final Map<String, String> warehouses;
+
+  @override
+  ConsumerState<_TermsDialog> createState() => _TermsState();
+}
+
+class _TermsState extends ConsumerState<_TermsDialog> {
+  late final Representative _old = widget.account.representative;
+  late var _warehouse = _old.warehouseId;
+  late var _override = _old.mayOverridePrice == 1;
+  late var _credit = _old.maySellOnCredit == 1;
+  late final _discount = TextEditingController(text: formatHundredths(_old.maxDiscountBp));
+  late final _sales =
+      TextEditingController(text: _old.salesTarget == null ? '' : formatHundredths(_old.salesTarget!));
+  late final _collections =
+      TextEditingController(text: _old.collectionTarget == null ? '' : formatHundredths(_old.collectionTarget!));
+
+  @override
+  void dispose() {
+    for (final c in [_discount, _sales, _collections]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormDialog(
+      title: '${s.terms} · ${widget.account.user.displayName}',
+      onSave: () => ref.services.customers.setRepresentativeTerms(ref.actor, _old.id,
+          warehouseId: _warehouse,
+          maxDiscountBp: amount(_discount) ?? 0,
+          mayOverridePrice: _override,
+          maySellOnCredit: _credit,
+          salesTarget: amount(_sales),
+          collectionTarget: amount(_collections)),
+      children: [
+        Choice<String>(
+            label: s.warehouse,
+            value: widget.warehouses.containsKey(_warehouse) ? _warehouse : null,
+            options: widget.warehouses,
+            noneLabel: s.none,
+            onChanged: (v) => _warehouse = v),
+        field(_discount, s.maxDiscount, number: true),
+        SwitchListTile(
+            title: Text(s.mayOverride), value: _override, onChanged: (v) => setState(() => _override = v)),
+        SwitchListTile(title: Text(s.mayCredit), value: _credit, onChanged: (v) => setState(() => _credit = v)),
+        field(_sales, s.salesTarget, number: true),
+        field(_collections, s.collectionTarget, number: true),
       ],
     );
   }

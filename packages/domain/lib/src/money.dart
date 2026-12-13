@@ -11,3 +11,17 @@ int divideRounded(int numerator, int denominator) {
 
 /// [rateBp] basis points of [amount].
 int applyRate(int amount, int rateBp) => divideRounded(amount * rateBp, 10000);
+
+/// Reads "12", "12.5" or "12,50" (Western or Arabic-Indic digits) as hundredths:
+/// pounds to piasters, or percent to basis points. Null when it is not a number
+/// with at most two decimals.
+int? parseHundredths(String text) {
+  final western = text.trim().replaceAllMapped(RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}').replaceAll(RegExp('[,٫]'), '.');
+  final match = RegExp(r'^(\d{1,12})(?:\.(\d{1,2}))?$').firstMatch(western);
+  if (match == null) return null;
+  return int.parse(match[1]!) * 100 + int.parse((match[2] ?? '').padRight(2, '0'));
+}
+
+/// The reverse of [parseHundredths], always with two decimals.
+String formatHundredths(int value) =>
+    '${value < 0 ? '-' : ''}${value.abs() ~/ 100}.${(value.abs() % 100).toString().padLeft(2, '0')}';

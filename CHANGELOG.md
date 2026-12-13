@@ -2,6 +2,7 @@
 
 ## Unreleased
 ### Added
+- Phase 3 desktop core: products and units, warehouses, receiving, transfers, adjustments, stock counts, customers, representative terms, dashboard.
 - Phase 2 foundation: Dart workspace with three applications and seven packages.
 - Encrypted SQLite databases, migrations framework, verified backups.
 - Accounts, roles, audit log, local HTTPS server with pinned certificate, device pairing.

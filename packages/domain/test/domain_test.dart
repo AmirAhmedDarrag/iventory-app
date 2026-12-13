@@ -2,6 +2,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
+  hundredthsTests();
   test('rounds half away from zero', () {
     expect(divideRounded(5, 2), 3);
     expect(divideRounded(-5, 2), -3);
@@ -50,5 +51,13 @@ void main() {
       expect(isAllowed(state, ProtectedAction.pairDevices), isFalse);
     }
     expect(isAllowed(LicenseState.grace, ProtectedAction.postTransactions), isTrue);
+  });
+}
+
+void hundredthsTests() {
+  test('typed amounts become piasters without floating point', () {
+    expect(['12', '12.5', '12,05', '١٢٫٥', '0.07'].map(parseHundredths), [1200, 1250, 1205, 1250, 7]);
+    expect(['', '-1', '1.234', 'abc'].map(parseHundredths), everyElement(isNull));
+    expect([0, 7, 1250, -305].map(formatHundredths), ['0.00', '0.07', '12.50', '-3.05']);
   });
 }
