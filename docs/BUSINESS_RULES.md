@@ -1,0 +1,107 @@
+# Business Rules
+
+**Status: design draft (Phase 1). Nothing here is implemented yet.**
+Rules marked **[DECIDE]** are defaults chosen by the engineering side that the product owner should confirm. They are collected at the end.
+
+## 1. Money, quantities, rounding
+- Money is stored as integer piasters. No floating point anywhere.
+- Quantities are integers in the product's **base unit** (the smallest sellable unit; grams for weighed goods). Each other unit has an integer factor (carton = 24 pieces).
+- Tax and discount rates are basis points.
+- Rounding is half-up, per invoice line, after discount and then after tax. The invoice total is the sum of line totals, so it always matches the printed lines.
+- One currency per installation (default EGP). Multi-currency is out of scope. **[DECIDE]**
+- Prices are tax-exclusive; tax is added per line. A tax-inclusive option is not in the first release. **[DECIDE]**
+
+## 2. The three separate facts
+Every field operation has three independent states. Code must never collapse them.
+
+| Fact | Question it answers | Set when |
+|---|---|---|
+| Transfer | Has the desktop durably stored it? | Sync acknowledgment |
+| Physical custody | Where are the goods / whose hands hold the cash? | On receipt (goods already moved in reality) |
+| Financial posting | Does it count in accounts? | On approval only |
+
+## 3. Posting matrix
+
+| Operation | On receipt (not yet approved) | On approval | On rejection |
+|---|---|---|---|
+| Sales invoice | Goods: representative → customer. Invoice `pending_review` | Invoice `posted`; customer account +total | Invoice `rejected`; goods stay with customer; delivery becomes `exception` (§4) |
+| Collection | Representative is recorded as holding the cash (from the operation itself; no ledger entry) | Customer account −amount; representative custody cash account +amount | Nothing posts; the cash question goes to settlement as a discrepancy |
+| Customer return | Goods: customer → representative `quarantine` | Customer account −credit; goods move to the approved condition's bucket | Goods stay in `quarantine` until resolved (hand back to customer, or write off) |
+| Expense | Nothing | Representative custody cash −amount | Representative still accounts for the cash |
+| Daily settlement | Nothing | Cash: custody → cashbox (actual counted). Stock: returned goods representative → warehouse. Discrepancies resolved | Settlement reopened |
+| New customer request | Customer `pending_approval`, usable for cash sales only **[DECIDE]** | `active` | `blocked`; existing invoices follow their own review |
+| Visit, note | Stored directly; no approval | — | — |
+
+- The cashbox only ever receives money through an approved settlement or an office receipt.
+- Sellable warehouse stock only increases after an approved, inspected return is handed back.
+- A `sellable` returned item stays in the representative's `quarantine` until approval; after approval it is representative sellable stock and can be handed back at settlement. **[DECIDE]** whether representatives may resell it the same day (default: no, not before approval reaches the device).
+
+## 4. Rejected invoice for delivered goods
+Rejection never erases the delivery. The invoice goes to an **exceptions queue** and must be closed by exactly one of:
+1. a corrected invoice (new document that references the rejected one);
+2. recovery of the goods (`sale_recovery` movement, customer → representative);
+3. charging the representative;
+4. write-off with a stated reason.
+
+The trip's settlement cannot be approved while its exceptions are open.
+
+## 5. Corrections
+- A submitted operation is immutable. Review never edits it.
+- Posted documents are never edited or deleted; they are cancelled by a **reversal** document that writes opposite ledger entries. One reversal per entry.
+- Every correction is linked to the original in `operation_revisions` with user, time and reason.
+
+## 6. Approval Center
+- Actions: approve, reject (reason mandatory), request clarification, flag for investigation.
+- Flagged and clarification items cannot be approved until returned to review.
+- A user cannot approve a correction they created themselves when a second approver exists. **[DECIDE]**
+- Server revalidation produces **warnings** (price outside rules, discount above limit, credit limit exceeded, missing attachment, stale data) that the approver sees. It does not silently fix or drop anything.
+- An operation that cannot be applied without breaking an integrity rule (e.g. more goods sold than the representative holds) becomes `conflict`. It is stored, visible, and posts nothing until a person resolves it.
+
+## 7. Selling rules
+- Price precedence: promotion → customer-specific price → quantity tier → list price. The source is stored on the line. **[DECIDE]**
+- The invoice stores a full snapshot (name, unit, factor, list price, unit price, discount, tax rate).
+- A representative cannot exceed their discount limit or sell below the minimum selling price; the device blocks it and the desktop rechecks.
+- Credit sales require the representative's credit permission and `posted balance + unsynced local invoices + this invoice − unsynced local collections ≤ credit limit`. The device can only know what it last synced; the desktop warns on excess.
+- The device never lets sellable stock go below zero.
+- Buy X Get Y free items are separate lines with `is_free`, and they move stock like any other line.
+- Batches are picked first-expiry-first-out by default; expired batches cannot be sold.
+
+## 8. Numbering
+- Device documents: `<rep code>-<device code>-<type>-<counter>`, e.g. `R07-D02-INV-000123`. Unique without a network; a reinstalled phone gets a new device code so numbers are never reused.
+- Desktop documents: `<type>-<counter>` from `document_sequences`, inside the posting transaction.
+- Whether a gap-free single fiscal sequence or e-invoicing integration (Egyptian Tax Authority) is required is **[DECIDE]**; neither is designed here, and e-invoicing would need internet access.
+
+## 9. Inventory valuation
+Moving weighted average cost per product and warehouse, updated on receiving. Cost is copied onto each movement, so past profit does not change later. FIFO costing is not planned. **[DECIDE]**
+
+## 10. Settlement equations
+Per product and batch, for one trip:
+
+```
+expected = opening + additional loads − sold − returned to warehouse − damaged written off
+           + recovered sales + approved sellable customer returns
+```
+Damaged stock still held by the representative and quarantined returns are listed separately, not hidden in `expected`.
+
+```
+expected cash = cash collected (incl. cash on invoices) − cash expenses + opening cash float
+```
+Bank transfers are excluded from expected cash. Any difference between expected and counted (cash or stock) creates a discrepancy row that needs an explanation **and** a resolution before approval.
+
+A trip cannot be settled while the device reports unsent operations, and a settlement cannot be approved until every operation of the trip has been approved or rejected (otherwise expected cash would be incomplete).
+
+## 11. Licence expiry
+See [LICENSING.md](LICENSING.md). Expiry never deletes data.
+
+## Decisions to confirm
+| # | Question | Default in this design |
+|---|---|---|
+| 1 | Currency and tax | Single currency EGP, tax-exclusive per line |
+| 2 | Official e-invoicing required? | No |
+| 3 | Sales to a not-yet-approved customer | Cash only |
+| 4 | Resell approved returns same day | Only after the approval reaches the phone |
+| 5 | Price precedence | Promotion → customer → quantity → list |
+| 6 | Costing method | Moving weighted average |
+| 7 | Second person required to approve own corrections | Yes, if two approvers exist |
+| 8 | "Allowed device count" in a licence | Number of representative phones; one desktop per licence |
+| 9 | Expired licence and field uploads | Accept and hold uploads; block new trips and postings |

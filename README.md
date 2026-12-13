@@ -1,0 +1,15 @@
+# Offline Warehouse & Distribution Management System
+
+Working name **Ohda (عُهدة)** — not yet confirmed. Repository code is still the default Flutter template; the project is at **Phase 1 (design)**. Nothing described in `docs/` is implemented.
+
+Three applications: Desktop Management (Windows, macOS), Representative (Android, iOS) and a private License Administration app (Android, iOS). Works without internet; phones sync with the desktop over warehouse Wi-Fi.
+
+## Documents
+- [Requirements (original brief)](docs/REQUIREMENTS.md)
+- [Progress and plan](PROJECT_PROGRESS.md) · [Changelog](CHANGELOG.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Business rules](docs/BUSINESS_RULES.md)
+- [Database schema](docs/DATABASE_SCHEMA.md) · [Relationships](docs/DATABASE_RELATIONSHIPS.md)
+- [Sync protocol](docs/SYNC_PROTOCOL.md) · [API](docs/API_DOCUMENTATION.md)
+- [Security](docs/SECURITY.md) · [Licensing](docs/LICENSING.md)
+- [Backup and restore](docs/BACKUP_AND_RESTORE.md) · [Testing](docs/TESTING.md) · [Installation](docs/INSTALLATION_GUIDE.md)
+- [Brand guidelines](docs/BRAND_GUIDELINES.md)

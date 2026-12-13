@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Product mark">
+  <rect width="96" height="96" rx="22" fill="#0E4F4A"/>
+  <path d="M22 50V30a8 8 0 0 1 8-8h30" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <path d="M74 46v20a8 8 0 0 1-8 8H36" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <rect x="37" y="37" width="22" height="22" rx="5" fill="#F2A63B"/>
+</svg>
