@@ -2,6 +2,7 @@
 
 ## Unreleased
 ### Added
+- Phase 5 representative app: data download, offline sales, collections, returns, expenses, visits, receipts, signed outbox.
 - Phase 4 distribution: routes, trips, load orders with barcode scanning, handover, return to warehouse.
 - Phase 3 desktop core: products and units, warehouses, receiving, transfers, adjustments, stock counts, customers, representative terms, dashboard.
 - Phase 2 foundation: Dart workspace with three applications and seven packages.

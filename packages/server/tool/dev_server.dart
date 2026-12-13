@@ -21,12 +21,50 @@ Future<void> main() async {
       await accounts.createOwner(username: 'dev-owner', displayName: 'Dev', password: 'dev-password-1');
   final representative = await accounts.createRepresentative(owner,
       username: 'dev-rep', displayName: 'مندوب تجريبي', password: 'dev-password-2', code: 'R1');
+  final catalog = Catalog(database, audit);
+  final inventory = Inventory(database, audit, catalog);
+  final distribution = Distribution(database, audit, inventory);
+  final customers = CustomerBook(database, audit);
+  await customers.setRepresentativeTerms(owner, representative,
+      warehouseId: null,
+      maxDiscountBp: 500,
+      mayOverridePrice: false,
+      maySellOnCredit: true,
+      salesTarget: 500000,
+      collectionTarget: 300000);
+  final piece = await catalog.saveUnit(owner, nameAr: 'قطعة', nameEn: 'Piece', symbol: 'pc');
+  final warehouse = await inventory.saveWarehouse(owner, code: 'main', name: 'الرئيسي');
+  final supplier = await inventory.saveSupplier(owner, name: 'المورد');
+  final tea = await catalog.saveProduct(
+      owner,
+      ProductInput(sku: 'TEA-250', nameAr: 'شاي ٢٥٠ جم', units: [
+        UnitInput(unitId: piece, factor: 1, barcode: '6220001', salePrice: 3250, minSalePrice: 3000),
+      ]));
+  await inventory.receive(owner,
+      warehouseId: warehouse,
+      supplierId: supplier,
+      lines: [ReceiptLine(productId: tea, quantity: 100, unitCost: 2500 * 10000)]);
+  final shop = await customers.save(
+      owner,
+      CustomerInput(
+          name: 'بقالة النور', address: 'شارع الجمهورية', representativeId: representative, creditLimit: 100000));
+  final route = await distribution.saveRoute(owner, name: 'وسط البلد', customerIds: [shop]);
+  final trip = await distribution.createTrip(owner,
+      representativeId: representative,
+      warehouseId: warehouse,
+      date: started.toIso8601String().substring(0, 10),
+      routeId: route);
+  await distribution.requestLoad(owner, tripId: trip, productId: tea, quantity: 40);
+  final order = (await distribution.openOrder(trip))!.id;
+  await distribution.load(owner, orderId: order, productId: tea, quantity: 40);
+  await distribution.handOver(owner, orderId: order, confirmation: Confirmation.paperSignature);
   final server = LocalServer(
       certificate: await ServerCertificate.loadOrCreate(settings),
       accounts: accounts,
       devices: devices,
       settings: settings,
-      audit: audit,
+      snapshots: FieldSnapshot(database),
+audit: audit,
       // Frozen, so the pairing code outlives a slow first build.
       clock: () => started);
   await server.start(address: InternetAddress.loopbackIPv4, port: port);

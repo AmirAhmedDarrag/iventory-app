@@ -20,6 +20,22 @@ List<int> sessionMessage(
         required String fingerprint}) =>
     signingBytes(['khazanti-session-v1', deviceId, nonce, username, fingerprint]);
 
+/// Covers everything the desktop relies on about one field operation.
+List<int> operationMessage(
+        {required String opId,
+        required String deviceId,
+        required String representativeId,
+        required String? tripId,
+        required int deviceSeq,
+        required String type,
+        required int schemaVersion,
+        required int createdAt,
+        required String payloadSha256}) =>
+    signingBytes([
+      'khazanti-op-v1', opId, deviceId, representativeId, tripId ?? '', '$deviceSeq', type, //
+      '$schemaVersion', '$createdAt', payloadSha256
+    ]);
+
 /// The phone's signing key. [seed] is what gets kept in secure storage.
 class DeviceKey {
   DeviceKey._(this.seed, this._pair, this.publicKey);

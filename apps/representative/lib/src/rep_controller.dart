@@ -35,6 +35,12 @@ class RepController extends ChangeNotifier {
   final Future<List<Endpoint>> Function() _discover;
   final PasswordHasher _hasher;
 
+  late final FieldBook field = FieldBook(_db, sign: _signOperation);
+  List<int>? _seed;
+
+  /// Grows with every change, so screens know to read again.
+  int revision = 0;
+
   Stage stage = Stage.unpaired;
   String displayName = '';
   String representativeCode = '';
@@ -126,7 +132,54 @@ class RepController extends ChangeNotifier {
       }
     }
     stage = Stage.signedIn;
+    changed();
+    if (connected) {
+      try {
+        await download();
+      } on ApiException catch (e) {
+        // Signed in all the same; the data can be fetched later.
+        if (e.code != ApiErrorCode.unreachable) rethrow;
+      }
+    }
+  }
+
+  void changed() {
+    revision++;
     notifyListeners();
+  }
+
+  /// Fetches the trip, stock, prices and customers. False when the password is
+  /// needed again, which includes having signed in without the desktop.
+  Future<bool> download() async {
+    final token = _sessionToken;
+    if (token == null) return false;
+    try {
+      final data = await _withDesktop((api) => api.snapshot(token));
+      await field.applySnapshot(data);
+      connected = true;
+    } on ApiException catch (e) {
+      if (e.code == ApiErrorCode.unauthenticated) return false;
+      if (e.code == ApiErrorCode.unreachable) connected = false;
+      rethrow;
+    } finally {
+      changed();
+    }
+    return true;
+  }
+
+  Future<List<int>> _signOperation(OperationHeader h) async {
+    _seed ??= base64.decode((await _secrets.read(deviceSeedName))!);
+    final key = await DeviceKey.fromSeed(_seed!);
+    return key.sign(operationMessage(
+        opId: h.opId,
+        deviceId: h.deviceId,
+        representativeId: h.representativeId,
+        tripId: h.tripId,
+        deviceSeq: h.deviceSeq,
+        type: h.type,
+        schemaVersion: h.schemaVersion,
+        createdAt: h.createdAt,
+        payloadSha256: h.payloadSha256));
   }
 
   Future<void> _signInOffline(String username, String password) async {
@@ -199,13 +252,20 @@ class RepController extends ChangeNotifier {
         .get();
     if (unsent.isNotEmpty) throw UnsentWork();
     await _db.transaction(() async {
-      await _db.delete(_db.localUser).go();
+      // Nothing is unsent, so everything here belongs to the old pairing.
+      // Children first: the list is in creation order.
+      for (final table in _db.allTables.toList().reversed) {
+        if (table.actualTableName != 'local_settings') {
+          await _db.customStatement('DELETE FROM ${table.actualTableName}');
+        }
+      }
       // Language and appearance belong to the person, not to the pairing.
       await (_db.delete(_db.localSettings)..where((t) => t.key.isNotIn(const ['locale', 'theme']))).go();
     });
     await _secrets.delete(deviceSeedName);
     await _secrets.delete(pairingTokenName);
     _sessionToken = null;
+    _seed = null;
     _api?.close();
     _api = null;
     connected = false;

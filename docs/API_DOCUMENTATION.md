@@ -1,6 +1,6 @@
 # Local API (v1)
 
-**Status: pairing, sign-in and `hello` are implemented (Phase 2). The `/sync` data routes and `/files` are design only.**
+**Status: pairing, sign-in, `hello` (Phase 2) and `snapshot` (Phase 5) are implemented. The other `/sync` data routes and `/files` are design only.**
 
 - Base URL: `https://<desktop-ip>:<port>/api/v1` (default port 8743, configurable).
 - Served only while the desktop app is running.
@@ -17,6 +17,7 @@
 | `POST /auth/session` | device signature over nonce + user password | Returns a 30-minute token |
 | `DELETE /auth/session` | token | Logout |
 | `GET /sync/hello` | token | Representative, device code, epoch, server time |
+| `GET /sync/snapshot` | token, active device | Terms, products, prices, assigned and trip customers, balances, current trip, the representative's stock and movements |
 | `POST /sync/operations` | token | Upload an operation batch |
 | `GET /sync/operations/status` | token | Review states and reasons |
 | `GET /sync/changes?cursor=&limit=` | token | Change feed |

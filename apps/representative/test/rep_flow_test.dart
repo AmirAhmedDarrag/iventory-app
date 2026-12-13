@@ -45,7 +45,8 @@ void main() {
         accounts: accounts,
         devices: devices,
         settings: settings,
-        audit: audit);
+        snapshots: FieldSnapshot(central),
+audit: audit);
     await server.start(address: InternetAddress.loopbackIPv4, port: 0);
     phone = RepController(database: local, secrets: MemorySecrets(), discover: () async => [], hasher: hasher);
   });

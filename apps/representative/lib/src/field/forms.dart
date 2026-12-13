@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_l10n/khazanti_l10n.dart';
+
+import '../rep_controller.dart';
+import 'common.dart';
+
+/// Base class for the small forms: text controllers that are disposed together.
+abstract class _FieldForm<T extends StatefulWidget> extends State<T> {
+  final _controllers = <TextEditingController>[];
+  TextEditingController text([String? value]) {
+    final c = TextEditingController(text: value);
+    _controllers.add(c);
+    return c;
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+}
+
+class CustomerForm extends StatefulWidget {
+  const CustomerForm(this.controller, {super.key});
+  final RepController controller;
+  @override
+  State<CustomerForm> createState() => _CustomerFormState();
+}
+
+class _CustomerFormState extends _FieldForm<CustomerForm> {
+  late final _name = text(), _phone = text(), _address = text();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.newCustomer,
+      onSave: () => widget.controller.field
+          .requestCustomer(name: _name.text, phone: _phone.text, address: _address.text),
+      children: (_, _) => [input(_name, s.name), input(_phone, s.phone), input(_address, s.address)],
+    );
+  }
+}
+
+class CollectForm extends StatefulWidget {
+  const CollectForm(this.controller, this.customerId, {super.key});
+  final RepController controller;
+  final String customerId;
+  @override
+  State<CollectForm> createState() => _CollectFormState();
+}
+
+class _CollectFormState extends _FieldForm<CollectForm> {
+  late final _amount = text(), _reference = text();
+  var _method = 'cash';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.collect,
+      onSave: () => widget.controller.field.collect(
+          customerId: widget.customerId,
+          amount: parseMoney(_amount) ?? 0,
+          method: _method,
+          reference: _reference.text),
+      children: (_, setState) => [
+        input(_amount, s.amount, number: true),
+        dropdown(s.method, _method, {'cash': s.cash, 'bank_transfer': s.bankTransfer},
+            (v) => setState(() => _method = v ?? _method)),
+        if (_method == 'bank_transfer') input(_reference, s.bankReference),
+      ],
+    );
+  }
+}
+
+class ExpenseForm extends StatefulWidget {
+  const ExpenseForm(this.controller, {super.key});
+  final RepController controller;
+  @override
+  State<ExpenseForm> createState() => _ExpenseFormState();
+}
+
+class _ExpenseFormState extends _FieldForm<ExpenseForm> {
+  late final _amount = text(), _description = text();
+  final _photos = <String>[];
+  Map<String, String> _categories = {};
+  String? _category;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.field.expenseCategories().then((rows) {
+      if (mounted) setState(() => _categories = {for (final c in rows) c.id: c.nameAr});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.newExpense,
+      onSave: () async {
+        if (_category == null) throw const FieldException(FieldError.required);
+        return widget.controller.field.addExpense(
+            categoryId: _category!,
+            amount: parseMoney(_amount) ?? 0,
+            description: _description.text,
+            photos: _photos);
+      },
+      children: (_, setForm) => [
+        dropdown(s.category, _category, _categories, (v) => _category = v),
+        input(_amount, s.amount, number: true),
+        input(_description, s.description),
+        PhotoPicker(_photos, onChanged: () => setForm(() {})),
+      ],
+    );
+  }
+}
+
+class CheckOutForm extends StatefulWidget {
+  const CheckOutForm(this.controller, this.visitId, {super.key});
+  final RepController controller;
+  final String visitId;
+  @override
+  State<CheckOutForm> createState() => _CheckOutState();
+}
+
+class _CheckOutState extends _FieldForm<CheckOutForm> {
+  late final _reason = text(), _note = text();
+  final _photos = <String>[];
+  var _outcome = 'sale';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.checkOut,
+      onSave: () => widget.controller.field.checkOut(widget.visitId,
+          outcome: _outcome, reason: _reason.text, note: _note.text, photos: _photos),
+      children: (_, setForm) => [
+        dropdown(
+            s.outcome,
+            _outcome,
+            {
+              'sale': s.outcomeSale,
+              'no_sale': s.outcomeNoSale,
+              'closed': s.outcomeClosed,
+              'not_visited': s.outcomeNotVisited,
+            },
+            (v) => setForm(() => _outcome = v ?? _outcome)),
+        if (_outcome != 'sale') input(_reason, s.reason),
+        input(_note, s.note),
+        PhotoPicker(_photos, onChanged: () => setForm(() {})),
+      ],
+    );
+  }
+}
+
+class ReturnForm extends StatefulWidget {
+  const ReturnForm(this.controller, this.customerId, {super.key});
+  final RepController controller;
+  final String customerId;
+  @override
+  State<ReturnForm> createState() => _ReturnFormState();
+}
+
+class _ReturnFormState extends _FieldForm<ReturnForm> {
+  late final _quantity = text(), _reason = text();
+  final _photos = <String>[];
+  final _lines = <ReturnLine>[];
+  Map<String, String> _invoices = {};
+  Map<String, String> _all = {};
+  Map<String, String> _products = {};
+  String _invoice = '';
+  String? _product;
+  var _condition = 'sellable';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final field = widget.controller.field;
+    final activity = await field.activity(customerId: widget.customerId);
+    final products = await field.products(inStockOnly: false);
+    if (!mounted) return;
+    setState(() {
+      _invoices = {
+        for (final a in activity)
+          if (a.kind == 'invoice') a.id: '${ltr(a.number)} · ${money(a.amount)}'
+      };
+      _products = _all = {for (final p in products) p.id: p.name};
+    });
+  }
+
+  Future<void> _choose(String id) async {
+    final sale = id.isEmpty ? null : await widget.controller.field.invoice(id);
+    if (!mounted) return;
+    setState(() {
+      _invoice = id;
+      _product = null;
+      _lines.clear();
+      _products = sale == null
+          ? _all
+          : {for (final item in sale.items) item.productId: item.productNameSnapshot};
+    });
+  }
+
+  /// Quantities are in pieces: that is how goods come back.
+  ReturnLine? get _current {
+    final quantity = parseCount(_quantity);
+    if (_product == null || quantity == null || quantity < 1) return null;
+    return (productId: _product!, quantity: quantity, reason: _reason.text, condition: _condition);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormScreen(
+      title: s.returnGoods,
+      onSave: () {
+        // A line typed but not added still counts.
+        final lines = [..._lines, ?_current];
+        return widget.controller.field.takeReturn(
+            customerId: widget.customerId,
+            invoiceId: _invoice.isEmpty ? null : _invoice,
+            lines: lines,
+            photos: _photos);
+      },
+      children: (_, setForm) => [
+        dropdown(s.fromInvoice, _invoice, {'': s.withoutInvoice, ..._invoices}, (v) => _choose(v ?? '')),
+        for (final (i, line) in _lines.indexed)
+          ListTile(
+            title: Text(_all[line.productId] ?? ''),
+            subtitle: Text(line.reason),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('${line.quantity}'),
+              IconButton(
+                  tooltip: s.remove,
+                  onPressed: () => setForm(() => _lines.removeAt(i)),
+                  icon: const Icon(Icons.close)),
+            ]),
+          ),
+        dropdown(s.product, _product, _products, (v) => _product = v),
+        input(_quantity, s.quantityBase, number: true),
+        dropdown(
+            s.goodsCondition,
+            _condition,
+            {'sellable': s.conditionGood, 'damaged': s.bucketDamaged, 'expired': s.bucketExpired},
+            (v) => _condition = v ?? _condition),
+        input(_reason, s.reason),
+        OutlinedButton.icon(
+            onPressed: () {
+              final line = _current;
+              if (line == null || line.reason.trim().isEmpty) return;
+              setForm(() {
+                _lines.add(line);
+                _product = null;
+                _quantity.clear();
+              });
+            },
+            icon: const Icon(Icons.add),
+            label: Text(s.addReturnLine)),
+        PhotoPicker(_photos, onChanged: () => setForm(() {})),
+      ],
+    );
+  }
+}

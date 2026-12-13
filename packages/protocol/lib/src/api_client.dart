@@ -77,6 +77,10 @@ class ApiClient {
   Future<ServerHello> hello(String sessionToken) async =>
       ServerHello.fromJson(await _send('GET', '/sync/hello', bearer: sessionToken));
 
+  /// The representative's reference data, trip and stock.
+  Future<Map<String, Object?>> snapshot(String sessionToken) =>
+      _send('GET', '/sync/snapshot', bearer: sessionToken);
+
   Future<void> signOut(String sessionToken) => _send('DELETE', '/auth/session', bearer: sessionToken);
 
   void close() => _http.close(force: true);

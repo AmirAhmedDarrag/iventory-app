@@ -116,6 +116,7 @@ class Services {
         devices: devices,
         settings: settings,
         audit: audit,
+        snapshots: FieldSnapshot(database),
         onError: (error, stack) =>
             FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack)),
       );

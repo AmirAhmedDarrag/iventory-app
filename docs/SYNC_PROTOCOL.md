@@ -2,7 +2,7 @@
 
 **Status: design draft (Phase 1). Not implemented.**
 
-Implemented so far: discovery, pinning, pairing, sign-in and `hello`. No data is synchronised yet (Phase 6).
+Implemented so far: discovery, pinning, pairing, sign-in, `hello`, a full download (`GET /sync/snapshot`, one response, no cursor) and the phone's signed outbox. Nothing is uploaded yet (Phase 6). After a download the phone applies its unreceived stock movements again, so goods sold offline do not reappear.
 
 ## 1. Model
 - The desktop is the source of truth. Devices never merge reference data; they **replace** it from the server.

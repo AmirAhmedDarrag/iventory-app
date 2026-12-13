@@ -34,7 +34,8 @@ void main() {
         accounts: accounts,
         devices: devices,
         settings: settings,
-        audit: audit,
+        snapshots: FieldSnapshot(db),
+audit: audit,
         clock: () => now,
         requestsPerMinute: 200);
     await server.start(address: InternetAddress.loopbackIPv4, port: 0);

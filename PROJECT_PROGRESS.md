@@ -1,25 +1,28 @@
 # Project Progress
 
 ## Current state
-**Phase 4 (distribution): built, awaiting owner review.** Checked on macOS only.
+**Phase 5 (representative app): built.** Checked on macOS and the iOS simulator only.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
 - [x] Desktop core: products, warehouses, receiving, ledger, counts, customers, dashboard (Phase 3)
-- [x] Routes with visit order; trips with their own copy of the customers
-- [x] Load orders that reserve stock, barcode scanning, partial loading with a reason
-- [x] Handover to the representative as ledger movements, with a confirmation record
-- [x] Return of unsold goods, trip closing and cancelling
+- [x] Distribution: routes, trips, loading with barcode, handover, returns to warehouse (Phase 4)
+- [x] Phone downloads its products, prices, customers, trip and stock after signing in
+- [x] Offline on the phone: cash, credit and part-paid invoices, collections, customer returns, expenses, visits, new-customer requests, photos
+- [x] Selling rules on the phone: prices, discount limit, minimum price, credit limit, no overselling, expired batches not sold
+- [x] Day figures and monthly targets, stock and its history, PDF receipt with sharing
+- [x] Every record saved at once with a signed outbox entry
 
 ### Checks
-`flutter analyze` clean · unit tests: domain 8, data 28, server 8, licence format 3, theme 2, phone 4 · desktop screen tests on macOS: foundation, and a business day including a full trip.
+`flutter analyze` clean · unit tests: domain 8, data 33, server 8, licence format 3, theme 2, phone 4 · screen tests: desktop on macOS (foundation, business day), phone on the iOS 26.5 simulator against a development desktop (pair, download, a full day, PDF file).
 
 ### Not done or not verified
-- Confirmation on the representative's phone arrives with sync (Phase 6); for now it is a paper signature or a manager override.
-- A trip can be closed without settling money or differences; goods not taken back stay on the representative. Settlement is Phase 7.
-- Scanning was tested by typing codes, not with a physical scanner.
-- Product images, storage locations, customer-specific prices, supplier returns, editing warehouses and suppliers: not built.
-- **Windows and Android:** never built or run. Real devices and Wi-Fi not tried.
+- **Nothing is uploaded yet** (Phase 6). Records stay on the phone, marked as waiting. The desktop does not know about them.
+- Confirming a load on the phone (Phase 6), settlement (Phase 7).
+- No GPS or map. Past invoices are limited to those made on this phone; the desktop history shows account entries only.
+- Photos are stored as ordinary files in the app's private folder, not encrypted like the database.
+- Camera, barcode scanning, photo picking and the share sheet have not been tried by hand or on a real device. Airplane mode was not tried on a device.
+- **Windows and Android:** never built or run.
 - **Licence:** not enforced yet (Phase 8). **Restore:** no screen (Phase 9). IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
 

@@ -119,7 +119,7 @@ class _PairState extends State<PairScreen> with Busy {
       });
 
   Future<void> _scan() async {
-    final text = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const _Scanner()));
+    final text = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const BarcodeScanner()));
     if (text != null) await _pair(text);
   }
 
@@ -144,14 +144,14 @@ class _PairState extends State<PairScreen> with Busy {
   }
 }
 
-class _Scanner extends StatefulWidget {
-  const _Scanner();
+class BarcodeScanner extends StatefulWidget {
+  const BarcodeScanner({super.key});
 
   @override
-  State<_Scanner> createState() => _ScannerState();
+  State<BarcodeScanner> createState() => _ScannerState();
 }
 
-class _ScannerState extends State<_Scanner> {
+class _ScannerState extends State<BarcodeScanner> {
   var _done = false;
 
   @override
@@ -260,57 +260,5 @@ class _SignInState extends State<SignInScreen> with Busy {
           },
           child: Text(s.forgetPairing)),
     ]);
-  }
-}
-
-class HomeScreen extends StatefulWidget {
-  const HomeScreen(this.controller, {super.key});
-  final RepController controller;
-
-  @override
-  State<HomeScreen> createState() => _HomeState();
-}
-
-class _HomeState extends State<HomeScreen> with Busy {
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final c = widget.controller;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(c.displayName),
-        actions: const [AppearanceButton(), LanguageButton()],
-      ),
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(Space.m), children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(Space.m),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                StatusBadge(
-                    label: c.connected ? s.connected : s.offline,
-                    tone: c.connected ? StatusTone.success : StatusTone.neutral),
-                const SizedBox(height: Space.s),
-                Text('\u2066${c.representativeCode} · ${c.deviceCode}\u2069'),
-              ]),
-            ),
-          ),
-          const SizedBox(height: Space.m),
-          Text(s.workLater),
-          const SizedBox(height: Space.m),
-          ErrorText(error),
-          FilledButton.icon(
-              onPressed: busy
-                  ? null
-                  : () => run(() async {
-                        if (!await c.checkConnection()) c.signOut();
-                      }),
-              icon: const Icon(Icons.wifi_find),
-              label: Text(s.checkConnection)),
-          const SizedBox(height: Space.s),
-          OutlinedButton(onPressed: c.signOut, child: Text(s.signOut)),
-        ]),
-      ),
-    );
   }
 }

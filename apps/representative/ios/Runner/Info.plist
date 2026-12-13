@@ -66,8 +66,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لإرفاق صور المصروفات والمرتجعات. To attach expense and return photos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>لمسح رمز الاقتران والباركود. To scan pairing codes and barcodes.</string>
+	<string>لمسح الرموز وتصوير الإيصالات. To scan codes and photograph receipts.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>للاتصال بجهاز المخزن على شبكة الواي فاي. To reach the warehouse computer on your Wi-Fi.</string>
 	<key>NSBonjourServices</key>

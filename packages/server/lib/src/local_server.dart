@@ -51,6 +51,7 @@ class LocalServer {
     required DeviceRegistry devices,
     required AppSettings settings,
     required AuditTrail audit,
+    required FieldSnapshot snapshots,
     DateTime Function()? clock,
     void Function(Object error, StackTrace stack)? onError,
     this.requestsPerMinute = 30,
@@ -58,6 +59,7 @@ class LocalServer {
         _devices = devices,
         _settings = settings,
         _audit = audit,
+        _snapshots = snapshots,
         _clock = clock ?? DateTime.now,
         _onError = onError;
 
@@ -70,6 +72,7 @@ class LocalServer {
   final DeviceRegistry _devices;
   final AppSettings _settings;
   final AuditTrail _audit;
+  final FieldSnapshot _snapshots;
   final DateTime Function() _clock;
   final void Function(Object, StackTrace)? _onError;
 
@@ -117,7 +120,8 @@ class LocalServer {
       ..get('$apiPrefix/auth/nonce', _nonce)
       ..post('$apiPrefix/auth/session', _signIn)
       ..delete('$apiPrefix/auth/session', _signOut)
-      ..get('$apiPrefix/sync/hello', _hello);
+      ..get('$apiPrefix/sync/hello', _hello)
+      ..get('$apiPrefix/sync/snapshot', _snapshot);
 
     return (Request request) async {
       final requestId = const Uuid().v4();
@@ -222,6 +226,14 @@ class LocalServer {
       representativeCode: device.representative.code,
       deviceCode: device.device.deviceCode,
     ).toJson());
+  }
+
+  /// Reference data goes only to a fully active device.
+  Future<Response> _snapshot(Request request) async {
+    final device = await _authenticate(request);
+    if (DeviceStatus.parse(device.device.status) != DeviceStatus.active) throw _notAuthorized;
+    await _devices.touch(device.device.id);
+    return _json(await _snapshots.forRepresentative(device.representative.id));
   }
 
   /// Device status is read on every request, so revocation is immediate.

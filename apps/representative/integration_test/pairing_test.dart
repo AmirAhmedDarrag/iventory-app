@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_rep/src/app.dart';
+import 'package:khazanti_rep/src/field/receipt.dart';
 
 /// Pairs and signs in on a device or simulator against tool/dev_server.dart.
 /// Uses the device's real secure storage and database. Run with:
@@ -54,7 +55,75 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, s.signIn));
 
     await waitFor(find.text(s.connected));
+    // The trip and stock come down right after signing in.
+    await waitFor(find.textContaining('TRP-000001'));
     await shot('home');
+
+    Future<void> tap(Finder finder) async {
+      await waitFor(finder);
+      await tester.ensureVisible(finder.last);
+      await tester.pumpAndSettle();
+      await tester.tap(finder.last);
+      await tester.pumpAndSettle();
+    }
+
+    Finder nav(String label) =>
+        find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+    Finder field(String label) => find.widgetWithText(TextField, label);
+
+    await tap(nav(s.navCustomers));
+    await tap(find.text('بقالة النور'));
+    await tap(find.text(s.checkIn));
+    await waitFor(find.text(s.checkOut));
+    await shot('customer');
+
+    await tap(find.text(s.sell));
+    await tap(find.text('شاي ٢٥٠ جم'));
+    await tester.enterText(field(s.quantity), '6');
+    await tap(find.widgetWithText(FilledButton, s.addToCart));
+    await waitFor(find.byType(Card));
+    await shot('sale');
+    await tap(find.textContaining(s.saveInvoice));
+    await waitFor(find.text(s.sharePdf));
+    await shot('receipt');
+
+    // The PDF is built from what is on screen.
+    final paper = tester.renderObject<RenderRepaintBoundary>(find
+        .ancestor(of: find.textContaining('INV-000001'), matching: find.byType(RepaintBoundary))
+        .first);
+    final pdf = await tester.runAsync(() => receiptPdf(paper, 'test-receipt'));
+    expect(pdf!.readAsBytesSync().take(4), '%PDF'.codeUnits);
+    await tap(find.byType(BackButton));
+
+    await tap(find.text(s.collect));
+    await tester.enterText(field(s.amount), '50');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await tap(find.text(s.returnGoods));
+    await tap(find.text(s.withoutInvoice));
+    await tap(find.textContaining('INV-000001'));
+    await tap(find.text(s.product));
+    await tap(find.text('شاي ٢٥٠ جم'));
+    await tester.enterText(field(s.quantityBase), '1');
+    await tester.enterText(field(s.reason), 'عبوة مفتوحة');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await tap(find.text(s.checkOut));
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await tap(find.byType(BackButton));
+
+    await tap(nav(s.navMyStock));
+    await waitFor(find.text('34'));
+    await shot('stock');
+    await tap(nav(s.navRecords));
+    await waitFor(find.textContaining('INV-000001'));
+    await shot('records');
+    await tap(nav(s.navToday));
+    await tap(find.text(s.newExpense));
+    await tap(find.text(s.category));
+    await tap(find.text('وقود'));
+    await tester.enterText(field(s.amount), '75');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await waitFor(find.text('\u206675.00\u2069'));
+    await shot('today');
 
     for (final (choice, name) in [(s.themeLight, 'light'), (s.themeDark, 'dark')]) {
       await tester.tap(find.byTooltip(s.appearance));
