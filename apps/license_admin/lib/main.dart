@@ -1,26 +1,40 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
-import 'package:khazanti_design_system/khazanti_design_system.dart';
-import 'package:khazanti_l10n/khazanti_l10n.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
-void main() => runApp(const LicenseAdminApp());
+import 'src/app.dart';
+import 'src/database.dart';
+import 'src/store.dart';
 
-/// Placeholder shell. Licence administration is Phase 8.
-class LicenseAdminApp extends StatelessWidget {
-  const LicenseAdminApp({super.key});
+export 'src/app.dart';
 
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Khazanti Admin',
-        locale: const Locale('ar'),
-        supportedLocales: supportedLocales,
-        localizationsDelegates: Strings.delegates,
-        // Light by default, like the other two apps.
-        theme: khazantiTheme(Brightness.light),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: EmptyState(icon: Icons.key, message: Strings.of(context).adminPlaceholder),
-          ),
-        ),
-      );
+/// Kept on this phone only: not restored to another one by a device backup.
+const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device));
+
+Future<AdminStore> openStore() async {
+  final Vault vault = (
+    read: (key) => _storage.read(key: key),
+    write: (key, value) => _storage.write(key: key, value: value),
+  );
+  const keyName = 'khazanti.admin.database_key';
+  var key = await vault.read(keyName);
+  if (key == null) {
+    final random = Random.secure();
+    key = base64.encode(List.generate(32, (_) => random.nextInt(256)));
+    await vault.write(keyName, key);
+  }
+  final directory = await getApplicationSupportDirectory();
+  await Directory(directory.path).create(recursive: true);
+  return AdminStore(openAdminDatabase(File(p.join(directory.path, 'admin.db')), key), vault);
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(LicenseAdminApp(store: await openStore()));
 }

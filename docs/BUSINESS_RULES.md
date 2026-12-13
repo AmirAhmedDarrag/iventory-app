@@ -113,7 +113,7 @@ Bank transfers are excluded from expected cash. Any difference between expected 
 A trip cannot be settled while the device reports unsent operations, and a settlement cannot be approved until every operation of the trip has been approved or rejected (otherwise expected cash would be incomplete).
 
 ## 11. Licence expiry
-See [LICENSING.md](LICENSING.md). Expiry never deletes data.
+See [LICENSING.md](LICENSING.md). Expiry never deletes data. After a 7-day grace period, or with no licence, new documents, postings, trips and pairing stop; viewing, backup and receiving field uploads continue.
 
 ## Decisions to confirm
 | # | Question | Default in this design |

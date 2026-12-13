@@ -74,6 +74,10 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     final hosts = await Services.localAddresses();
     if (!mounted) return;
     final s = Strings.of(context);
+    if (!_services.license.value.allowsWork) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.errLicense)));
+      return;
+    }
     if (server == null || hosts.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(server == null ? s.serverStopped : s.noNetwork)));
@@ -139,7 +143,12 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
       DeviceStatus.revoked => (s.statusRevoked, StatusTone.danger),
     };
     Future<void> act(Future<void> Function(Actor, String) change) async {
-      await change(_actor, d.device.id);
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await change(_actor, d.device.id);
+      } on LicenseBlocked catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(recordErrorText(s, e))));
+      }
       await _load();
     }
 

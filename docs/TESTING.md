@@ -4,6 +4,7 @@
 
 ```bash
 for p in domain data server license_format; do (cd packages/$p && dart test); done
+cd apps/license_admin && flutter test
 ```
 ```bash
 (cd packages/design_system && flutter test) && (cd apps/representative && flutter test)

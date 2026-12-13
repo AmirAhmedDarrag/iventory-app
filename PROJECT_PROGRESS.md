@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 7 (approval and accounting): built, with its gaps closed.** Checked on macOS and the iOS simulator.
+**Phase 8 (licensing): built.** Checked on macOS and the iOS simulator.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
@@ -23,9 +23,12 @@
 - [x] Trip, related operations and question history on approval cards
 - [x] Transfers, set-asides and write-offs by non-approvers wait for approval
 - [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
+- [x] Activation request, signed licence and revocation, checked offline against built-in public keys (Phase 8)
+- [x] Desktop enforcement: device binding, expiry and grace, clock rollback, phone limit
+- [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · unit tests: data 33, server 8, phone 22 (9 of them approval and settlement) · screen tests: desktop on macOS (foundation; business day including settlement, count approval, voucher PDF and reversal), phone on the iOS 26.5 simulator (full day, collection receipt, clarification reply, end-of-day count).
+`flutter analyze` clean · tests: data 33, domain 8, license_format 3, design_system 2, server 8, phone 23, licensing end to end 13 · screen tests: desktop on macOS (foundation including activation; business day), admin app on the iOS 26.5 simulator (set up, key, customer, sign, accepted by the desktop code).
 
 ### Not done or not verified
 - PDFs are produced, but saving through the file dialog, the share sheet and real printers were not tried.
@@ -36,7 +39,11 @@
 - Syncing runs only while the phone app is open.
 - There is still no restore screen (Phase 9).
 - Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
-- **Licence:** not enforced yet (Phase 8). IBM Plex not bundled.
+- **A desktop build now needs `--dart-define=LICENSE_KEYS=…`** or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
+- Admin app: QR scanning with the camera, sharing files, restoring a backup from its screen and Android were not tried. It is Arabic only, without biometrics.
+- Licensed modules are not defined yet. Windows hardware readings never ran.
+- The real signing key has not been created; do it on the owner's phone and back it up.
+- IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
 
 ## Plan

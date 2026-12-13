@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'accounts.dart';
 import 'audit.dart';
 import 'desktop_database.dart';
+import 'records.dart';
 
 typedef PairedDevice = ({RegisteredDevice device, Representative representative, User user});
 
@@ -35,6 +36,7 @@ class DeviceRegistry {
     required String platform,
     required String name,
   }) {
+    if (!_db.licensed) throw const LicenseBlocked();
     return _db.transaction(() async {
       final representative = await (_db.select(_db.representatives)
             ..where((r) => r.id.equals(representativeId)))
@@ -100,6 +102,13 @@ class DeviceRegistry {
     return _db.transaction(() async {
       final current = DeviceStatus.parse((await find(deviceId))!.device.status);
       if (!from.contains(current)) throw StateError('Device is ${current.name}, cannot become ${to.name}');
+      // Suspending and revoking stay possible whatever the licence says.
+      if (to == DeviceStatus.active) {
+        if (!_db.licensed) throw const LicenseBlocked();
+        final limit = _db.maxRepDevices;
+        final active = (await all()).where((d) => d.device.status == DeviceStatus.active.name).length;
+        if (limit != null && active >= limit) throw const LicenseBlocked(deviceLimit: true);
+      }
       await (_db.update(_db.registeredDevices)..where((d) => d.id.equals(deviceId))).write(
           RegisteredDevicesCompanion(
               status: Value(to.name),

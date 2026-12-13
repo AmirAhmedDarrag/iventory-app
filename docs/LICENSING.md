@@ -1,6 +1,6 @@
 # Licensing
 
-**Status: design draft (Phase 1). Not implemented.**
+**Status: implemented (Phase 8).** Differences from the Phase 1 design are listed in §11.
 Licensing protects the product owner. It is completely separate from the warehouse's users and roles.
 
 ## 1. What offline licensing can and cannot do
@@ -14,7 +14,7 @@ Licensing protects the product owner. It is completely separate from the warehou
 - The desktop embeds a list of public keys, each with a `keyId`, so keys can be rotated.
 
 ## 3. Activation request (desktop → owner)
-Contents: format version, product id, `installId`, install public key, hashed hardware components, business name, app version, platform, nonce, time. Signed with the install key, which proves the request was not altered in transit (not that the sender is honest). Delivered as a QR code or a `.wdsreq` file.
+Contents: format version, product id, `installId`, install public key, hashed hardware components, business name, app version, platform, time. Signed with the install key, which proves the request was not altered in transit (not that the sender is honest). Delivered as a QR code, pasted text or a `.kzreq` file; it starts with `KZTR1`.
 
 ## 4. Licence file (owner → desktop)
 ```
@@ -22,7 +22,7 @@ Contents: format version, product id, `installId`, install public key, hashed ha
 ```
 The signature covers the exact bytes, so no JSON canonicalization is needed.
 
-Payload: `formatVersion, keyId, licenseId, sequence, productId, customerId, customerName, licenseType, issuedAt, startsAt, expiresAt (null = lifetime), maxRepDevices, features[], installId, fingerprint{hashes}, minAppVersion?`.
+Payload: `formatVersion, keyId, licenseId, sequence, productId, customerId, customerName, licenseType, issuedAt, startsAt, expiresAt (null = lifetime), maxRepDevices, features[], installId, fingerprint{hashes}`, plus `kind` (`license` or `revocation`).
 
 `sequence` increases with every reissue. The desktop refuses a file whose sequence is not higher than the installed one for the same licence, so an old file cannot undo a change.
 
@@ -42,26 +42,27 @@ Components, each stored as `SHA-256(productSalt ‖ value)`:
 
 A match of **2 of 3** is valid, so one replaced part does not lock the customer out. MAC addresses are not used. Replacing the computer: customer sends a new request; owner issues a transfer (new sequence) and records the old device as retired. The old computer cannot be disabled remotely.
 
-The sandboxed macOS app may not be able to read all of these; this needs a spike in Phase 2 before the list is final. Distribution outside the Mac App Store (notarized) is assumed.
+The macOS app is not sandboxed (distribution outside the Mac App Store, notarized), so it can read these. The Windows readings have never run on Windows.
 
 ## 7. Clock rollback
-The desktop keeps a `lastTrustedTime` = the highest of: previous value, current clock, licence `issuedAt`, newest ledger and audit timestamps. It is stored encrypted in both the database and the OS secure store. If the clock is more than 48 h behind it, the app shows a warning and treats the licence as of `lastTrustedTime`. A customer whose clock was wrongly set in the future can be fixed with a newly issued licence (its `issuedAt` resets the mark).
+The desktop keeps a trusted time: the highest of the previous value, the current clock and the audit entries written since the last imported licence. It is stored in the encrypted database and in the OS secure store, and every check uses it instead of the clock. If the clock is more than 48 h behind it, a warning is shown. Importing a newly issued licence resets it, which repairs a clock that was once set into the future.
 
 ## 8. Expiry policy
 | State | Behaviour |
 |---|---|
 | Valid | everything |
 | ≤14 days left | reminder banner |
-| Grace, 7 days after expiry **[DECIDE]** | everything, prominent warning |
-| Expired / revoked | view, search, reports, export, backup, restore, licence import work. New documents, postings, trips and pairing are blocked. Field uploads are still accepted and held for review, so work already done is not stranded **[DECIDE]** |
+| Grace, 7 days after expiry | everything, prominent warning |
+| Not activated / expired / revoked / other computer | view, search, reports, export, backup, restore, licence import work. New documents, postings, trips and pairing are blocked. Field uploads are still accepted and held for review, so work already done is not stranded |
 
 No data is ever deleted or encrypted away because of licence state.
 
 ## 9. License Administration app
-- Separate Flutter app (Android, iOS), its own bundle id, its own database ([schema](schema/license_admin.sql)).
-- Login: password (Argon2id) plus optional biometrics; auto-lock; OS backup of app data disabled; screenshots blocked on Android.
-- Customers, search, history; new, renew, extend, revoke, reissue, transfer, change device count and features; trial, monthly, quarterly, annual, custom, lifetime.
-- Flow: scan/import request → verify its signature → match or create customer → choose terms → re-enter passphrase → sign → export QR or file. Every step is audit-logged with a hash chain.
+- Separate Flutter app (Android, iOS), its own bundle id and encrypted database ([schema](schema/license_admin.sql)).
+- Sign-in with a password (Argon2id), growing lock-out after five failures, locks after a minute out of sight. OS backup is disabled on Android; screenshots are blocked on Android.
+- Customers with search; new, renew, modify, transfer and revoke; trial (14 days), monthly, quarterly, annual, custom, lifetime; device count. Every signed file is kept and can be sent again.
+- Flow: scan, paste or open the request → its signature is checked → choose terms → enter the signing passphrase → sign → QR, copy or share. Actions are audit-logged with a hash chain.
+- Modifying or transferring keeps the end date already paid for unless the type or date is changed. Renewing adds a period to what is left.
 
 ## 10. Signing key protection and recovery
 Phone secure hardware does not provide a portable, non-exportable Ed25519 key on all supported devices, so:
@@ -70,3 +71,18 @@ Phone secure hardware does not provide a portable, non-exportable Ed25519 key on
 - Trade-off: a compromised or rooted phone could capture the key while it is in use. Use a dedicated, updated phone.
 - **Backup is mandatory at key creation**: an encrypted key file (passphrase) kept in two offline places, plus an encrypted export of the licence database. Losing the key means no more licences for installed customers without shipping a desktop update with a new public key. Leaking it means anyone can issue licences; recovery is a new key in a desktop update and reissuing every licence.
 - Development builds use a separate test key that release desktops do not trust.
+
+## 11. Building, and limits of this implementation
+The desktop trusts only the keys it was built with:
+
+```bash
+cd apps/desktop && flutter build macos --dart-define=LICENSE_KEYS=<keyId>:<publicKey>
+```
+
+The admin app shows this value after the key is created. It is public. Without it the build cannot be activated. Use a throwaway key for development builds and never give a release build two keys.
+
+- No licensed modules are defined yet; `features` is carried but empty.
+- The admin app is in Arabic only, and has no biometric unlock.
+- The admin app database may be included in iOS device backups; it is encrypted with a key that does not leave the phone, so move phones with the app's own backup.
+- Restoring an older desktop database can bring back a licence from before a revocation. Expiry still applies.
+- The admin backup holds the signing key and all records under the signing passphrase. It can be restored only into an empty installation.

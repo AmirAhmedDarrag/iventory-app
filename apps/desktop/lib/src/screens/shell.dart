@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
+import 'common.dart';
 import 'customers_screen.dart';
 import 'dashboard_screen.dart';
 import 'devices_screen.dart';
@@ -12,6 +14,7 @@ import 'distribution_screen.dart';
 import 'approvals_screen.dart';
 import 'finance_screen.dart';
 import 'language_button.dart';
+import 'license_screen.dart';
 import 'other_screens.dart';
 import 'products_screen.dart';
 import 'stock_screen.dart';
@@ -45,6 +48,7 @@ class _ShellState extends ConsumerState<Shell> {
       if (may(Permission.devicesManage)) (Icons.smartphone, s.navDevices, const DevicesScreen()),
       if (may(Permission.backupRun)) (Icons.save_outlined, s.navBackup, const BackupScreen()),
       if (may(Permission.auditView)) (Icons.history, s.navAudit, const AuditScreen()),
+      (Icons.verified_outlined, s.navLicense, const LicenseScreen()),
     ];
     final index = _index < pages.length ? _index : 0;
     return Scaffold(
@@ -76,7 +80,20 @@ class _ShellState extends ConsumerState<Shell> {
             ],
           ),
         const VerticalDivider(width: 1),
-        Expanded(child: pages[index].$3),
+        Expanded(
+          child: Column(children: [
+            ValueListenableBuilder<LicenseStatus>(
+              valueListenable: ref.services.license,
+              builder: (context, status, _) => status.state == LicenseState.valid
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.all(Space.s),
+                      child: StatusBadge(label: licenseStateText(s, status), tone: licenseTone(status.state)),
+                    ),
+            ),
+            Expanded(child: pages[index].$3),
+          ]),
+        ),
       ]),
     );
   }

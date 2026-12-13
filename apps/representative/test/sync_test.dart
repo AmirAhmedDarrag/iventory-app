@@ -170,6 +170,18 @@ void main() {
           lines: [(productId: product.id, quantity: quantity, reason: 'تالف', condition: 'damaged')]);
     }
 
+    test('without a licence, field work is still received and waits', () async {
+      final f = await field(1);
+      await f.phone.sync();
+      await sell(f.phone, f.shop, 5);
+      central.licensed = false;
+      await f.phone.sync();
+      final operation = (await arrived()).single.operation.opId;
+      await expectLater(approvals.approve(boss, operation), throwsA(isA<LicenseBlocked>()));
+      central.licensed = true;
+      await approvals.approve(boss, operation);
+    });
+
     test('money is posted only on approval, and the trip settles to the piastre', () async {
       final f = await field(1);
       await central.customStatement('UPDATE representatives SET may_sell_on_credit = 1');

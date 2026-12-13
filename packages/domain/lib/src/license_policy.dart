@@ -2,7 +2,7 @@
 /// Data is never deleted or hidden because of a licence.
 library;
 
-enum LicenseState { valid, grace, expired, revoked }
+enum LicenseState { unlicensed, notStarted, valid, expiringSoon, grace, expired, revoked, otherComputer }
 
 enum ProtectedAction {
   view,
@@ -27,6 +27,6 @@ const _alwaysAllowed = {
 };
 
 bool isAllowed(LicenseState state, ProtectedAction action) => switch (state) {
-      LicenseState.valid || LicenseState.grace => true,
-      LicenseState.expired || LicenseState.revoked => _alwaysAllowed.contains(action),
+      LicenseState.valid || LicenseState.expiringSoon || LicenseState.grace => true,
+      _ => _alwaysAllowed.contains(action),
     };

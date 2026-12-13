@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -5,10 +6,13 @@ import 'package:bonsoir/bonsoir.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:khazanti_server/khazanti_server.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import 'fingerprint.dart';
 
 /// Where the database key and recovery passphrase are kept.
 abstract interface class SecretStore {
@@ -67,11 +71,17 @@ class Services {
   late final Finance finance;
   late final Approvals approvals;
   late final Settlements settlements;
+  late final Licensing licensing;
+
+  /// The licence as last checked. The database is told the same.
+  final license = ValueNotifier<LicenseStatus>(const LicenseStatus(LicenseState.unlicensed));
+  Timer? _licenseTimer;
   LocalServer? server;
   String? serverError;
   BonsoirBroadcast? _broadcast;
 
-  static Future<Services> open({Directory? directory, SecretStore? secrets}) async {
+  static Future<Services> open(
+      {Directory? directory, SecretStore? secrets, Map<String, List<int>>? licenseKeys}) async {
     final dataDirectory = directory ?? await getApplicationSupportDirectory();
     await dataDirectory.create(recursive: true);
     final store = secrets ?? KeychainStore();
@@ -93,9 +103,20 @@ class Services {
       throw const DatabaseOpenException('Upgrading is not supported by this version.');
     });
     final services = Services._(database, store, dataDirectory, key);
+    services.licensing = Licensing(database, services.audit,
+        secrets: (read: store.read, write: store.write),
+        trustedKeys: licenseKeys ?? builtInLicenseKeys(),
+        fingerprint: computerFingerprint,
+        platform: Platform.operatingSystem,
+        appVersion: '0.2.0');
+    await services.refreshLicense();
+    services._licenseTimer = Timer.periodic(const Duration(hours: 1), (_) => services.refreshLicense());
     if (passphrase != null) await services._dailyBackup(passphrase);
     return services;
   }
+
+  /// Checked at startup, every hour and after an import.
+  Future<void> refreshLicense() async => license.value = await licensing.enforce();
 
   Future<Directory> backupDirectory() async => Directory(
       await settings.read(AppSettings.backupDirectoryKey) ?? p.join(dataDirectory.path, 'backups'));
@@ -163,6 +184,7 @@ class Services {
   }
 
   Future<void> close() async {
+    _licenseTimer?.cancel();
     await _broadcast?.stop();
     await server?.stop();
     await database.close();

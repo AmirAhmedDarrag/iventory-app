@@ -6,11 +6,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/services.dart';
 import 'package:khazanti_desktop/src/state.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import 'test_license.dart';
 
 class MemorySecrets implements SecretStore {
   final values = <String, String>{};
@@ -29,13 +32,15 @@ void main() {
     late Services services;
     final boundary = GlobalKey();
     const s = Strings(Locale('ar'));
+    final licensor = await TestOwner.create();
 
     await tester.pumpWidget(RepaintBoundary(
       key: boundary,
       child: ProviderScope(
         overrides: [
           servicesProvider.overrideWith((ref) async {
-            services = await Services.open(directory: directory, secrets: MemorySecrets());
+            services = await Services.open(
+                directory: directory, secrets: MemorySecrets(), licenseKeys: licensor.keys);
             await services.startServer(port: 0, advertise: false);
             return services;
           }),
@@ -81,6 +86,28 @@ void main() {
 
     await waitFor(find.text(s.serverRunning));
     await shot('home');
+
+    // Activate through the screen, as a customer would.
+    await tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(s.navLicense)));
+    await waitFor(find.text(s.licNone));
+    await shot('license-none');
+    await tap(find.widgetWithText(OutlinedButton, s.licCreateRequest));
+    await waitFor(find.byType(QrImageView));
+    final shown = find.byKey(const ValueKey('license-request'));
+    // The page's own list, not the scroll views inside its text fields.
+    final page = find
+        .descendant(of: find.byKey(const ValueKey('license-page')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(shown, 200, scrollable: page);
+    final request = tester.widget<SelectableText>(shown).data!;
+    await shot('license-request');
+    final code = find.byKey(const ValueKey('license-code'));
+    await tester.scrollUntilVisible(code, 200, scrollable: page);
+    await tester.enterText(code, await licensor.license(request));
+    await tap(find.widgetWithText(FilledButton, s.licImport));
+    await waitFor(find.text(s.licImported));
+    expect(services.license.value.state, LicenseState.valid);
+    await shot('license-active');
 
     await tap(find.text(s.navDevices));
     await waitFor(find.text(s.noRepresentatives));

@@ -16,6 +16,14 @@ class RecordException implements Exception {
   String toString() => 'RecordException(${error.name}${field == null ? '' : ', $field'})';
 }
 
+/// The licence does not allow new work, or no more phones.
+class LicenseBlocked implements Exception {
+  const LicenseBlocked({this.deviceLimit = false});
+  final bool deviceLimit;
+  @override
+  String toString() => 'LicenseBlocked(${deviceLimit ? 'deviceLimit' : 'inactive'})';
+}
+
 /// What every repository of business records needs.
 abstract class Repository {
   Repository(this.db, this.audit, {DateTime Function()? clock}) : clock = clock ?? DateTime.now;
@@ -30,6 +38,7 @@ abstract class Repository {
   /// Checks the permission, then runs [body] and its audit entry atomically.
   Future<T> change<T>(Actor actor, Permission permission, Future<T> Function() body) async {
     requirePermission(actor.role, permission);
+    if (!db.licensed) throw const LicenseBlocked();
     return db.transaction(body);
   }
 

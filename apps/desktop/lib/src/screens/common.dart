@@ -29,6 +29,8 @@ String recordErrorText(Strings s, Object error) => switch (error) {
       RecordException(error: RecordError.insufficientStock) => s.errStock,
       RecordException(error: RecordError.notFound) => s.errNotOnOrder,
       AccessDenied() => s.errDenied,
+      LicenseBlocked(deviceLimit: true) => s.errDeviceLimit,
+      LicenseBlocked() => s.errLicense,
       FormatException() => s.errInvalid,
       _ => s.unexpectedError,
     };

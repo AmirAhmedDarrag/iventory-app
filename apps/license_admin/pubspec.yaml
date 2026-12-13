@@ -10,14 +10,36 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  drift: any
+  file_selector: ^1.0.3
+  flutter_secure_storage: ^11.2.0
+  mobile_scanner: ^7.4.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
+  share_plus: ^13.3.1
+  sqlite3: ^3.9.3
+  uuid: ^4.7.0
+  khazanti_data:
+    path: ../../packages/data
+  khazanti_license_format:
+    path: ../../packages/license_format
   khazanti_design_system:
     path: ../../packages/design_system
   khazanti_l10n:
     path: ../../packages/l10n
 
 dev_dependencies:
+  khazanti_domain:
+    path: ../../packages/domain
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+  build_runner: any
+  drift_dev: any
   flutter_lints: ^6.0.0
 
 flutter:

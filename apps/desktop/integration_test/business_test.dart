@@ -16,6 +16,8 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import 'test_license.dart';
+
 class MemorySecrets implements SecretStore {
   final values = <String, String>{};
   @override
@@ -33,13 +35,20 @@ void main() {
     late Services services;
     final boundary = GlobalKey();
     const s = Strings(Locale('ar'));
+    final licensor = await TestOwner.create();
 
     await tester.pumpWidget(RepaintBoundary(
       key: boundary,
       child: ProviderScope(
         overrides: [
-          servicesProvider.overrideWith((ref) async => services =
-              await Services.open(directory: directory, secrets: MemorySecrets())),
+          servicesProvider.overrideWith((ref) async {
+            services = await Services.open(
+                directory: directory, secrets: MemorySecrets(), licenseKeys: licensor.keys);
+            await services.licensing
+                .import(await licensor.license(await services.licensing.createRequest('test')));
+            await services.refreshLicense();
+            return services;
+          }),
         ],
         child: const DesktopApp(),
       ),

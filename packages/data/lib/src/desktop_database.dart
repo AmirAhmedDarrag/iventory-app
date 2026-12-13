@@ -9,6 +9,11 @@ const desktopSchemaVersion = 1;
 class DesktopDatabase extends _$DesktopDatabase {
   DesktopDatabase(super.executor);
 
+  /// Set from the licence by [Licensing.enforce]; the desktop app applies it at
+  /// startup and every hour. False stops new documents, postings, trips and pairing.
+  bool licensed = true;
+  int? maxRepDevices;
+
   @override
   int get schemaVersion => desktopSchemaVersion;
 

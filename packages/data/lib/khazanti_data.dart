@@ -16,6 +16,7 @@ export 'src/field_snapshot.dart';
 export 'src/inbox.dart';
 export 'src/devices.dart';
 export 'src/inventory.dart';
+export 'src/licensing.dart';
 export 'src/open.dart';
 export 'src/passwords.dart';
 export 'src/records.dart';

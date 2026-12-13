@@ -11,6 +11,8 @@
 | Windows machine or CI runner | not available here | Windows builds and testing |
 | Apple Developer Program | unknown | iOS devices, macOS notarization |
 
+A desktop release must be built with the owner's public key ([Licensing](LICENSING.md) §11). After installing, open «الترخيص», create the activation request, send it to the owner and import the file they return.
+
 To accept the Android licences:
 ```bash
 flutter doctor --android-licenses
