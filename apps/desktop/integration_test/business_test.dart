@@ -115,6 +115,7 @@ void main() {
     await type(s.nameEnglish, 'Piece');
     await type(s.symbol, 'pc');
     await save();
+    await type(s.barcode, '6220001');
     await type(s.salePrice, '32.50');
     await shot('product-form');
     await save();
@@ -154,6 +155,55 @@ void main() {
     await tester.scrollUntilVisible(find.text('\u206647 / 100\u2069'), 200,
         scrollable: find.byType(Scrollable).last);
     await shot('dashboard-alerts');
+
+    // Distribution: a route, a trip, a scanned load, handover and return.
+    final boss = container.read(sessionProvider)!;
+    await services.accounts.createRepresentative(boss,
+        username: 'rep1', displayName: 'محمود', password: 'test-password-2', code: 'R1');
+    await nav(s.navDistribution);
+    await tap(find.text(s.routes));
+    await tap(button(s.addRoute));
+    await type(s.name, 'خط وسط البلد');
+    await choose(s.addCustomerToRoute, 'بقالة النور');
+    await save();
+    await waitFor(find.text('خط وسط البلد'));
+
+    await tap(find.text(s.trips));
+    await tap(button(s.newTrip));
+    await choose(s.representative, 'محمود');
+    await choose(s.route, 'خط وسط البلد');
+    await save();
+    await tap(find.textContaining('TRP-000001'));
+
+    await tap(find.widgetWithText(OutlinedButton, s.addToLoad));
+    await choose(s.product, 'شاي ٢٥٠ جم (TEA-250)');
+    await type(s.quantity, '3');
+    await save();
+    for (var i = 0; i < 2; i++) {
+      await type(s.scanBarcode, '6220001');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+    await waitFor(find.text('2'));
+    await shot('loading');
+
+    await tap(button(s.handOver));
+    // Two of three were loaded, so the shortfall has to be explained.
+    await type(s.shortageNote, 'كرتونة ناقصة');
+    await save();
+    await waitFor(find.text(s.tripInProgress));
+    await shot('on-road');
+
+    await tap(button(s.markReturned));
+    await tap(find.widgetWithText(OutlinedButton, s.takeBack));
+    await save();
+    await tap(button(s.closeTrip));
+    await waitFor(find.text(s.tripClosed));
+
+    // Everything went out and came back: 47 pieces, all in the warehouse.
+    final warehouse = (await services.inventory.warehouses()).single.id;
+    expect((await services.inventory.stock(warehouse)).map((r) => (r.quantity, r.reserved)), [(47, 0)]);
+    expect((await services.inventory.history()).map((m) => m.type).take(2), ['return_to_warehouse', 'handover']);
 
     expect(await services.inventory.mismatchedBalances(), 0);
     expect(await services.audit.firstBrokenEntry(), isNull);

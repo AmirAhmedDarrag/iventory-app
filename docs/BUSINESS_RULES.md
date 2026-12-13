@@ -66,6 +66,14 @@ The trip's settlement cannot be approved while its exceptions are open.
 - Buy X Get Y free items are separate lines with `is_free`, and they move stock like any other line.
 - Batches are picked first-expiry-first-out by default; expired batches cannot be sold.
 
+### Trips and loading (implemented, Phase 4)
+- A representative has one open trip (loading, on the road or returned) at a time.
+- Adding a product to a load reserves it, earliest expiry first. Reserved stock cannot be transferred, set aside or written off.
+- Only what was loaded moves at handover; anything short needs a reason and becomes available again. A manager override instead of the representative's signature needs a reason.
+- Loading more while on the road creates a new load order.
+- A trip can be cancelled only before goods are handed over. Afterwards it is returned, unsold goods are taken back, and it is closed.
+- Desktop numbers: `TRP-`, `DSP-`.
+
 ## 8. Numbering
 - Device documents: `<rep code>-<device code>-<type>-<counter>`, e.g. `R07-D02-INV-000123`. Unique without a network; a reinstalled phone gets a new device code so numbers are never reused.
 - Desktop documents: `<type>-<counter>` from `document_sequences`, inside the posting transaction.

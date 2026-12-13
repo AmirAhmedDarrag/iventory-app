@@ -57,10 +57,10 @@ class Dashboard {
     final until = DateTime(now.year, now.month, now.day + expiryWindowDays);
     final untilText = until.toIso8601String().substring(0, 10);
 
-    // Value held in warehouses: what came in minus what went out, at the cost
-    // recorded on each movement.
+    // Value of goods we still own, in warehouses or with representatives: what
+    // came in minus what went out, at the cost recorded on each movement.
     final value = await _number('''
-SELECT sum(((t.kind = 'warehouse') - (f.kind = 'warehouse')) * m.qty * ifnull(m.unit_cost_u, 0)) AS n
+SELECT sum(((t.kind IN ('warehouse', 'representative')) - (f.kind IN ('warehouse', 'representative'))) * m.qty * ifnull(m.unit_cost_u, 0)) AS n
 FROM inventory_movements m
 JOIN stock_accounts f ON f.id = m.from_account_id
 JOIN stock_accounts t ON t.id = m.to_account_id''');

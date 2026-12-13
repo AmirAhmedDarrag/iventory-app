@@ -8,6 +8,7 @@ export 'src/catalog.dart';
 export 'src/customers.dart';
 export 'src/dashboard.dart';
 export 'src/desktop_database.dart';
+export 'src/distribution.dart';
 export 'src/devices.dart';
 export 'src/inventory.dart';
 export 'src/open.dart';

@@ -22,6 +22,7 @@ String recordErrorText(Strings s, Object error) => switch (error) {
       RecordException(error: RecordError.invalid) => s.errInvalid,
       RecordException(error: RecordError.inUse) => s.errInUse,
       RecordException(error: RecordError.insufficientStock) => s.errStock,
+      RecordException(error: RecordError.notFound) => s.errNotOnOrder,
       AccessDenied() => s.errDenied,
       FormatException() => s.errInvalid,
       _ => s.unexpectedError,
@@ -168,7 +169,10 @@ class _LoadedState<T> extends State<Loaded<T>> {
   late Future<T> _future = widget.load();
 
   void _reload() {
-    if (mounted) setState(() => _future = widget.load());
+    if (!mounted) return;
+    setState(() {
+      _future = widget.load();
+    });
   }
 
   @override

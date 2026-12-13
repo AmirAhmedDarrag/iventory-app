@@ -149,7 +149,7 @@ CREATE TABLE customer_notes (
 ---------------------------------------------------------------- Routes and trips
 CREATE TABLE routes (
   id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, archived_at INTEGER, updated_at INTEGER NOT NULL
-) STRICT;
+) STRICT AS SalesRoute;
 CREATE TABLE route_customers (
   route_id TEXT NOT NULL REFERENCES routes(id), customer_id TEXT NOT NULL REFERENCES customers(id),
   visit_order INTEGER NOT NULL, PRIMARY KEY (route_id, customer_id)

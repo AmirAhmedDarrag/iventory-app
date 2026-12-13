@@ -1,24 +1,24 @@
 # Project Progress
 
 ## Current state
-**Phase 3 (desktop core): built, awaiting owner review.** Checked on macOS only. Phase 2 is committed (03064c3).
+**Phase 4 (distribution): built, awaiting owner review.** Checked on macOS only.
 
-### Done in Phase 3
-- [x] Products: units with factors, barcodes, selling and minimum prices with history, categories, brands, tax, minimum stock, archive, movement history
-- [x] Warehouses, suppliers, receiving, transfers, damaged/expired/quarantine, write-off, stock counts; every change is a ledger movement
-- [x] Batches and expiry dates, first-expiry-first-out on transfers
-- [x] Moving weighted average cost per warehouse, derived from the ledger
-- [x] Customers with address, representative, credit limit, opening balance and statement
-- [x] Representative selling terms and targets
-- [x] Dashboard from stored records
+### Done
+- [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
+- [x] Desktop core: products, warehouses, receiving, ledger, counts, customers, dashboard (Phase 3)
+- [x] Routes with visit order; trips with their own copy of the customers
+- [x] Load orders that reserve stock, barcode scanning, partial loading with a reason
+- [x] Handover to the representative as ledger movements, with a confirmation record
+- [x] Return of unsold goods, trip closing and cancelling
 
 ### Checks
-`flutter analyze` clean · unit tests: domain 8, data 22, server 8, licence format 3, theme 2, phone 4 · desktop screen tests on macOS: foundation and a first business day (warehouse, product, receipt, count, customer, dashboard). The phone app was not changed in this phase.
+`flutter analyze` clean · unit tests: domain 8, data 28, server 8, licence format 3, theme 2, phone 4 · desktop screen tests on macOS: foundation, and a business day including a full trip.
 
 ### Not done or not verified
-- **Left out of Phase 3:** product images, storage locations inside a warehouse, stock reservations (nothing creates them yet), customer location and notes, customer-specific prices and quantity pricing (needed by selling, Phase 5), supplier returns, editing or archiving warehouses, suppliers, units, categories and brands.
-- Sales, collections, approvals and trips show as zero on the dashboard until their phases record them.
-- Stock adjustments post immediately for users with the inventory permission; there is no second-person approval.
+- Confirmation on the representative's phone arrives with sync (Phase 6); for now it is a paper signature or a manager override.
+- A trip can be closed without settling money or differences; goods not taken back stay on the representative. Settlement is Phase 7.
+- Scanning was tested by typing codes, not with a physical scanner.
+- Product images, storage locations, customer-specific prices, supplier returns, editing warehouses and suppliers: not built.
 - **Windows and Android:** never built or run. Real devices and Wi-Fi not tried.
 - **Licence:** not enforced yet (Phase 8). **Restore:** no screen (Phase 9). IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).

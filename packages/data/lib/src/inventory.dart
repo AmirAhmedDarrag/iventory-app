@@ -88,7 +88,8 @@ class Inventory extends Repository {
 
   // Movements
 
-  Future<String> _account(String kind, Bucket? bucket, {String? warehouseId, String? supplierId}) async {
+  Future<String> _account(String kind, Bucket? bucket,
+      {String? warehouseId, String? supplierId, String? representativeId}) async {
     final bucketName = bucket?.name ?? 'external';
     final query = db.select(db.stockAccounts)
       ..where((a) =>
@@ -96,7 +97,7 @@ class Inventory extends Repository {
           a.bucket.equals(bucketName) &
           (warehouseId == null ? a.warehouseId.isNull() : a.warehouseId.equals(warehouseId)) &
           (supplierId == null ? a.supplierId.isNull() : a.supplierId.equals(supplierId)) &
-          a.representativeId.isNull() &
+          (representativeId == null ? a.representativeId.isNull() : a.representativeId.equals(representativeId)) &
           a.customerId.isNull() &
           a.locationId.isNull());
     final found = await query.getSingleOrNull();
@@ -107,7 +108,8 @@ class Inventory extends Repository {
         kind: kind,
         bucket: bucketName,
         warehouseId: Value(warehouseId),
-        supplierId: Value(supplierId)));
+        supplierId: Value(supplierId),
+        representativeId: Value(representativeId)));
     return id;
   }
 
@@ -172,17 +174,20 @@ class Inventory extends Repository {
 
   /// Moving weighted average cost of a product in a warehouse, derived from the
   /// ledger: value held divided by quantity held. Null when it never had a cost.
-  Future<int?> averageCost(String warehouseId, String productId) async {
+  Future<int?> averageCost(String warehouseId, String productId) =>
+      _averageCost('warehouse_id', warehouseId, productId);
+
+  Future<int?> _averageCost(String holder, String id, String productId) async {
     final row = await db.customSelect(
       '''
-SELECT sum(CASE WHEN t.warehouse_id = ?1 THEN m.qty ELSE -m.qty END) AS qty,
-       sum((CASE WHEN t.warehouse_id = ?1 THEN m.qty ELSE -m.qty END) * ifnull(m.unit_cost_u, 0)) AS value
+SELECT sum(CASE WHEN t.$holder = ?1 THEN m.qty ELSE -m.qty END) AS qty,
+       sum((CASE WHEN t.$holder = ?1 THEN m.qty ELSE -m.qty END) * ifnull(m.unit_cost_u, 0)) AS value
 FROM inventory_movements m
 JOIN stock_accounts f ON f.id = m.from_account_id
 JOIN stock_accounts t ON t.id = m.to_account_id
 WHERE m.product_id = ?2
-  AND (ifnull(t.warehouse_id, '') = ?1) <> (ifnull(f.warehouse_id, '') = ?1)''',
-      variables: [Variable.withString(warehouseId), Variable.withString(productId)],
+  AND (ifnull(t.$holder, '') = ?1) <> (ifnull(f.$holder, '') = ?1)''',
+      variables: [Variable.withString(id), Variable.withString(productId)],
     ).getSingle();
     final quantity = row.read<int?>('qty') ?? 0;
     if (quantity > 0) return divideRounded(row.read<int>('value'), quantity);
@@ -194,6 +199,90 @@ WHERE m.product_id = ?2
         .getSingleOrNull();
     return last?.unitCostU;
   }
+
+  // Custody: the warehouse side of a handover and of unsold goods coming back.
+
+  /// Holds sellable stock for a load, first expiry first out.
+  Future<List<({String batchId, int quantity})>> reserve(Actor actor,
+          {required String warehouseId,
+          required String productId,
+          required int quantity,
+          required String sourceId}) =>
+      change(actor, Permission.tripsManage, () async {
+        Repository.atLeast(quantity, 1, 'quantity');
+        final account = await _warehouseAccount(warehouseId);
+        final taken = <({String batchId, int quantity})>[];
+        var left = quantity;
+        for (final batch in await _available(warehouseId, productId)) {
+          if (left == 0) break;
+          final take = batch.available < left ? batch.available : left;
+          await db.into(db.stockReservations).insert(StockReservationsCompanion.insert(
+              id: newId(),
+              accountId: account,
+              productId: productId,
+              batchId: batch.batchId,
+              qty: take,
+              sourceType: 'dispatch',
+              sourceId: sourceId,
+              status: 'active',
+              createdAt: now));
+          taken.add((batchId: batch.batchId, quantity: take));
+          left -= take;
+        }
+        if (left > 0) throw const RecordException(RecordError.insufficientStock);
+        return taken;
+      });
+
+  /// Ends the holds of a load, because it was handed over or given up.
+  Future<void> endReservations(Actor actor, String sourceId, {required bool consumed, String? productId}) =>
+      change(actor, Permission.tripsManage, () async {
+        final update = db.update(db.stockReservations)
+          ..where((r) => r.sourceId.equals(sourceId) & r.status.equals('active'));
+        if (productId != null) update.where((r) => r.productId.equals(productId));
+        await update.write(StockReservationsCompanion(status: Value(consumed ? 'consumed' : 'released')));
+      });
+
+  /// Moves loaded goods into a representative's custody.
+  Future<void> handOver(Actor actor,
+          {required String warehouseId,
+          required String representativeId,
+          required String productId,
+          required String batchId,
+          required int quantity,
+          required String sourceId}) =>
+      change(actor, Permission.tripsManage, () async {
+        await _move(actor,
+            type: 'handover',
+            productId: productId,
+            batchId: batchId,
+            quantity: quantity,
+            from: await _warehouseAccount(warehouseId),
+            to: await _account('representative', Bucket.sellable, representativeId: representativeId),
+            unitCost: await averageCost(warehouseId, productId),
+            sourceType: 'dispatch',
+            sourceId: sourceId);
+      });
+
+  /// Unsold goods coming back, at the cost they were held at.
+  Future<void> takeBack(Actor actor,
+          {required String warehouseId,
+          required String representativeId,
+          required String productId,
+          required String batchId,
+          required int quantity,
+          required String sourceId}) =>
+      change(actor, Permission.tripsManage, () async {
+        await _move(actor,
+            type: 'return_to_warehouse',
+            productId: productId,
+            batchId: batchId,
+            quantity: quantity,
+            from: await _account('representative', Bucket.sellable, representativeId: representativeId),
+            to: await _warehouseAccount(warehouseId),
+            unitCost: await _averageCost('representative_id', representativeId, productId),
+            sourceType: 'trip',
+            sourceId: sourceId);
+      });
 
   /// Goods arriving from a supplier. Returns the receipt number.
   Future<String> receive(Actor actor,
@@ -460,6 +549,33 @@ ORDER BY p.name_ar, x.expiry_date''',
           bucket: Bucket.values.byName(r.read<String>('bucket')),
           quantity: r.read<int>('physical_qty'),
           reserved: r.read<int>('reserved_qty'),
+        )
+    ];
+  }
+
+  Future<List<StockRow>> representativeStock(String representativeId) async {
+    final rows = await db.customSelect(
+      '''
+SELECT s.product_id, p.name_ar, p.sku, s.batch_id, x.batch_no, x.expiry_date, s.bucket, s.qty
+FROM representative_stock s
+JOIN products p ON p.id = s.product_id
+JOIN batches x ON x.id = s.batch_id
+WHERE s.representative_id = ? AND s.qty <> 0
+ORDER BY p.name_ar, x.expiry_date''',
+      variables: [Variable.withString(representativeId)],
+    ).get();
+    return [
+      for (final r in rows)
+        (
+          productId: r.read<String>('product_id'),
+          productName: r.read<String>('name_ar'),
+          sku: r.read<String>('sku'),
+          batchId: r.read<String>('batch_id'),
+          batchNo: r.read<String>('batch_no'),
+          expiryDate: r.read<String?>('expiry_date'),
+          bucket: Bucket.values.byName(r.read<String>('bucket')),
+          quantity: r.read<int>('qty'),
+          reserved: 0,
         )
     ];
   }

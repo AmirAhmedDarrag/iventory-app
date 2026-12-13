@@ -42,6 +42,7 @@ class Services {
     inventory = Inventory(database, audit, catalog);
     customers = CustomerBook(database, audit);
     dashboard = Dashboard(database);
+    distribution = Distribution(database, audit, inventory);
   }
 
   final DesktopDatabase database;
@@ -57,6 +58,7 @@ class Services {
   late final Inventory inventory;
   late final CustomerBook customers;
   late final Dashboard dashboard;
+  late final Distribution distribution;
   LocalServer? server;
   String? serverError;
   BonsoirBroadcast? _broadcast;

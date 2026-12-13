@@ -11219,7 +11219,7 @@ class CustomerNotesCompanion extends UpdateCompanion<CustomerNote> {
   }
 }
 
-class Routes extends Table with TableInfo<Routes, Route> {
+class Routes extends Table with TableInfo<Routes, SalesRoute> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -11273,7 +11273,7 @@ class Routes extends Table with TableInfo<Routes, Route> {
   static const String $name = 'routes';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Route> instance, {
+    Insertable<SalesRoute> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -11311,9 +11311,9 @@ class Routes extends Table with TableInfo<Routes, Route> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Route map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SalesRoute map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Route(
+    return SalesRoute(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -11344,12 +11344,12 @@ class Routes extends Table with TableInfo<Routes, Route> {
   bool get dontWriteConstraints => true;
 }
 
-class Route extends DataClass implements Insertable<Route> {
+class SalesRoute extends DataClass implements Insertable<SalesRoute> {
   final String id;
   final String name;
   final int? archivedAt;
   final int updatedAt;
-  const Route({
+  const SalesRoute({
     required this.id,
     required this.name,
     this.archivedAt,
@@ -11378,12 +11378,12 @@ class Route extends DataClass implements Insertable<Route> {
     );
   }
 
-  factory Route.fromJson(
+  factory SalesRoute.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Route(
+    return SalesRoute(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       archivedAt: serializer.fromJson<int?>(json['archived_at']),
@@ -11401,19 +11401,19 @@ class Route extends DataClass implements Insertable<Route> {
     };
   }
 
-  Route copyWith({
+  SalesRoute copyWith({
     String? id,
     String? name,
     Value<int?> archivedAt = const Value.absent(),
     int? updatedAt,
-  }) => Route(
+  }) => SalesRoute(
     id: id ?? this.id,
     name: name ?? this.name,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  Route copyWithCompanion(RoutesCompanion data) {
-    return Route(
+  SalesRoute copyWithCompanion(RoutesCompanion data) {
+    return SalesRoute(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       archivedAt: data.archivedAt.present
@@ -11425,7 +11425,7 @@ class Route extends DataClass implements Insertable<Route> {
 
   @override
   String toString() {
-    return (StringBuffer('Route(')
+    return (StringBuffer('SalesRoute(')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('archivedAt: $archivedAt, ')
@@ -11439,14 +11439,14 @@ class Route extends DataClass implements Insertable<Route> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Route &&
+      (other is SalesRoute &&
           other.id == this.id &&
           other.name == this.name &&
           other.archivedAt == this.archivedAt &&
           other.updatedAt == this.updatedAt);
 }
 
-class RoutesCompanion extends UpdateCompanion<Route> {
+class RoutesCompanion extends UpdateCompanion<SalesRoute> {
   final Value<String> id;
   final Value<String> name;
   final Value<int?> archivedAt;
@@ -11468,7 +11468,7 @@ class RoutesCompanion extends UpdateCompanion<Route> {
   }) : id = Value(id),
        name = Value(name),
        updatedAt = Value(updatedAt);
-  static Insertable<Route> custom({
+  static Insertable<SalesRoute> custom({
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? archivedAt,
@@ -51144,7 +51144,7 @@ typedef $RoutesUpdateCompanionBuilder = RoutesCompanion Function({
 });
 
 final class $RoutesReferences
-    extends BaseReferences<_$DesktopDatabase, Routes, Route> {
+    extends BaseReferences<_$DesktopDatabase, Routes, SalesRoute> {
   $RoutesReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<RouteCustomers, List<RouteCustomer>>
@@ -51372,14 +51372,14 @@ class $RoutesTableManager
         RootTableManager<
           _$DesktopDatabase,
           Routes,
-          Route,
+          SalesRoute,
           $RoutesFilterComposer,
           $RoutesOrderingComposer,
           $RoutesAnnotationComposer,
           $RoutesCreateCompanionBuilder,
           $RoutesUpdateCompanionBuilder,
-          (Route, $RoutesReferences),
-          Route,
+          (SalesRoute, $RoutesReferences),
+          SalesRoute,
           PrefetchHooks Function({bool routeCustomersRefs, bool tripsRefs})
         > {
   $RoutesTableManager(_$DesktopDatabase db, Routes table)
@@ -51424,7 +51424,7 @@ class $RoutesTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<Routes, Route>(table),
+                  e.readTable<Routes, SalesRoute>(table),
                   $RoutesReferences(db, table, e),
                 ),
               )
@@ -51442,7 +51442,7 @@ class $RoutesTableManager
                     return [
                       if (routeCustomersRefs)
                         await $_getPrefetchedDataByColumns<
-                          Route,
+                          SalesRoute,
                           Routes,
                           RouteCustomer,
                           RouteCustomers
@@ -51461,7 +51461,7 @@ class $RoutesTableManager
                         ),
                       if (tripsRefs)
                         await $_getPrefetchedDataByColumns<
-                          Route,
+                          SalesRoute,
                           Routes,
                           Trip,
                           Trips
@@ -51488,14 +51488,14 @@ typedef $RoutesProcessedTableManager =
     ProcessedTableManager<
       _$DesktopDatabase,
       Routes,
-      Route,
+      SalesRoute,
       $RoutesFilterComposer,
       $RoutesOrderingComposer,
       $RoutesAnnotationComposer,
       $RoutesCreateCompanionBuilder,
       $RoutesUpdateCompanionBuilder,
-      (Route, $RoutesReferences),
-      Route,
+      (SalesRoute, $RoutesReferences),
+      SalesRoute,
       PrefetchHooks Function({bool routeCustomersRefs, bool tripsRefs})
     >;
 typedef $RouteCustomersCreateCompanionBuilder =
