@@ -15,6 +15,8 @@ import 'approvals_screen.dart';
 import 'finance_screen.dart';
 import 'language_button.dart';
 import 'license_screen.dart';
+import 'notices_button.dart';
+import 'reports_screen.dart';
 import 'other_screens.dart';
 import 'products_screen.dart';
 import 'stock_screen.dart';
@@ -45,6 +47,7 @@ class _ShellState extends ConsumerState<Shell> {
         (Icons.account_balance_wallet_outlined, s.navFinance, const FinanceScreen()),
       if (may(Permission.tripsManage))
         (Icons.local_shipping_outlined, s.navDistribution, const DistributionScreen()),
+      if (may(Permission.reportsView)) (Icons.query_stats, s.navReports, const ReportsScreen()),
       if (may(Permission.devicesManage)) (Icons.smartphone, s.navDevices, const DevicesScreen()),
       if (may(Permission.backupRun)) (Icons.save_outlined, s.navBackup, const BackupScreen()),
       if (may(Permission.auditView)) (Icons.history, s.navAudit, const AuditScreen()),
@@ -56,6 +59,18 @@ class _ShellState extends ConsumerState<Shell> {
         leading: const Padding(padding: EdgeInsets.all(10), child: BrandMark(size: 32)),
         title: Text(pages[index].$2),
         actions: [
+          NoticesButton(
+              page: index,
+              onOpen: (kind) {
+                final icon = switch (kind) {
+                  NoticeKind.approvals || NoticeKind.conflicts => Icons.fact_check_outlined,
+                  NoticeKind.devices => Icons.smartphone,
+                  NoticeKind.lowStock || NoticeKind.expiring => Icons.dashboard_outlined,
+                  NoticeKind.noBackup => Icons.save_outlined,
+                };
+                final target = pages.indexWhere((p) => p.$1 == icon);
+                if (target >= 0) setState(() => _index = target);
+              }),
           const AppearanceButton(),
           const LanguageButton(),
           BarButton(

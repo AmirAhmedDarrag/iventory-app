@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 8 (licensing): built.** Checked on macOS and the iOS simulator.
+**Phase 9 (reports and operations): built.** Checked on macOS.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
@@ -25,10 +25,13 @@
 - [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
 - [x] Activation request, signed licence and revocation, checked offline against built-in public keys (Phase 8)
 - [x] Desktop enforcement: device binding, expiry and grace, clock rollback, phone limit
+- [x] Sixteen reports with date ranges, sales chart, Excel and PDF export (Phase 9)
+- [x] Restore screen (also on a new computer), photos inside backups, fallback when the backup folder is missing
+- [x] Notifications bell
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 33, domain 8, license_format 3, design_system 2, server 8, phone 23, licensing end to end 13 · screen tests: desktop on macOS (foundation including activation; business day), admin app on the iOS 26.5 simulator (set up, key, customer, sign, accepted by the desktop code).
+`flutter analyze` clean · tests: data 40, domain 8, license_format 3, design_system 2, server 8, phone 23, licensing end to end 14 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. The admin app screen test last ran in Phase 8.
 
 ### Not done or not verified
 - PDFs are produced, but saving through the file dialog, the share sheet and real printers were not tried.
@@ -37,7 +40,11 @@
 - Desktop photos are stored unencrypted on both sides.
 - Download is one full copy each time, not the change feed in the protocol design. Large catalogues are untested.
 - Syncing runs only while the phone app is open.
-- There is still no restore screen (Phase 9).
+- The restore was tried between two folders with different keys, not on a second physical computer.
+- Backups are never deleted automatically; there is no backup on exit.
+- PDF report pages are pictures: the text cannot be selected. Saving through the file dialog was not tried.
+- The sales chart was not seen with data. Reports were not tried on large volumes; the screen shows the first 300 rows.
+- Profit excludes expenses and reversed invoices. Notifications are inside the application only.
 - Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
 - **A desktop build now needs `--dart-define=LICENSE_KEYS=…`** or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
 - Admin app: QR scanning with the camera, sharing files, restoring a backup from its screen and Android were not tried. It is Arabic only, without biometrics.

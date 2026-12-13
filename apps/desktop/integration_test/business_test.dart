@@ -16,6 +16,7 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import 'package:khazanti_desktop/src/screens/reports_screen.dart';
 import 'test_license.dart';
 
 class MemorySecrets implements SecretStore {
@@ -36,6 +37,8 @@ void main() {
     final boundary = GlobalKey();
     const s = Strings(Locale('ar'));
     final licensor = await TestOwner.create();
+    // One secure store for the whole test, as a computer has one keychain.
+    final keychain = MemorySecrets();
 
     await tester.pumpWidget(RepaintBoundary(
       key: boundary,
@@ -43,10 +46,13 @@ void main() {
         overrides: [
           servicesProvider.overrideWith((ref) async {
             services = await Services.open(
-                directory: directory, secrets: MemorySecrets(), licenseKeys: licensor.keys);
-            await services.licensing
-                .import(await licensor.license(await services.licensing.createRequest('test')));
-            await services.refreshLicense();
+                directory: directory, secrets: keychain, licenseKeys: licensor.keys);
+            // Reopened after a restore, it is already activated.
+            if (services.license.value.state != LicenseState.valid) {
+              await services.licensing
+                  .import(await licensor.license(await services.licensing.createRequest('test')));
+              await services.refreshLicense();
+            }
             return services;
           }),
         ],
@@ -337,6 +343,61 @@ void main() {
 
     expect(await services.inventory.mismatchedBalances(), 0);
     expect(await services.audit.firstBrokenEntry(), isNull);
+
+    // The bell lists what waits; there is no backup yet in this test.
+    await nav(s.navDashboard);
+    await tap(find.byTooltip(s.notices));
+    await waitFor(find.textContaining(s.noticeNoBackup));
+    await shot('notices');
+    await tester.tapAt(const Offset(5, 300));
+    await tester.pumpAndSettle();
+
+    await nav(s.navReports);
+    await tap(find.widgetWithText(ChoiceChip, ReportKind.sales.ar));
+    await shot('report-sales');
+    await tap(find.widgetWithText(ChoiceChip, ReportKind.inventory.ar));
+    await waitFor(find.byType(DataTable));
+    await shot('report-inventory');
+
+    // A page of the PDF, drawn with the fonts of this computer, kept to look at.
+    final report = await services.reports.run(boss, ReportKind.movements);
+    final document = await tester.runAsync(() => tablePdf(
+          title: report.kind.ar,
+          subtitle: 'اختبار',
+          columns: [for (final c in report.columns) c.ar],
+          rows: [
+            for (final row in report.rows)
+              [for (final (i, c) in report.columns.indexed) reportCell(c, row[i], arabic: true, plain: true)]
+          ],
+          numeric: [for (final c in report.columns) c.type == ReportType.number],
+          rightToLeft: true,
+        ));
+    File('${Directory.systemTemp.path}/khazanti-report.pdf').writeAsBytesSync(document!);
+
+    // Back up, change something, and restore through the screens.
+    const passphrase = 'test recovery words';
+    await services.secrets.write(recoveryPassphraseName, passphrase);
+    await services.backUp(BackupKind.manual);
+    await services.customers.save(boss, const CustomerInput(name: 'بعد النسخة'));
+    final backup = (await services.backups.history()).first.path;
+    final before = services;
+    await nav(s.navBackup);
+    await tap(find.text(s.restoreTitle));
+    await tester.enterText(find.byKey(const ValueKey('restore-path')), backup);
+    await tester.enterText(find.byKey(const ValueKey('restore-passphrase')), passphrase);
+    await tap(find.widgetWithText(FilledButton, s.restoreCheck));
+    await waitFor(find.widgetWithText(FilledButton, s.restoreNow));
+    await shot('restore');
+    await tap(find.widgetWithText(FilledButton, s.restoreNow));
+    final failure = ProviderScope.containerOf(tester.element(find.byType(DesktopApp))).read(restoreFailureProvider);
+    expect(failure, isNull);
+    await waitFor(find.widgetWithText(FilledButton, s.signIn));
+    expect(identical(services, before), isFalse);
+    expect((await services.customers.list()).map((c) => c.customer.name), isNot(contains('بعد النسخة')));
+    expect(services.license.value.state, LicenseState.valid);
+    await shot('after-restore');
+    expect(await services.audit.firstBrokenEntry(), isNull);
+
     await services.close();
     directory.deleteSync(recursive: true);
   });

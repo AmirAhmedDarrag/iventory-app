@@ -54,6 +54,8 @@ class Licensing {
   static const _installSeedKey = 'khazanti.license.install_seed';
   static const _markKey = 'license_trusted_time';
   static const _markSeqKey = 'license_mark_seq';
+  static const _latestKey = 'khazanti.license.latest';
+  static const _latestRevocationKey = 'khazanti.license.latest_revocation';
 
   final DesktopDatabase db;
   final AuditTrail audit;
@@ -117,7 +119,23 @@ class Licensing {
 
   /// Imports a licence or a revocation. Throws [LicenseException] and changes
   /// nothing if it does not belong here.
-  Future<void> import(String text) async {
+  Future<void> import(String text) => _import(text, resetClock: true);
+
+  /// Puts back the newest licence this computer has seen, so that restoring an
+  /// older database does not bring back an older licence or undo a revocation.
+  Future<void> reapply() async {
+    for (final key in [_latestKey, _latestRevocationKey]) {
+      final text = await secrets.read(key);
+      if (text == null) continue;
+      try {
+        await _import(text, resetClock: false);
+      } on LicenseException {
+        // Already applied, or not newer than what the database holds.
+      }
+    }
+  }
+
+  Future<void> _import(String text, {required bool resetClock}) async {
     final payload = await verifyLicenseFile(text, trustedKeys);
     final clean = text.replaceAll(RegExp(r'\s'), '');
     final current = await _current();
@@ -135,6 +153,7 @@ class Licensing {
             LicenseRecordsCompanion(sequence: Value(revocation.sequence), status: const Value('revoked')));
         await _history(current.licenseId, 'revoked');
       });
+      await secrets.write(_latestRevocationKey, clean);
       return;
     }
 
@@ -166,9 +185,12 @@ class Licensing {
           status: 'active'));
       await _history(license.licenseId, 'imported');
       // A newly issued licence repairs a mark left by a clock that was set ahead.
-      await _setMark(max(license.issuedAt, _clock().toUtc().millisecondsSinceEpoch));
-      await _settings.write(_markSeqKey, '${await _lastAuditSeq()}');
+      if (resetClock) {
+        await _setMark(max(license.issuedAt, _clock().toUtc().millisecondsSinceEpoch));
+        await _settings.write(_markSeqKey, '${await _lastAuditSeq()}');
+      }
     });
+    await secrets.write(_latestKey, clean);
   }
 
   Future<int> _lastAuditSeq() async =>

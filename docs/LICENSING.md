@@ -84,5 +84,5 @@ The admin app shows this value after the key is created. It is public. Without i
 - No licensed modules are defined yet; `features` is carried but empty.
 - The admin app is in Arabic only, and has no biometric unlock.
 - The admin app database may be included in iOS device backups; it is encrypted with a key that does not leave the phone, so move phones with the app's own backup.
-- Restoring an older desktop database can bring back a licence from before a revocation. Expiry still applies.
+- Restoring an older database does not undo a newer licence or revocation on the same computer: the latest files are kept in the secure store and applied again. Wiping that store as well would.
 - The admin backup holds the signing key and all records under the signing passphrase. It can be restored only into an empty installation.

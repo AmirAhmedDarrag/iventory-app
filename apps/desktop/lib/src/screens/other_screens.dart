@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 
 import '../services.dart';
+import 'restore.dart';
 import '../state.dart';
 
 String formatTime(BuildContext context, int epochMs) {
@@ -76,10 +78,8 @@ class _BackupState extends ConsumerState<BackupScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      final passphrase = await _services.secrets.read(recoveryPassphraseName);
-      await _services.backups
-          .create(await _services.backupDirectory(), passphrase!, BackupKind.manual);
-      messenger.showSnackBar(SnackBar(content: Text(s.backupDone)));
+      final result = await _services.backUp(BackupKind.manual);
+      messenger.showSnackBar(SnackBar(content: Text(result.fellBack ? s.backupFellBack : s.backupDone)));
     } catch (e, stack) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
       messenger.showSnackBar(SnackBar(content: Text(s.backupFailed)));
@@ -111,9 +111,12 @@ class _BackupState extends ConsumerState<BackupScreen> {
                 onPressed: _busy ? null : _backUp, icon: const Icon(Icons.save), label: Text(s.backupNow)),
             OutlinedButton.icon(
                 onPressed: _choose, icon: const Icon(Icons.folder_open), label: Text(s.chooseFolder)),
+            if (ref.watch(sessionProvider)!.role.permissions.contains(Permission.settingsManage))
+              OutlinedButton.icon(
+                  onPressed: _busy ? null : () => askToRestore(context),
+                  icon: const Icon(Icons.restore),
+                  label: Text(s.restoreTitle)),
           ]),
-          const SizedBox(height: Space.s),
-          Text(s.restoreLater),
           const Divider(height: Space.xl),
           if (data.history.isEmpty) EmptyState(icon: Icons.save_outlined, message: s.noBackups),
           for (final b in data.history)

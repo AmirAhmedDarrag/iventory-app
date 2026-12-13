@@ -32,6 +32,7 @@ class KeychainStore implements SecretStore {
 }
 
 const databaseKeyName = 'khazanti.desktop.database_key';
+const databaseFileName = 'khazanti.db';
 const recoveryPassphraseName = 'khazanti.desktop.recovery_passphrase';
 
 /// Everything the desktop needs, opened once at startup.
@@ -41,13 +42,15 @@ class Services {
         settings = AppSettings(database) {
     accounts = Accounts(database, audit);
     devices = DeviceRegistry(database, audit);
-    backups = BackupService(database, audit, databaseKey: databaseKey);
+    backups = BackupService(database, audit, databaseKey: databaseKey, attachments: attachmentsDirectory);
     catalog = Catalog(database, audit);
     inventory = Inventory(database, audit, catalog);
     customers = CustomerBook(database, audit);
     dashboard = Dashboard(database);
+    reports = Reports(database);
+    notices = Notices(database);
     distribution = Distribution(database, audit, inventory);
-    inbox = Inbox(database, audit, inventory, attachments: Directory(p.join(dataDirectory.path, 'attachments')));
+    inbox = Inbox(database, audit, inventory, attachments: attachmentsDirectory);
     finance = Finance(database, audit);
     approvals = Approvals(database, audit, inbox: inbox, inventory: inventory, finance: finance);
     settlements = Settlements(database, audit, inventory: inventory, finance: finance);
@@ -66,6 +69,8 @@ class Services {
   late final Inventory inventory;
   late final CustomerBook customers;
   late final Dashboard dashboard;
+  late final Reports reports;
+  late final Notices notices;
   late final Distribution distribution;
   late final Inbox inbox;
   late final Finance finance;
@@ -85,7 +90,7 @@ class Services {
     final dataDirectory = directory ?? await getApplicationSupportDirectory();
     await dataDirectory.create(recursive: true);
     final store = secrets ?? KeychainStore();
-    final file = File(p.join(dataDirectory.path, 'khazanti.db'));
+    final file = File(p.join(dataDirectory.path, databaseFileName));
     var key = await store.read(databaseKeyName);
     if (key == null) {
       // Never make a new key over an existing database: the data would be lost.
@@ -109,10 +114,50 @@ class Services {
         fingerprint: computerFingerprint,
         platform: Platform.operatingSystem,
         appVersion: '0.2.0');
+    await services.licensing.reapply();
     await services.refreshLicense();
     services._licenseTimer = Timer.periodic(const Duration(hours: 1), (_) => services.refreshLicense());
     if (passphrase != null) await services._dailyBackup(passphrase);
     return services;
+  }
+
+  Directory get attachmentsDirectory => Directory(p.join(dataDirectory.path, 'attachments'));
+  File get databaseFile => File(p.join(dataDirectory.path, databaseFileName));
+
+  /// Backs up to the chosen folder, or beside the data when that folder is not
+  /// there (an unplugged drive). Says which happened.
+  Future<({File file, bool fellBack})> backUp(BackupKind kind) async {
+    final passphrase = await secrets.read(recoveryPassphraseName);
+    if (passphrase == null) throw const BackupException('no recovery passphrase');
+    final chosen = await backupDirectory();
+    try {
+      return (file: await backups.create(chosen, passphrase, kind), fellBack: false);
+    } on FileSystemException catch (error, stack) {
+      final local = Directory(p.join(dataDirectory.path, 'backups'));
+      if (p.equals(local.path, chosen.path)) rethrow;
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+      await audit.record('backup.folder_missing');
+      return (file: await backups.create(local, passphrase, kind), fellBack: true);
+    }
+  }
+
+  /// Replaces everything with the backup. These services are closed afterwards
+  /// and must be opened again. The current data is backed up first, and the
+  /// replaced database file is also kept.
+  Future<void> restore(File backup, String passphrase) async {
+    // A wrong passphrase must fail before anything is closed.
+    await BackupService.inspect(backup, passphrase);
+    if (await accounts.hasUsers()) await backUp(BackupKind.preRestore);
+    final target = databaseFile;
+    await close();
+    await BackupService.restore(
+        backup: backup,
+        passphrase: passphrase,
+        database: target,
+        databaseKey: databaseKey,
+        attachments: attachmentsDirectory);
+    // Later backups on this computer use the words that opened this one.
+    await secrets.write(recoveryPassphraseName, passphrase);
   }
 
   /// Checked at startup, every hour and after an import.
@@ -129,7 +174,7 @@ class Services {
         final at = DateTime.fromMillisecondsSinceEpoch(latest.createdAt, isUtc: true);
         if (today.difference(at) < const Duration(hours: 20)) return;
       }
-      await backups.create(await backupDirectory(), passphrase, BackupKind.daily);
+      await backUp(BackupKind.daily);
     } catch (error, stack) {
       // A missing USB drive must not stop the business from opening.
       FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
@@ -183,7 +228,11 @@ class Services {
     ];
   }
 
+  var _closed = false;
+
   Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
     _licenseTimer?.cancel();
     await _broadcast?.stop();
     await server?.stop();

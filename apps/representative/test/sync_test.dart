@@ -208,6 +208,23 @@ void main() {
         await approvals.approve(boss, item.incoming.operation.opId);
       }
       expect(await finance.customerBalance(f.shop), 2500); // 40.00 credit less 15.00 collected
+
+      // The reports say the same as the ledgers.
+      final reports = Reports(central);
+      Future<ReportData> report(ReportKind kind) => reports.run(boss, kind, from: DateTime(2020));
+      expect((await report(ReportKind.sales)).totals!.last, 14000);
+      expect((await report(ReportKind.collections)).totals!.last, 10000 + 1500);
+      expect((await report(ReportKind.expenses)).totals!.last, 700);
+      final profit = (await report(ReportKind.profit)).rows.single;
+      expect(profit.sublist(1), [14, 14000, 7000, 7000]); // 14 sold at 10.00, cost 5.00
+      expect((await report(ReportKind.bestSellers)).rows.single[1], 14);
+      final mine = (await report(ReportKind.representatives)).rows.single;
+      expect([mine[2], mine[3], mine[5]], [14000, 11500, 700]);
+      expect((await report(ReportKind.customers)).rows.single[4], 2500);
+      expect((await report(ReportKind.sync)).rows.single[5], 4);
+      for (final kind in ReportKind.values) {
+        await report(kind);
+      }
       expect(await finance.balance(custody), 10000 + 1500 - 700);
       final operation = (await arrived()).first.operation.opId;
       await expectLater(approvals.approve(boss, operation), refused('decided'));

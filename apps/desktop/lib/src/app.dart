@@ -56,7 +56,15 @@ class _Root extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(restoreFailureProvider, (_, error) {
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context).restoreFailed)));
+      }
+    });
+    if (ref.watch(restoringProvider)) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return ref.watch(servicesProvider).when(
+          // Reopening after a restore must not show the old data.
+          skipLoadingOnRefresh: false,
           loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
           error: (error, _) => FormPage(
               title: Strings.of(context).startupFailed,

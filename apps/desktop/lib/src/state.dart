@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
@@ -44,3 +46,41 @@ class AppThemeMode extends Notifier<ThemeMode> {
 }
 
 final themeModeProvider = NotifierProvider<AppThemeMode, ThemeMode>(AppThemeMode.new);
+
+/// True while a backup is being put in place, when nothing may use the database.
+class Restoring extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool value) => state = value;
+}
+
+final restoringProvider = NotifierProvider<Restoring, bool>(Restoring.new);
+
+/// Why the last restore failed, shown once by the application.
+final restoreFailureProvider = NotifierProvider<RestoreFailure, Object?>(RestoreFailure.new);
+
+class RestoreFailure extends Notifier<Object?> {
+  @override
+  Object? build() => null;
+  void set(Object? error) => state = error;
+}
+
+/// Signs out, replaces the data and opens the application again.
+Future<void> restoreBackup(ProviderContainer container, File backup, String passphrase) async {
+  final services = container.read(servicesProvider).requireValue;
+  container.read(restoringProvider.notifier).set(true);
+  container.read(restoreFailureProvider.notifier).set(null);
+  container.read(sessionProvider.notifier).signOut();
+  try {
+    await services.restore(backup, passphrase);
+  } catch (error, stack) {
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    container.read(restoreFailureProvider.notifier).set(error);
+  } finally {
+    await services.close();
+    container
+      ..invalidate(servicesProvider)
+      ..invalidate(hasUsersProvider);
+    container.read(restoringProvider.notifier).set(false);
+  }
+}

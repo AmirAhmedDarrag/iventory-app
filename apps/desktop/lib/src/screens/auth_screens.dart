@@ -7,6 +7,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import '../services.dart';
 import '../state.dart';
 import 'language_button.dart';
+import 'restore.dart';
 
 const minPassphraseLength = 12;
 
@@ -90,6 +91,8 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
           controlAffinity: ListTileControlAffinity.leading),
       ErrorText(_error),
       FilledButton(onPressed: _written && !_busy ? _create : null, child: Text(s.create)),
+      // Moving to a new computer: bring the data instead of starting again.
+      TextButton(onPressed: _busy ? null : () => askToRestore(context), child: Text(s.restoreTitle)),
     ]);
   }
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 ### Added
+- Phase 9: sixteen reports with Excel and PDF export, a sales chart, the restore screen, photos inside backups, a fallback when the backup folder is missing, and notifications.
 - Phase 8 licensing: activation request, Ed25519-signed licences and revocations, offline enforcement on the desktop (device binding, expiry with grace, clock rollback, phone limit) and the License Administration app.
 - Approval of transfers, set-asides and write-offs; PDF collection and return receipts and receipt and payment vouchers.
 - End-of-day count and clarification replies from the phone; approval of stock counts; reversing receipts and payments.

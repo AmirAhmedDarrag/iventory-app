@@ -1,28 +1,28 @@
 # Backup and Restore
 
-**Status: partly implemented (Phase 2).** Working: an encrypted, verified copy of the database (manual, daily at start-up, before a migration), and restore in code. Not yet: attachments, images and manifest in the archive, restore screen, missing-drive warning and fallback. The rest of this page is the target design.
+**Status: implemented (Phase 9).** Not yet done: a retention limit, a backup on exit, and a drill on a second physical computer.
 
 ## What a backup contains
-One encrypted archive: a consistent database copy made with SQLite's online backup API (or `VACUUM INTO`), attachments and product images, and a manifest (schema version, app version, hashes, time). A live database file is never copied directly.
+One encrypted file (`.kzbackup`): a consistent copy of the database made with `VACUUM INTO`, the photos received from phones, and the time it was made. A live database file is never copied directly. The photos are stored inside the encrypted copy, so one passphrase protects everything.
 
 ## When
-Daily (first run of the day and on exit), manual, before migrations and updates, and before every restore. Default retention: 30 daily, 12 monthly **[DECIDE]**.
+Automatically when the application opens, if the last one is older than 20 hours; manually; and before a restore. Nothing is deleted automatically, so the folder grows **[DECIDE retention]**.
 
 ## Where
-A configurable folder, including an external or USB drive. A missing drive raises a visible warning, and the backup also falls back to the local folder. Backups kept only on the same disk do not protect against disk failure; the app warns about that.
+A configurable folder, including an external or USB drive. If the folder is missing, the backup is written beside the data instead and the application says so. A backup kept only on the same disk does not protect against disk failure. The bell warns when there has been no backup for 48 hours.
 
 ## Verification
-After writing: reopen, `PRAGMA integrity_check`, foreign key check, hash comparison. Results go to `backup_history`.
+After writing: the file is reopened with the passphrase, then `PRAGMA integrity_check` and the foreign key check. Results go to the backup history.
 
 ## Encryption
 Recovery passphrase set at first run (see [SECURITY.md](SECURITY.md)). Without it a backup cannot be restored by anyone.
 
 ## Restore
-1. Stop the local server.
-2. Choose a file; enter the passphrase; verify it and show its date, versions and record counts.
-3. Back up the current database.
-4. Restore to a temporary location, verify, migrate if older, then swap atomically.
-5. Generate a new server epoch so phones re-send retained operations ([SYNC_PROTOCOL.md](SYNC_PROTOCOL.md) §8).
-6. Write an audit entry.
+Owner only, from the backup page; on a new computer, from the first screen.
 
-A restore never brings back an old licence state: the newest licence sequence wins.
+1. Choose the file and enter the passphrase. The application shows when it was made and how many products, customers, invoices and photos it holds.
+2. Confirm. The current data is backed up, the local server stops, and the file is put in place. The replaced database is also kept beside it.
+3. A new server epoch is issued so phones send their retained operations again ([SYNC_PROTOCOL.md](SYNC_PROTOCOL.md) §8). Phones keep trusting the server, because its certificate is part of the data.
+4. Sign in again.
+
+On the same computer a restore does not bring back an older licence: the newest one is kept in the operating system's secure store and applied again. A new computer needs the licence transferred to it ([LICENSING.md](LICENSING.md)).

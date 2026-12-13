@@ -240,6 +240,19 @@ void main() {
     expect(await state(), LicenseState.revoked);
   });
 
+  test('an older copy of the database gets the newest licence back', () async {
+    await licensing.import(await issue());
+    await licensing.import(
+        await admin.revoke(licenseId: await licenseId(), reason: 'not paid', passphrase: passphrase));
+    // As after restoring a backup made before any licence: the secure store stays.
+    final older = DesktopDatabase(NativeDatabase.memory());
+    addTearDown(older.close);
+    final restored = desktop(older, secrets);
+    await restored.reapply();
+    expect((await restored.status()).state, LicenseState.revoked);
+    await restored.reapply();
+  });
+
   test('the licence limits the number of representative phones', () async {
     await licensing.import(await admin.issue(
         customerId: customer,
