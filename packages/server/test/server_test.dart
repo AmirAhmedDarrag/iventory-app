@@ -61,6 +61,49 @@ audit: audit,
     return (api: api, id: id, key: key, offer: o);
   }
 
+  /// A caller that does not use the application's own client.
+  Future<int> raw(String method, String path, List<int> body, {String? bearer}) async {
+    final http = HttpClient()..badCertificateCallback = (_, _, _) => true;
+    addTearDown(() => http.close(force: true));
+    final request = await http.openUrl(method, Uri.parse('https://127.0.0.1:${offer().port}/api/v1$path'));
+    if (bearer != null) request.headers.set('authorization', 'Bearer $bearer');
+    request.add(body);
+    final response = await request.close();
+    final text = await utf8.decodeStream(response);
+    // Nothing about the insides of the desktop is told to the caller.
+    expect(text, isNot(contains('.dart')));
+    expect(text, isNot(contains('SQL')));
+    return response.statusCode;
+  }
+
+  test('malformed and oversized requests are refused', () async {
+    for (final body in ['', 'not json', '[1,2]', '{"token":1}', '{"a":"b"}']) {
+      expect(await raw('POST', '/pair', utf8.encode(body)), 400, reason: body);
+    }
+    expect(await raw('POST', '/pair', List.filled(20 * 1024, 32)), 413);
+    expect(await raw('GET', '/nothing', const []), 404);
+
+    for (final (method, path) in [
+      ('GET', '/sync/hello'),
+      ('GET', '/sync/snapshot'),
+      ('POST', '/sync/operations'),
+      ('GET', '/sync/attachments/x'),
+      ('PUT', '/sync/attachments/x?offset=0'),
+    ]) {
+      expect(await raw(method, path, const [], bearer: 'made-up'), 401, reason: path);
+    }
+
+    final p = await pair();
+    final token = (await p.api.signIn(deviceId: p.id, key: p.key, username: 'ali', password: 'password-1')).sessionToken;
+    for (final body in ['{', '{"operations":1}', '{"operations":[{}]}']) {
+      expect(await raw('POST', '/sync/operations', utf8.encode(body), bearer: token), 400, reason: body);
+    }
+    expect(await raw('PUT', '/sync/attachments/x?offset=-1', const [1], bearer: token), 400);
+    // A file this phone never declared cannot be written, whatever its name.
+    expect(await raw('PUT', '/sync/attachments/..%2F..%2Fx?offset=0', const [1], bearer: token), 404);
+    expect((await p.api.hello(token)).representativeCode, 'R1');
+  });
+
   test('pair, confirm, sign in and say hello', () async {
     final p = await pair(confirm: false);
     expect(await p.api.pairingStatus(p.id, p.offer.token), 'pending');

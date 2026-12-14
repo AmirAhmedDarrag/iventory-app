@@ -49,3 +49,6 @@ app.*.map.json
 
 # Build output in every package of the workspace
 **/build/
+
+# Release files are built, never committed.
+/dist/

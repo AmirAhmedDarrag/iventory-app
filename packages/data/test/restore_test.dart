@@ -19,6 +19,36 @@ void main() {
     fresh.deleteSync(recursive: true);
   });
 
+  test('a damaged backup is refused and the current data is left alone', () async {
+    final target = File(p.join(fresh.path, 'khazanti.db'));
+    final db = await openDesktopDatabase(target, 'key');
+    final audit = AuditTrail(db);
+    final backup = await BackupService(db, audit, databaseKey: 'key')
+        .create(Directory(p.join(old.path, 'backups')), 'recovery words', BackupKind.manual);
+    await db.close();
+    final bytes = backup.readAsBytesSync();
+    final before = target.readAsBytesSync();
+
+    for (final damaged in [
+      bytes.sublist(0, bytes.length ~/ 2),
+      [...bytes]..fillRange(bytes.length ~/ 2, bytes.length ~/ 2 + 512, 0),
+      List.filled(4096, 7),
+    ]) {
+      final file = File(p.join(old.path, 'damaged.kzbackup'))..writeAsBytesSync(damaged);
+      await expectLater(
+          BackupService.restore(
+              backup: file, passphrase: 'recovery words', database: target, databaseKey: 'key'),
+          throwsA(isA<BackupException>()));
+      expect(target.readAsBytesSync(), before);
+    }
+  });
+
+  test('a damaged database is reported, not replaced by an empty one', () async {
+    final file = File(p.join(old.path, 'khazanti.db'))..writeAsBytesSync(List.filled(8192, 7));
+    await expectLater(() async => openDesktopDatabase(file, 'key'), throwsA(anything));
+    expect(file.readAsBytesSync(), List.filled(8192, 7));
+  });
+
   test('records and photos move to the new computer; the passphrase is required', () async {
     final db = await openDesktopDatabase(File(p.join(old.path, 'khazanti.db')), 'old-machine');
     final audit = AuditTrail(db);

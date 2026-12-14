@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 9 (reports and operations): built.** Checked on macOS.
+**Phase 10 (release): started, not complete.** Test builds exist for macOS and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
 
 ### Done
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
@@ -31,7 +31,7 @@
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 40, domain 8, license_format 3, design_system 2, server 8, phone 23, licensing end to end 14 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. The admin app screen test last ran in Phase 8.
+`flutter analyze` clean · tests: data 42, domain 8, license_format 3, design_system 2, server 9, phone 23, licensing end to end 14 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. The admin app screen test last ran in Phase 8.
 
 ### Not done or not verified
 - PDFs are produced, but saving through the file dialog, the share sheet and real printers were not tried.
