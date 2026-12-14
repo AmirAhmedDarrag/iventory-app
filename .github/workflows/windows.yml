@@ -44,6 +44,12 @@ jobs:
           }
           Push-Location apps/desktop; flutter test; if ($LASTEXITCODE) { exit 1 }
 
+      # GitHub's screen is 1024 x 768, where the side menu shows icons only.
+      - name: Larger screen
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Get-DisplayResolution
+
       - name: Desktop screens
         working-directory: apps/desktop
         run: |
@@ -81,6 +87,8 @@ jobs:
       - name: Install, open, open again, uninstall
         if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
         run: |
+          # A small laptop, which the window must fit.
+          Set-DisplayResolution -Width 1280 -Height 720 -Force
           $setup = (Get-ChildItem "$env:RUNNER_TEMP\installer\*.exe").FullName
           $done = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($done.ExitCode) { throw "installer ended with $($done.ExitCode)" }
