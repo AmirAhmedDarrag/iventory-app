@@ -13,6 +13,20 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+#ifndef _DEBUG
+  // One copy at a time: two would share one database and one port. The
+  // installer looks for the same name before it replaces the files.
+  ::CreateMutexW(nullptr, FALSE, L"KhazantiDesktop");
+  if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND open = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Khazanti");
+    if (open) {
+      if (::IsIconic(open)) ::ShowWindow(open, SW_RESTORE);
+      ::SetForegroundWindow(open);
+    }
+    return EXIT_SUCCESS;
+  }
+#endif
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
