@@ -113,7 +113,7 @@ Bank transfers are excluded from expected cash. Any difference between expected 
 A trip cannot be settled while the device reports unsent operations, and a settlement cannot be approved until every operation of the trip has been approved or rejected (otherwise expected cash would be incomplete).
 
 ## 11. Licence expiry
-See [LICENSING.md](LICENSING.md). Expiry never deletes data. After a 7-day grace period, or with no licence, new documents, postings, trips and pairing stop; viewing, backup and receiving field uploads continue.
+See [LICENSING.md](LICENSING.md). Expiry never deletes data. Without a running licence the desktop shows only its activation page, with no grace period (owner's decision, 2026-12-14). Phones can still send their work, which is held until a licence is imported.
 
 ## Decisions to confirm
 | # | Question | Default in this design |
@@ -126,7 +126,7 @@ See [LICENSING.md](LICENSING.md). Expiry never deletes data. After a 7-day grace
 | 6 | Costing method | Moving weighted average |
 | 7 | Second person required to approve own corrections | Yes, if two approvers exist |
 | 8 | "Allowed device count" in a licence | Number of representative phones; one desktop per licence |
-| 9 | Expired licence and field uploads | Accept and hold uploads; block new trips and postings |
+| 9 | Expired licence and field uploads | Accept and hold uploads; the desktop itself stays shut |
 
 ## Approval, posting and settlement (implemented, Phase 7)
 

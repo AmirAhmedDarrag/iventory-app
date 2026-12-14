@@ -15,7 +15,7 @@ typedef Vault = ({
   Future<void> Function(String key, String value) write,
 });
 
-enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, invalid, notEmpty }
+enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, oldLicense, invalid, notEmpty }
 
 class AdminException implements Exception {
   const AdminException(this.error);
@@ -213,10 +213,12 @@ class AdminStore {
         ..orderBy([(i) => OrderingTerm.desc(i.sequence)]))
       .get();
 
-  Future<ActivationRequest> readRequest(String text) async {
+  /// The fingerprint behind the code on the customer's activation page. The code
+  /// carries a checksum, so a mistyped one is refused.
+  String readDevice(String code) {
     try {
-      return await verifyActivationRequest(text);
-    } on LicenseException {
+      return DeviceCode.toFingerprintHex(code);
+    } on FormatException {
       throw const AdminException(AdminError.badRequest);
     }
   }
@@ -232,11 +234,10 @@ class AdminStore {
           required int? expiresAt,
           required int devices,
           required List<String> features,
-          required String installId,
-          required Map<String, Object?> fingerprint}) =>
+          required String device}) =>
       {
         'kind': 'license',
-        'formatVersion': 1,
+        'formatVersion': 2,
         'productId': productId,
         'licenseId': licenseId,
         'sequence': sequence,
@@ -248,8 +249,7 @@ class AdminStore {
         'expiresAt': expiresAt,
         'maxRepDevices': devices,
         'features': features,
-        'installId': installId,
-        'fingerprint': fingerprint,
+        'device': device,
       };
 
   void _check(Terms terms, DateTime? end) {
@@ -277,16 +277,16 @@ class AdminStore {
     await _log('license.$reason', licenseId, {'sequence': sequence});
   }
 
-  /// A licence for the computer that made [requestText]. With [replacing], the
+  /// A licence for the computer whose code is [deviceCode]. With [replacing], the
   /// same licence moves to that computer.
   Future<String> issue(
       {required String customerId,
-      required String requestText,
+      required String deviceCode,
       required Terms terms,
       required String passphrase,
       String? replacing}) async {
     final signer = await _requireKey();
-    final request = await readRequest(requestText);
+    final device = readDevice(deviceCode);
     final customer = await _customer(customerId);
     final old = replacing == null
         ? null
@@ -306,27 +306,26 @@ class AdminStore {
             expiresAt: end?.millisecondsSinceEpoch,
             devices: terms.maxRepDevices,
             features: terms.features,
-            installId: request.installId,
-            fingerprint: request.fingerprint),
+            device: device),
         passphrase);
     await db.transaction(() async {
       await db.into(db.activationRequests).insert(ActivationRequestsCompanion.insert(
           id: _id(),
           customerId: customerId,
-          installId: request.installId,
-          raw: requestText,
-          businessName: request.businessName,
-          appVersion: request.appVersion,
-          platform: request.platform,
-          requestedAt: request.requestedAt,
+          installId: device,
+          raw: deviceCode.trim(),
+          businessName: customer.businessName ?? customer.name,
+          appVersion: '',
+          platform: '',
+          requestedAt: _now,
           importedAt: _now,
           status: 'used'));
       await db.into(db.licenses).insertOnConflictUpdate(LicensesCompanion.insert(
           licenseId: licenseId,
           customerId: customerId,
-          installId: request.installId,
-          fingerprintJson: jsonEncode(request.fingerprint),
-          platform: request.platform,
+          installId: device,
+          fingerprintJson: '{}',
+          platform: '',
           licenseType: terms.type.name,
           startsAt: start.millisecondsSinceEpoch,
           expiresAt: Value(end?.millisecondsSinceEpoch),
@@ -346,6 +345,8 @@ class AdminStore {
       {required String licenseId, required Terms terms, required String passphrase, required bool renew}) async {
     final signer = await _requireKey();
     final old = await (db.select(db.licenses)..where((l) => l.licenseId.equals(licenseId))).getSingle();
+    // Issued by 0.2 or 1.0, before device codes: it needs a transfer instead.
+    if (old.installId.length != 64) throw const AdminException(AdminError.oldLicense);
     final customer = await _customer(old.customerId);
     final now = _clock().toUtc();
     var from = now;
@@ -365,8 +366,7 @@ class AdminStore {
             expiresAt: end?.millisecondsSinceEpoch,
             devices: terms.maxRepDevices,
             features: terms.features,
-            installId: old.installId,
-            fingerprint: jsonDecode(old.fingerprintJson) as Map<String, Object?>),
+            device: old.installId),
         passphrase);
     await db.transaction(() async {
       await (db.update(db.licenses)..where((l) => l.licenseId.equals(licenseId))).write(LicensesCompanion(

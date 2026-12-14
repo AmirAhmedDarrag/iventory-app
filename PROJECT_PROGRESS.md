@@ -27,8 +27,8 @@
 - [x] Trip, related operations and question history on approval cards
 - [x] Transfers, set-asides and write-offs by non-approvers wait for approval
 - [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
-- [x] Activation request, signed licence and revocation, checked offline against built-in public keys (Phase 8)
-- [x] Desktop enforcement: device binding, expiry and grace, clock rollback, phone limit
+- [x] Device code, signed licence and revocation, checked offline against built-in public keys (Phase 8)
+- [x] Desktop enforcement: shut without a running licence, device binding, clock rollback, phone limit
 - [x] Sixteen reports with date ranges, sales chart, Excel and PDF export (Phase 9)
 - [x] Restore screen (also on a new computer), photos inside backups, fallback when the backup folder is missing
 - [x] Notifications bell
@@ -50,9 +50,9 @@
 - The sales chart was not seen with data. Reports were not tried on large volumes; the screen shows the first 300 rows.
 - Profit excludes expenses and reversed invoices. Notifications are inside the application only.
 - Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
-- **A desktop build now needs `--dart-define=LICENSE_KEYS=…`** or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
+- **A desktop build needs the owner's public key** (`ownerLicenseKeys`) or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
 - Admin app: QR scanning with the camera, sharing files, restoring a backup from its screen and Android were not tried. It is Arabic only, without biometrics.
-- Licensed modules are not defined yet. Windows hardware readings never ran.
+- Licensed modules are not defined yet. Windows hardware readings never ran in this application.
 - The real signing key has not been created; do it on the owner's phone and back it up.
 - IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).

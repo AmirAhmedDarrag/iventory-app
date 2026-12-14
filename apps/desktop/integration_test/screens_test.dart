@@ -63,9 +63,10 @@ void main() {
       File('${Directory.systemTemp.path}/khazanti-all-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
 
-    await waitFor(find.text(s.firstRunTitle));
-    await services.licensing.import(await licensor.license(await services.licensing.createRequest('test')));
+    await waitFor(find.text(s.licActivateTitle));
+    await services.licensing.import(await licensor.license(await services.licensing.deviceCode()));
     await services.refreshLicense();
+    await waitFor(find.text(s.firstRunTitle));
     await services.settings.write(AppSettings.businessNameKey, 'شركة النور للتوزيع');
     await services.accounts.createOwner(username: 'owner', displayName: 'أحمد', password: 'test-password-1');
     final owner = (await services.accounts.signIn('owner', 'test-password-1')).actor!;

@@ -77,7 +77,7 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     final hosts = await Services.localAddresses();
     if (!mounted) return;
     final s = Strings.of(context);
-    if (!_services.license.value.allowsWork) {
+    if (!_services.license.value.isActive) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.errLicense)));
       return;
     }

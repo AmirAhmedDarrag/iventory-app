@@ -51,7 +51,7 @@ void main() {
             // Reopened after a restore, it is already activated.
             if (services.license.value.state != LicenseState.valid) {
               await services.licensing
-                  .import(await licensor.license(await services.licensing.createRequest('test')));
+                  .import(await licensor.license(await services.licensing.deviceCode()));
               await services.refreshLicense();
             }
             return services;

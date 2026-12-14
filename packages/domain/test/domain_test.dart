@@ -43,14 +43,8 @@ void main() {
     expect(() => requirePermission(Role.manager, Permission.usersManage), throwsA(isA<AccessDenied>()));
   });
 
-  test('an expired licence still lets the customer read and protect data', () {
-    for (final state in [LicenseState.expired, LicenseState.revoked]) {
-      expect(isAllowed(state, ProtectedAction.backup), isTrue);
-      expect(isAllowed(state, ProtectedAction.receiveFieldUploads), isTrue);
-      expect(isAllowed(state, ProtectedAction.createDocuments), isFalse);
-      expect(isAllowed(state, ProtectedAction.pairDevices), isFalse);
-    }
-    expect(isAllowed(LicenseState.grace, ProtectedAction.postTransactions), isTrue);
+  test('only a running licence opens the desktop', () {
+    expect(LicenseState.values.where((s) => s.isActive), [LicenseState.valid, LicenseState.expiringSoon]);
   });
 }
 

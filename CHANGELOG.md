@@ -2,6 +2,7 @@
 
 ## Unreleased
 ### Added
+- Activation by device code: the desktop opens on an activation page and needs a licence file or code for this computer. Without a running licence it stays shut, with no grace period; data is kept. Licences issued earlier are not accepted.
 - Android 1.0.0 of the representative and License Administration applications, signed with release keys. Their records are excluded from Android's cloud backup and phone-to-phone transfer.
 - New identity and design system; every screen of the three applications rebuilt ([report](docs/FINAL_REPORT.md)).
 - Office staff accounts, password resets and changing one's own password; invoice list and detail; audit search; licences near their end.

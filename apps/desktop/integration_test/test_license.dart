@@ -15,27 +15,39 @@ class TestOwner {
     return TestOwner._(pair, {'test': (await pair.extractPublicKey()).bytes});
   }
 
-  Future<String> license(String request) async {
-    final asked = await verifyActivationRequest(request);
+  Future<String> license(String deviceCode, {int sequence = 1}) {
     final now = DateTime.now().toUtc();
-    final unsigned = unsignedText(licensePrefix, {
+    return _sign({
       'kind': 'license',
-      'formatVersion': 1,
+      'formatVersion': 2,
       'keyId': 'test',
       'productId': productId,
       'licenseId': 'test-license',
-      'sequence': 1,
+      'sequence': sequence,
       'customerId': 'test-customer',
-      'customerName': asked.businessName,
+      'customerName': 'شركة النور للتوزيع',
       'licenseType': 'annual',
       'issuedAt': now.millisecondsSinceEpoch,
       'startsAt': now.millisecondsSinceEpoch,
       'expiresAt': now.add(const Duration(days: 365)).millisecondsSinceEpoch,
       'maxRepDevices': 3,
       'features': const <String>[],
-      'installId': asked.installId,
-      'fingerprint': asked.fingerprint,
+      'device': DeviceCode.toFingerprintHex(deviceCode),
     });
+  }
+
+  Future<String> revocation({required int sequence}) => _sign({
+        'kind': 'revocation',
+        'keyId': 'test',
+        'productId': productId,
+        'licenseId': 'test-license',
+        'sequence': sequence,
+        'revokedAt': DateTime.now().millisecondsSinceEpoch,
+        'reason': 'test',
+      });
+
+  Future<String> _sign(Map<String, Object?> payload) async {
+    final unsigned = unsignedText(licensePrefix, payload);
     final signature = await Ed25519().sign(utf8.encode(unsigned), keyPair: _pair);
     return '$unsigned.${encodeSegment(signature.bytes)}';
   }

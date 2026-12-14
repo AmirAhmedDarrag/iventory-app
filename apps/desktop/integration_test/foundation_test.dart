@@ -76,6 +76,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final codeField = find.byKey(const ValueKey('license-code'));
+    Future<void> useCode(String text) async {
+      // enterText alone does not focus a field it has typed into before.
+      await tap(codeField);
+      await tester.enterText(codeField, text);
+      await tap(find.widgetWithText(OutlinedButton, s.licUseCode));
+    }
+
+    // Nothing opens before activation, done here as a customer would.
+    final shownCode = find.byKey(const ValueKey('device-code'));
+    await waitFor(shownCode);
+    expect(find.text(s.firstRunTitle), findsNothing);
+    final deviceCode = tester.widget<SelectableText>(shownCode).data!;
+    await shot('activation');
+    await useCode('not a licence');
+    await waitFor(find.text(s.licBadFile));
+    await shot('activation-error');
+    await useCode(await licensor.license(deviceCode));
+    await waitFor(find.text(s.licDone));
+    await shot('activation-done');
+    await tap(find.text(s.licStart));
+
     await waitFor(find.text(s.firstRunTitle));
     await type(s.businessName, 'شركة التجربة للتوزيع');
     await type(s.displayName, 'أحمد');
@@ -89,27 +111,26 @@ void main() {
     await waitFor(find.text(s.serverRunning));
     await shot('home');
 
-    // Activate through the screen, as a customer would.
     await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navLicense)));
-    await waitFor(find.text(s.licNone));
-    await shot('license-none');
-    await tap(find.widgetWithText(OutlinedButton, s.licCreateRequest));
-    await waitFor(find.byType(QrImageView));
-    final shown = find.byKey(const ValueKey('license-request'));
-    // The page's own list, not the scroll views inside its text fields.
+    await waitFor(find.text(s.licValid));
+    await shot('license-active');
+
+    // A revocation shuts everything; the next licence opens it where it was.
     final page = find
         .descendant(of: find.byKey(const ValueKey('license-page')), matching: find.byType(Scrollable))
         .first;
-    await tester.scrollUntilVisible(shown, 200, scrollable: page);
-    final request = tester.widget<SelectableText>(shown).data!;
-    await shot('license-request');
-    final code = find.byKey(const ValueKey('license-code'));
-    await tester.scrollUntilVisible(code, 200, scrollable: page);
-    await tester.enterText(code, await licensor.license(request));
-    await tap(find.widgetWithText(FilledButton, s.licImport));
-    await waitFor(find.text(s.licImported));
+    await tester.scrollUntilVisible(codeField, 200, scrollable: page);
+    await useCode(await licensor.revocation(sequence: 2));
+    await waitFor(find.text(s.licActivateTitle));
+    expect(find.byType(SideNav), findsNothing);
+    await shot('activation-revoked');
+    await useCode(await licensor.license(deviceCode));
+    await waitFor(find.text(s.licOld));
+    await useCode(await licensor.license(deviceCode, sequence: 3));
+    await waitFor(find.text(s.licDone));
+    await tap(find.text(s.licStart));
+    await waitFor(find.byType(SideNav));
     expect(services.license.value.state, LicenseState.valid);
-    await shot('license-active');
 
     await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navDevices)));
     await waitFor(find.text(s.noRepresentatives));

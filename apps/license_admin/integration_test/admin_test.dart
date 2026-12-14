@@ -12,6 +12,7 @@ import 'package:khazanti_admin/src/database.dart';
 import 'package:khazanti_admin/src/store.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
+import 'package:khazanti_license_format/khazanti_license_format.dart';
 
 const shots = String.fromEnvironment('SHOTS');
 
@@ -31,9 +32,8 @@ void main() {
     Licensing licensing() => Licensing(desktop, AuditTrail(desktop),
         secrets: (read: (k) async => secrets[k], write: (k, v) async => secrets[k] = v),
         trustedKeys: {},
-        fingerprint: () async => {'hardwareUuid': 'a', 'serialNumber': 'b'},
-        platform: 'macos',
-        appVersion: '0.2.0');
+        fingerprint: () async =>
+            DeviceFingerprint.fromIdentifiers({'system_uuid': 'uuid-1', 'system_serial': 'serial-1'}));
 
     final boundary = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: boundary, child: LicenseAdminApp(store: store)));
@@ -92,7 +92,9 @@ void main() {
     await tap(find.text('هاني'));
     await tap(find.text('رخصة جديدة'));
 
-    await type('request', await licensing().createRequest('محلات هاني'));
+    await type('device', 'not a code');
+    await waitFor(find.text('كود الجهاز غير صحيح. راجعه مع العميل.'));
+    await type('device', await licensing().deviceCode());
     await waitFor(find.byIcon(Icons.computer));
     await type('passphrase', 'a long test passphrase');
     await shot('terms');
@@ -106,9 +108,8 @@ void main() {
     final activated = Licensing(desktop, AuditTrail(desktop),
         secrets: (read: (k) async => secrets[k], write: (k, v) async => secrets[k] = v),
         trustedKeys: {id: base64Url.decode(base64Url.normalize(key))},
-        fingerprint: () async => {'hardwareUuid': 'a', 'serialNumber': 'b'},
-        platform: 'macos',
-        appVersion: '0.2.0');
+        fingerprint: () async =>
+            DeviceFingerprint.fromIdentifiers({'system_uuid': 'uuid-1', 'system_serial': 'serial-1'}));
     await activated.import(signed);
     expect((await activated.status()).state, LicenseState.valid);
 

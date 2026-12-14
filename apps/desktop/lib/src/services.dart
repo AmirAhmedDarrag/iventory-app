@@ -111,9 +111,7 @@ class Services {
     services.licensing = Licensing(database, services.audit,
         secrets: (read: store.read, write: store.write),
         trustedKeys: licenseKeys ?? builtInLicenseKeys(),
-        fingerprint: computerFingerprint,
-        platform: Platform.operatingSystem,
-        appVersion: '0.2.0');
+        fingerprint: computerFingerprint);
     await services.licensing.reapply();
     await services.refreshLicense();
     services._licenseTimer = Timer.periodic(const Duration(hours: 1), (_) => services.refreshLicense());

@@ -23,7 +23,8 @@ String errorText(Object error) => switch (error) {
           AdminError.locked => 'محاولات كثيرة. انتظر قليلا ثم حاول مرة أخرى.',
           AdminError.noKey => 'أنشئ مفتاح التوقيع أولا.',
           AdminError.keyExists => 'المفتاح موجود بالفعل.',
-          AdminError.badRequest => 'هذا ليس طلب تفعيل صحيحا.',
+          AdminError.badRequest => 'كود الجهاز غير صحيح. راجعه مع العميل.',
+          AdminError.oldLicense => 'هذه الرخصة من إصدار قديم. استخدم «نقل لجهاز» مع كود الجهاز.',
           AdminError.invalid => 'راجع البيانات المدخلة.',
           AdminError.notEmpty => 'لا يمكن الاسترجاع إلا على تطبيق فارغ.',
         },
@@ -410,7 +411,7 @@ class _HomeState extends State<_HomePage> {
                           ? const EmptyState(
                               icon: Icons.storefront_outlined,
                               message: 'لا يوجد عملاء بعد',
-                              hint: 'أضف العميل ثم أصدر له رخصة من طلب التفعيل الذي يرسله.')
+                              hint: 'أضف العميل ثم أصدر له رخصة بكود الجهاز الذي يرسله.')
                           : const EmptyState(
                               icon: Icons.search_off, message: 'لا توجد نتائج مطابقة'),
                     )
@@ -579,7 +580,7 @@ class _CustomerPageState extends State<_CustomerPage> {
                       ListTile(
                         title: Text('${typeNames[LicenseType.values.byName(l.licenseType)]}'),
                         subtitle: Text(
-                            'تنتهي: ${day(l.expiresAt)} · هواتف: ${l.maxRepDevices} · ${ltr(l.platform)}'),
+                            'تنتهي: ${day(l.expiresAt)} · هواتف: ${l.maxRepDevices}'),
                         trailing: _badge(l),
                         onTap: () => _open(_LicensePage(widget.store, _customer, l.licenseId)),
                       ),
@@ -593,7 +594,7 @@ class _CustomerPageState extends State<_CustomerPage> {
 enum _Change { issue, renew, modify, transfer }
 
 /// Choosing the terms and signing. Issuing and transferring need the desktop's
-/// activation request; renewing and modifying keep the same computer.
+/// device code; renewing and modifying keep the same computer.
 class _TermsPage extends StatefulWidget {
   const _TermsPage(this.store, this.customer, {this.change = _Change.issue, this.license});
   final AdminStore store;
@@ -606,49 +607,39 @@ class _TermsPage extends StatefulWidget {
 }
 
 class _TermsState extends State<_TermsPage> with Fields {
-  late final _request = text(), _passphrase = text();
+  late final _device = text(), _passphrase = text();
   late final _devices = text('${widget.license?.maxRepDevices ?? 3}');
   late var _type = widget.license == null
       ? LicenseType.annual
       : LicenseType.values.byName(widget.license!.licenseType);
   DateTime? _endsAt;
-  ActivationRequest? _read;
+  var _valid = false;
   String? _problem;
   var _busy = false;
 
-  bool get _needsRequest => widget.change == _Change.issue || widget.change == _Change.transfer;
+  bool get _needsDevice => widget.change == _Change.issue || widget.change == _Change.transfer;
 
   /// Said under the field, not in a passing message for every letter typed.
-  Future<void> _check() async {
-    final code = _request.text;
-    ActivationRequest? read;
+  void _check() {
     String? problem;
-    if (code.trim().isNotEmpty) {
+    if (_device.text.trim().isNotEmpty) {
       try {
-        read = await widget.store.readRequest(code);
+        widget.store.readDevice(_device.text);
       } on AdminException catch (error) {
         problem = errorText(error);
       }
     }
-    if (!mounted || code != _request.text) return;
     setState(() {
-      _read = read;
       _problem = problem;
+      _valid = problem == null && _device.text.trim().isNotEmpty;
     });
   }
 
   Future<void> _scan() async {
     final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const _ScanPage()));
-    if (code == null) return;
-    _request.text = code;
-    await _check();
-  }
-
-  Future<void> _file() async {
-    final file = await openFile();
-    if (file == null || await file.length() > 64 * 1024) return;
-    _request.text = await file.readAsString();
-    await _check();
+    if (code == null || !mounted) return;
+    _device.text = code;
+    _check();
   }
 
   Future<void> _sign() async {
@@ -661,10 +652,10 @@ class _TermsState extends State<_TermsPage> with Fields {
     );
     String? file;
     await attempt(context, () async {
-      file = _needsRequest
+      file = _needsDevice
           ? await widget.store.issue(
               customerId: widget.customer.id,
-              requestText: _request.text,
+              deviceCode: _device.text,
               terms: terms,
               passphrase: _passphrase.text,
               replacing: widget.license?.licenseId)
@@ -693,46 +684,32 @@ class _TermsState extends State<_TermsPage> with Fields {
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(Space.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (_needsRequest) ...[
+            if (_needsDevice) ...[
               Panel(
-                title: 'طلب التفعيل من جهاز العميل',
+                title: 'كود جهاز العميل',
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    Expanded(
-                        child: OutlinedButton.icon(
-                            onPressed: _scan,
-                            icon: const Icon(Icons.qr_code_scanner),
-                            label: const Text('مسح QR'))),
-                    const SizedBox(width: Space.s),
-                    Expanded(
-                        child: OutlinedButton.icon(
-                            onPressed: _file,
-                            icon: const Icon(Icons.folder_open),
-                            label: const Text('فتح ملف'))),
-                  ]),
+                  const Text('يظهر في شاشة التفعيل على جهاز العميل.'),
+                  const SizedBox(height: Space.sm),
+                  OutlinedButton.icon(
+                      onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: const Text('مسح QR')),
                   const SizedBox(height: Space.sm),
                   TextField(
-                      key: const ValueKey('request'),
-                      controller: _request,
+                      key: const ValueKey('device'),
+                      controller: _device,
+                      minLines: 2,
                       maxLines: 3,
                       textDirection: TextDirection.ltr,
                       autocorrect: false,
                       enableSuggestions: false,
                       onChanged: (_) => _check(),
                       decoration: InputDecoration(
-                          labelText: 'أو الصق الكود', alignLabelWithHint: true, errorText: _problem)),
-                  if (_read case final read?) ...[
+                          labelText: 'أو الصق كود الجهاز', alignLabelWithHint: true, errorText: _problem)),
+                  if (_valid) ...[
                     const SizedBox(height: Space.sm),
                     Row(children: [
                       Icon(Icons.computer, color: context.k.good.ink),
                       const SizedBox(width: Space.s),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(read.businessName, style: context.type.titleSmall),
-                          Text(ltr('${read.platform} · ${read.appVersion} · ${day(read.requestedAt)}'),
-                              style: context.type.bodySmall),
-                        ]),
-                      ),
+                      const Expanded(child: Text('الكود صحيح')),
                     ]),
                   ],
                 ]),
@@ -906,8 +883,7 @@ class _LicensePageState extends State<_LicensePage> with Fields {
               ),
               const SizedBox(height: Space.sm),
               FactRow('تنتهي', day(license.expiresAt)),
-              FactRow('هواتف المندوبين', '${license.maxRepDevices}'),
-              FactRow('نظام التشغيل', ltr(license.platform), last: true),
+              FactRow('هواتف المندوبين', '${license.maxRepDevices}', last: true),
               const SizedBox(height: Space.m),
               FilledButton(onPressed: () => _change(_Change.renew), child: const Text('تجديد')),
               const SizedBox(height: Space.s),
@@ -1034,6 +1010,15 @@ class _KeyPageState extends State<_KeyPage> with Fields {
       );
 }
 
+bool _isDeviceCode(String text) {
+  try {
+    DeviceCode.decode(text);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
 class _ScanPage extends StatefulWidget {
   const _ScanPage();
 
@@ -1046,10 +1031,10 @@ class _ScanState extends State<_ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مسح طلب التفعيل')),
+        appBar: AppBar(title: const Text('مسح كود الجهاز')),
         body: MobileScanner(onDetect: (capture) {
           final value = capture.barcodes.firstOrNull?.rawValue;
-          if (_done || value == null || !value.startsWith(requestPrefix)) return;
+          if (_done || value == null || !_isDeviceCode(value)) return;
           _done = true;
           Navigator.pop(context, value);
         }),

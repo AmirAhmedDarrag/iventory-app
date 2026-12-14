@@ -5,12 +5,12 @@
 | Build | State |
 |---|---|
 | macOS desktop (Intel and Apple silicon) | built in release mode; starts; signed ad hoc only, not notarized |
-| Android representative and admin, 1.0.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
+| Android representative 1.0.0 and admin 1.1.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
 | iOS representative and admin | compile in release mode without signing; no installable file |
 | Windows desktop | **not built**: needs a Windows PC or CI runner |
 
 ## Before the first real release
-1. **Licence key.** In the admin app create the signing key, back it up, and copy the `LICENSE_KEYS=...` line it shows. A desktop built without it cannot be activated.
+1. **Licence key.** In the admin app create the signing key, back it up, and put the value of the `LICENSE_KEYS=...` line it shows in `ownerLicenseKeys` (`apps/desktop/lib/src/fingerprint.dart`). A desktop built without it cannot be activated.
 2. **Android signing: done on 2026-12-14.** The keys are outside the repository; back them up. Certificates (SHA-256, public): representative `05f10cd3…8d93209f`, admin `7d5f3ebd…13a24e1`. On a new computer, copy the backed-up keys there (never create new ones: losing them means updates cannot be installed over the old application) and add `apps/<app>/android/key.properties`:
    ```
    storeFile=/absolute/path/to/release.jks
@@ -25,8 +25,8 @@
 ## Build commands
 From the application's folder. Desktop (on the matching computer):
 ```bash
-flutter build macos --release --dart-define=LICENSE_KEYS=<keyId>:<key>
-flutter build windows --release --dart-define=LICENSE_KEYS=<keyId>:<key>
+flutter build macos --release
+flutter build windows --release
 ```
 Phones:
 ```bash

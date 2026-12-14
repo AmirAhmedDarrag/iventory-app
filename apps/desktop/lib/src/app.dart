@@ -7,6 +7,7 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'screens/auth_screens.dart';
+import 'screens/license_screen.dart';
 import 'screens/shell.dart';
 import 'services.dart';
 import 'state.dart';
@@ -69,13 +70,22 @@ class _Root extends ConsumerWidget {
           error: (error, _) => FormPage(
               title: Strings.of(context).startupFailed,
               children: [SelectableText(error is DatabaseOpenException ? error.reason : '$error')]),
-          data: (Services services) {
-            if (ref.watch(sessionProvider) != null) return const Shell();
-            return ref.watch(hasUsersProvider).maybeWhen(
-                  data: (hasUsers) => hasUsers ? const SignInScreen() : const FirstRunScreen(),
-                  orElse: () => const _Opening(),
-                );
-          },
+          data: (Services services) =>
+              // Another data set has its own gate.
+              LicenseGate(key: ObjectKey(services), child: const _Home()),
+        );
+  }
+}
+
+class _Home extends ConsumerWidget {
+  const _Home();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(sessionProvider) != null) return const Shell();
+    return ref.watch(hasUsersProvider).maybeWhen(
+          data: (hasUsers) => hasUsers ? const SignInScreen() : const FirstRunScreen(),
+          orElse: () => const _Opening(),
         );
   }
 }

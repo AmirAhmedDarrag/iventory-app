@@ -11,7 +11,7 @@ flowchart LR
     M <-->|pinned TLS, mDNS / QR| D
   end
   L[License Admin app<br/>owner's phone] -. signed file / QR .-> D
-  D -. activation request .-> L
+  D -. device code .-> L
 ```
 The License Admin app never talks to the desktop over a network.
 

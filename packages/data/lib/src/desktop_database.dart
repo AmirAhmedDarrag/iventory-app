@@ -10,7 +10,8 @@ class DesktopDatabase extends _$DesktopDatabase {
   DesktopDatabase(super.executor);
 
   /// Set from the licence by [Licensing.enforce]; the desktop app applies it at
-  /// startup and every hour. False stops new documents, postings, trips and pairing.
+  /// startup and every hour. False stops new documents, postings, trips and pairing,
+  /// behind the activation page that then covers the screen.
   bool licensed = true;
   int? maxRepDevices;
 

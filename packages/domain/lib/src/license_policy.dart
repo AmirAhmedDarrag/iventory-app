@@ -1,32 +1,10 @@
-/// What the desktop may do in each licence state (docs/LICENSING.md §8).
-/// Data is never deleted or hidden because of a licence.
+/// Whether the desktop opens in each licence state (docs/LICENSING.md §8).
+/// Data is never deleted because of a licence; it waits for the next one.
 library;
 
-enum LicenseState { unlicensed, notStarted, valid, expiringSoon, grace, expired, revoked, otherComputer }
+enum LicenseState { unlicensed, notStarted, valid, expiringSoon, expired, revoked, otherComputer }
 
-enum ProtectedAction {
-  view,
-  exportData,
-  backup,
-  restore,
-  importLicense,
-  receiveFieldUploads,
-  createDocuments,
-  postTransactions,
-  manageTrips,
-  pairDevices,
+extension LicenseAccess on LicenseState {
+  /// Anything else shows the activation page and nothing more.
+  bool get isActive => this == LicenseState.valid || this == LicenseState.expiringSoon;
 }
-
-const _alwaysAllowed = {
-  ProtectedAction.view,
-  ProtectedAction.exportData,
-  ProtectedAction.backup,
-  ProtectedAction.restore,
-  ProtectedAction.importLicense,
-  ProtectedAction.receiveFieldUploads,
-};
-
-bool isAllowed(LicenseState state, ProtectedAction action) => switch (state) {
-      LicenseState.valid || LicenseState.expiringSoon || LicenseState.grace => true,
-      _ => _alwaysAllowed.contains(action),
-    };
