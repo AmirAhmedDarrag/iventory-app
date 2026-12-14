@@ -45,11 +45,16 @@ class _HomeState extends State<HomeScreen> {
               title: Text(switch (_tab) { 1 => s.navCustomers, 2 => s.navMyStock, _ => s.navRecords }),
               actions: [AccountButton(c)],
             ),
-      body: IndexedStack(index: _tab, children: [
-        _Today(c),
-        CustomersTab(c),
-        StockTab(c),
-        RecordsTab(c),
+      body: Column(children: [
+        if (c.isDemo) _DemoBar(c),
+        Expanded(
+          child: IndexedStack(index: _tab, children: [
+            _Today(c),
+            CustomersTab(c),
+            StockTab(c),
+            RecordsTab(c),
+          ]),
+        ),
       ]),
       bottomNavigationBar: DecoratedBox(
         position: DecorationPosition.foreground,
@@ -74,6 +79,31 @@ class _HomeState extends State<HomeScreen> {
                 label: s.navRecords),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Says on every place that none of this is real, and is the way out.
+class _DemoBar extends StatelessWidget {
+  const _DemoBar(this.controller);
+  final RepController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final tint = StatusTone.warning.of(context.k);
+    return Material(
+      color: tint.ground,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: Space.m, end: Space.xs),
+        child: Row(children: [
+          Expanded(child: Text(s.demoBar, style: context.type.labelMedium!.copyWith(color: tint.ink))),
+          TextButton(
+              style: TextButton.styleFrom(foregroundColor: tint.ink),
+              onPressed: controller.signOut,
+              child: Text(s.demoLeave)),
+        ]),
       ),
     );
   }
@@ -237,6 +267,9 @@ class _Round extends StatelessWidget {
               Text(customer.customer.name,
                   style: context.type.headlineSmall!.copyWith(color: k.onPanel), maxLines: 2),
               if (customer.customer.address != null) Text(customer.customer.address!, style: muted),
+              if (customer.hasInvoice)
+                Text(s.officeInvoiceReady,
+                    style: context.type.bodyMedium!.copyWith(color: Palette.mango, fontWeight: FontWeight.w600)),
               const SizedBox(height: Space.sm),
               FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Palette.mango, foregroundColor: Palette.ink),

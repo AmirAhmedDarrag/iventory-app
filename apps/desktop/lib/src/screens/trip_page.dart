@@ -6,6 +6,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'office_invoice.dart';
 import 'other_screens.dart';
 import 'settlement_page.dart';
 
@@ -29,6 +30,7 @@ typedef _Data = ({
   List<StockRow> custody,
   List<({String number, StockHandover handover})> handovers,
   List<IncomingOperation> confirmations,
+  List<PreparedDetail> invoices,
 });
 
 class TripPage extends ConsumerStatefulWidget {
@@ -72,6 +74,10 @@ class _TripPageState extends ConsumerState<TripPage> {
       custody: await ref.services.inventory.representativeStock(summary.trip.representativeId),
       handovers: await _distribution.handovers(widget.tripId),
       confirmations: await ref.services.inbox.incoming(type: 'load_confirmation', tripId: widget.tripId),
+      invoices: [
+        for (final v in await ref.services.officeInvoices.ofTrip(widget.tripId))
+          if (v.invoice.status != OfficeInvoices.cancelled) v
+      ],
     );
     if (mounted) setState(() => _data = data);
   }
@@ -99,11 +105,15 @@ class _TripPageState extends ConsumerState<TripPage> {
     }
   }
 
+  Future<void> _refresh() async {
+    _message = null;
+    await _load();
+  }
+
   Future<void> _open(Widget dialog) async {
     if (!await showForm(context, dialog)) return;
     // The last scan's message no longer describes what is on screen.
-    _message = null;
-    await _load();
+    await _refresh();
   }
 
   Future<void> _onScan(String orderId, String code) async {
@@ -130,6 +140,11 @@ class _TripPageState extends ConsumerState<TripPage> {
     final mayLoad = status == TripStatus.planned || status == TripStatus.loading || status == TripStatus.inProgress;
 
     final goods = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (mayLoad || data.invoices.isNotEmpty) ...[
+        OfficeInvoicesPanel(
+            summary: data.summary, customers: data.customers, invoices: data.invoices, open: mayLoad, changed: _refresh),
+        const SizedBox(height: Space.m),
+      ],
       if (mayLoad) ...[_loadPanel(s, data), const SizedBox(height: Space.m)],
       _custody(s, data, status),
     ]);

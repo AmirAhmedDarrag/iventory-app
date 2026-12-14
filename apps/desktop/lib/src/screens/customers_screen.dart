@@ -6,6 +6,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'excel_screen.dart';
 import 'other_screens.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
@@ -103,6 +104,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
     return DeskPage(
       title: s.navCustomers,
       actions: [
+        const ExcelButton({ExcelSheet.customers}),
         if (may) FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: Text(s.addCustomer))
       ],
       toolbar: Row(children: [

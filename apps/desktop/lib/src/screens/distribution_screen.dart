@@ -5,6 +5,7 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'excel_screen.dart';
 import 'trip_page.dart';
 
 class DistributionScreen extends StatelessWidget {
@@ -14,7 +15,11 @@ class DistributionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return TabbedPage(
-        title: s.navDistribution, tabs: [(s.trips, const _Trips()), (s.routes, const _Routes())]);
+        title: s.navDistribution,
+        actions: const [
+          ExcelButton({ExcelSheet.routes, ExcelSheet.trips, ExcelSheet.loads, ExcelSheet.prepared})
+        ],
+        tabs: [(s.trips, const _Trips()), (s.routes, const _Routes())]);
   }
 }
 

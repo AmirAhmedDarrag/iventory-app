@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
@@ -8,6 +11,8 @@ import '../services.dart';
 import '../state.dart';
 import 'common.dart';
 import 'language_button.dart';
+import 'paper_head.dart';
+import 'recover_screen.dart';
 import 'restore.dart';
 
 const minPassphraseLength = 12;
@@ -21,6 +26,8 @@ class FirstRunScreen extends ConsumerStatefulWidget {
 
 class _FirstRunState extends ConsumerState<FirstRunScreen> {
   final _business = TextEditingController();
+  final _line = TextEditingController();
+  Uint8List? _logo;
   final _name = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
@@ -31,7 +38,7 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
 
   @override
   void dispose() {
-    for (final c in [_business, _name, _username, _password, _passphrase]) {
+    for (final c in [_business, _line, _name, _username, _password, _passphrase]) {
       c.dispose();
     }
     super.dispose();
@@ -55,7 +62,12 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
       await services.secrets.write(recoveryPassphraseName, _passphrase.text);
       final actor = await services.accounts.createOwner(
           username: _username.text, displayName: _name.text, password: _password.text);
-      await services.settings.write(AppSettings.businessNameKey, _business.text.trim());
+      await services.officeInvoices.savePaperHead(actor, (
+        business: _business.text,
+        line: _line.text,
+        logo: _logo == null ? '' : base64Encode(_logo!),
+        warehouse: false,
+      ));
       ref.invalidate(hasUsersProvider);
       ref.read(sessionProvider.notifier).signIn(actor);
     } catch (e, stack) {
@@ -69,8 +81,10 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    Widget field(TextEditingController c, String label) =>
-        TextField(controller: c, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: label));
+    Widget field(TextEditingController c, String label, {String? helper}) => TextField(
+        controller: c,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(labelText: label, helperText: helper));
     Widget secret(TextEditingController c, String label, {String? helper}) => PasswordField(
         controller: c,
         label: label,
@@ -84,6 +98,8 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
         actions: const [AppearanceButton(), LanguageButton()],
         children: [
           field(_business, s.businessName),
+          field(_line, s.paperLine, helper: s.paperLineHint),
+          LogoField(value: _logo, onChanged: (logo) => setState(() => _logo = logo)),
           Row(children: [
             Expanded(child: field(_name, s.displayName)),
             const SizedBox(width: Space.sm),
@@ -124,6 +140,15 @@ class _SignInState extends ConsumerState<SignInScreen> {
     _username.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  Future<void> _recover() async {
+    final username =
+        await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const RecoverScreen()));
+    if (username == null || !mounted) return;
+    _username.text = username;
+    _password.clear();
+    setState(() => _error = null);
   }
 
   Future<void> _signIn() async {
@@ -171,6 +196,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
               onSubmitted: (_) => _signIn()),
           ErrorText(_error),
           FilledButton(onPressed: _busy ? null : _signIn, child: Text(s.signIn)),
+          TextButton(onPressed: _busy ? null : _recover, child: Text(s.forgotLink)),
         ]);
   }
 }

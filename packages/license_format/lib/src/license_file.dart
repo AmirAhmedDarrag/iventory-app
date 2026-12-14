@@ -141,6 +141,17 @@ class License {
   }
 }
 
+/// The product owner's answer to one [ResetCode]: lets the owner account of that
+/// computer choose a new password, once. It carries no password itself.
+typedef PasswordReset = ({String device, String request});
+
+PasswordReset parsePasswordReset(Map<String, Object?> payload) {
+  if (payload case {'kind': 'password_reset', 'device': final String device, 'request': final String request}) {
+    return (device: device, request: request);
+  }
+  throw _malformed;
+}
+
 typedef Revocation = ({String licenseId, int sequence, int revokedAt, String reason});
 
 Revocation parseRevocation(Map<String, Object?> payload) {

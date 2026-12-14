@@ -14,6 +14,7 @@ dependencies:
   path: ^1.9.1
   sqlite3: ^3.9.3
   uuid: ^4.7.0
+  xml: ^7.1.0
   khazanti_domain:
     path: ../domain
   khazanti_license_format:

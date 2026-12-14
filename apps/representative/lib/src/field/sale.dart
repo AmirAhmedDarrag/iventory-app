@@ -10,11 +10,13 @@ import 'common.dart';
 
 typedef _CartLine = ({SaleLine line, PricedLine priced});
 
-/// Builds one invoice. Pops the invoice id once saved.
+/// Builds one invoice, or delivers [office], which begins with what the office
+/// put on it. Pops the invoice id once saved.
 class SaleScreen extends StatefulWidget {
-  const SaleScreen(this.controller, this.customer, {super.key});
+  const SaleScreen(this.controller, this.customer, {super.key, this.office});
   final RepController controller;
   final LocalCustomer customer;
+  final OfficeInvoice? office;
 
   @override
   State<SaleScreen> createState() => _SaleState();
@@ -33,6 +35,30 @@ class _SaleState extends State<SaleScreen> {
   void initState() {
     super.initState();
     _find('');
+    _fill();
+  }
+
+  Future<void> _fill() async {
+    final lines = <_CartLine>[];
+    for (final office in widget.office?.lines ?? const <OfficeLine>[]) {
+      final line = SaleLine(
+          productId: office.productId, unitId: office.unitId, quantity: office.quantity, office: office);
+      lines.add((line: line, priced: await widget.controller.field.price(widget.customer.id, line)));
+    }
+    if (mounted && lines.isNotEmpty) setState(() => _cart.addAll(lines));
+  }
+
+  /// The customer takes more or less of a line than the office printed.
+  Future<void> _change(int index, int by) async {
+    final was = _cart[index];
+    final quantity = was.line.quantity + by;
+    if (quantity < 1) return;
+    final line = SaleLine(
+        productId: was.line.productId, unitId: was.line.unitId, quantity: quantity, office: was.line.office);
+    final priced = await widget.controller.field.price(widget.customer.id, line);
+    if (mounted && index < _cart.length && _cart[index] == was) {
+      setState(() => _cart[index] = (line: line, priced: priced));
+    }
   }
 
   @override
@@ -81,9 +107,9 @@ class _SaleState extends State<SaleScreen> {
     final totals = InvoiceTotals(_cart.map((l) => l.priced.amounts));
     final paid = _partial ?? totals.total;
     return FormScreen(
-      title: s.newSale,
+      title: widget.office == null ? s.newSale : '${s.invoiceWord} ${ltr(widget.office!.number)}',
       subtitle: widget.customer.name,
-      unsaved: _cart.isNotEmpty,
+      unsaved: widget.office == null && _cart.isNotEmpty,
       saveLabel: s.saveInvoice,
       summary: _cart.isEmpty
           ? null
@@ -103,9 +129,17 @@ class _SaleState extends State<SaleScreen> {
           throw const FieldException(FieldError.invalid);
         }
         return widget.controller.field
-            .sell(customerId: widget.customer.id, lines: [for (final l in _cart) l.line], paid: paid);
+            .sell(
+                customerId: widget.customer.id,
+                lines: [for (final l in _cart) l.line],
+                paid: paid,
+                preparedId: widget.office?.id);
       },
       children: (context, setForm) => [
+        if (widget.office case final office?) ...[
+          NoticeBar(s.deliverInvoiceHint),
+          if (office.note != null) Text(office.note!),
+        ],
         if (_cart.isNotEmpty) ...[
           Text('${s.cartWord} (${_cart.length})', style: context.type.titleSmall),
           Card(
@@ -118,9 +152,14 @@ class _SaleState extends State<SaleScreen> {
                   title: Text(item.priced.product.name),
                   subtitle: Text([
                     '${item.line.quantity} ${item.priced.unit.name} × ${money(item.priced.unitPrice)}',
-                    if (item.line.discount > 0) '${s.discount} ${money(item.line.discount)}',
+                    if (item.priced.amounts.discount > 0) '${s.discount} ${money(item.priced.amounts.discount)}',
                   ].join(' · ')),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (item.line.office != null) ...[
+                      IconButton(
+                          tooltip: s.fewer, onPressed: () => _change(i, -1), icon: const Icon(Icons.remove)),
+                      IconButton(tooltip: s.increase, onPressed: () => _change(i, 1), icon: const Icon(Icons.add)),
+                    ],
                     Text(money(item.priced.amounts.total), style: context.type.titleSmall),
                     IconButton(
                         tooltip: s.remove,

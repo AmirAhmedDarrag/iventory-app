@@ -25,7 +25,7 @@ Future<Map<String, String?>> _macIdentifiers() async {
 /// The owner's public keys, `<keyId>:<key>[,...]`, as the License Administration
 /// app shows them. Add a new key when changing keys; keep the old ones, or
 /// licences already given out stop working. Public, so safe to commit.
-const ownerLicenseKeys = '';
+const ownerLicenseKeys = 'klG_Lofwn:lG_LofwnwPuFWpYNK4543mswD888PGSrGy1LlTqlRoE';
 
 /// [ownerLicenseKeys], or other keys for a trial build:
 /// `--dart-define=LICENSE_KEYS=<keyId>:<key>`.

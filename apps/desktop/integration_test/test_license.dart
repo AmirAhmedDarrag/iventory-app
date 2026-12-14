@@ -36,6 +36,18 @@ class TestOwner {
     });
   }
 
+  Future<String> reset(String code) {
+    final (:device, :request) = ResetCode.decode(code);
+    return _sign({
+      'kind': 'password_reset',
+      'keyId': 'test',
+      'productId': productId,
+      'device': device,
+      'request': request,
+      'issuedAt': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
   Future<String> revocation({required int sequence}) => _sign({
         'kind': 'revocation',
         'keyId': 'test',

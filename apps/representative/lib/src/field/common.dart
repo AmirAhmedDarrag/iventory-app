@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
@@ -9,6 +10,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../demo.dart';
 import '../rep_controller.dart';
 import '../screens.dart';
 
@@ -322,33 +324,35 @@ class FigureRow extends StatelessWidget {
 }
 
 /// Photos are copied into the app's own folder and kept until the desktop has them.
-class PhotoPicker extends StatelessWidget {
+class PhotoPicker extends ConsumerWidget {
   const PhotoPicker(this.paths, {super.key, required this.onChanged});
   final List<String> paths;
   final VoidCallback onChanged;
 
-  Future<void> _add(BuildContext context, ImageSource source) async {
+  Future<void> _add(WidgetRef ref, ImageSource source) async {
+    final demo = ref.read(demoProvider);
     final picked = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 75);
     if (picked == null) return;
-    final support = await getApplicationSupportDirectory();
-    final folder = Directory(p.join(support.path, 'attachments'));
+    final folder = demo?.photos ??
+        Directory(p.join((await getApplicationSupportDirectory()).path, 'attachments'));
     await folder.create(recursive: true);
     final target = p.join(folder.path, '${DateTime.now().microsecondsSinceEpoch}${p.extension(picked.path)}');
     await File(picked.path).copy(target);
+    if (demo != null) await File(picked.path).delete();
     paths.add(target);
     onChanged();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     return Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
       OutlinedButton.icon(
-          onPressed: () => _add(context, ImageSource.camera),
+          onPressed: () => _add(ref, ImageSource.camera),
           icon: const Icon(Icons.photo_camera_outlined),
           label: Text(s.takePhoto)),
       OutlinedButton.icon(
-          onPressed: () => _add(context, ImageSource.gallery),
+          onPressed: () => _add(ref, ImageSource.gallery),
           icon: const Icon(Icons.photo_outlined),
           label: Text(s.choosePhoto)),
       for (final path in paths)

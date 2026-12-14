@@ -12,9 +12,12 @@ import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/screens/audit_words.dart';
+import 'package:khazanti_desktop/src/screens/excel_screen.dart';
+import 'package:khazanti_desktop/src/screens/office_invoice.dart';
 import 'package:khazanti_desktop/src/screens/pages.dart';
 import 'package:khazanti_desktop/src/services.dart';
 import 'package:khazanti_desktop/src/state.dart';
+import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'test_license.dart';
@@ -25,6 +28,27 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String key) async => values[key];
   @override
   Future<void> write(String key, String value) async => values[key] = value;
+}
+
+/// A made-up mark for a made-up company.
+Future<Uint8List> sampleLogo() async {
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder);
+  canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 400, 400), const Radius.circular(90)),
+      Paint()..color = const Color(0xFF0E5A6B));
+  final sun = Paint()..color = const Color(0xFFFFB020);
+  canvas.drawCircle(const Offset(200, 230), 84, sun);
+  for (var i = 0; i < 5; i++) {
+    canvas.save();
+    canvas.translate(200, 230);
+    canvas.rotate((i - 2) * .62);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-13, -168, 26, 58), const Radius.circular(13)), sun);
+    canvas.restore();
+  }
+  final image = await recorder.endRecording().toImage(400, 400);
+  return fitLogo((await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
 }
 
 /// Opens every page with a fortnight of real sales behind it, in both
@@ -67,9 +91,15 @@ void main() {
     await services.licensing.import(await licensor.license(await services.licensing.deviceCode()));
     await services.refreshLicense();
     await waitFor(find.text(s.firstRunTitle));
-    await services.settings.write(AppSettings.businessNameKey, 'شركة النور للتوزيع');
     await services.accounts.createOwner(username: 'owner', displayName: 'أحمد', password: 'test-password-1');
     final owner = (await services.accounts.signIn('owner', 'test-password-1')).actor!;
+
+    await services.officeInvoices.savePaperHead(owner, (
+      business: 'شركة النور للتوزيع',
+      line: '12 شارع الجمهورية، القاهرة · 01000000000',
+      logo: base64Encode(await sampleLogo()),
+      warehouse: true,
+    ));
 
     // The office.
     final piece = await services.catalog.saveUnit(owner, nameAr: 'قطعة', nameEn: 'Piece', symbol: 'pc');
@@ -220,15 +250,157 @@ void main() {
     await tester.tap(find.text(s.close));
     await tester.pumpAndSettle();
 
+    // A sale from the office itself, part of it paid.
+    Future<void> choose(String label, String option) async {
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(label)).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> type(String label, String text) async {
+      // A press first: the picker took the keyboard from the field last typed in.
+      await tester.tap(find.widgetWithText(TextField, label));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, label), text);
+      await tester.pumpAndSettle();
+    }
+
+    Future<Letterhead> letterhead() async {
+      final head = await services.settings.paperHead();
+      return Letterhead(
+          business: head.business,
+          line: head.line,
+          place: '${s.warehouse}: المخزن الرئيسي',
+          logo: base64Decode(head.logo));
+    }
+
+    await tester.tap(find.widgetWithText(FilledButton, s.newOfficeSale));
+    await waitFor(find.text(s.officeSaleHint));
+    await choose(s.customerWord, 'ماركت السلام');
+    await choose(s.product, 'شاي 250 جم (SKU-1)');
+    await type(s.quantity, '12');
+    await tester.tap(find.text(s.addLine));
+    await tester.pumpAndSettle();
+    await choose(s.product, 'سكر 1 كجم (SKU-2)');
+    await type(s.quantity, '5');
+    await type(s.discount, '10');
+    await choose(s.paidInFull, s.paidPart);
+    await type(s.paidWord, '300');
+    await shot('office-sale-form');
+    // Saving opens the computer's file dialog, which a test cannot answer, so
+    // the same sale is posted behind the form.
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+    final teaUnit = (await services.catalog.unitsOf(products[0])).first.unit.id;
+    final sugarUnit = (await services.catalog.unitsOf(products[1])).first.unit.id;
+    final sale = await services.officeInvoices.sell(owner, warehouseId: warehouse, customerId: shops[2], paid: 30000, lines: [
+      OfficeLineInput(productUnitId: teaUnit, quantity: 12),
+      OfficeLineInput(productUnitId: sugarUnit, quantity: 5, discount: 1000),
+    ]);
+    File('${Directory.systemTemp.path}/khazanti-sale.pdf').writeAsBytesSync(await soldInvoicePdf(
+        s, await services.officeInvoices.paper(sale), head: await letterhead(), arabic: true));
+    await tester.tap(find.text(s.paperHead));
+    await waitFor(find.text(s.paperHeadHint));
+    await tester.pumpAndSettle();
+    await shot('paper-head');
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+
+    // Invoices made out before the next trip, one on the screen and one behind it.
+    final rep2 = await services.accounts
+        .createRepresentative(owner, username: 'rep2', displayName: 'سامح', password: 'test-password-3', code: 'R2');
+    final next = await services.distribution.createTrip(owner,
+        representativeId: rep2, warehouseId: warehouse, date: '2026-06-20', routeId: route);
+    final cartons = [
+      for (final product in products)
+        (await services.catalog.unitsOf(product)).firstWhere((u) => u.unit.factor == 12).unit.id
+    ];
+    await services.officeInvoices.save(owner, tripId: next, customerId: shops.first, note: 'التسليم قبل الظهر', lines: [
+      for (final (i, unit) in cartons.indexed)
+        OfficeLineInput(productUnitId: unit, quantity: i + 1, discount: i == 1 ? 5000 : 0)
+    ]);
+    places.open(DeskPlace.distribution);
+    final number = (await services.distribution.trips(id: next)).single.trip.number;
+    await waitFor(find.textContaining(number));
+    await tester.tap(find.textContaining(number));
+    await waitFor(find.text(s.officeInvoices));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, s.prepareInvoice));
+    await waitFor(find.text(s.addGoodsToLoad));
+    await choose(s.customerWord, 'سوبر ماركت الهدى');
+    await choose(s.product, 'شاي 250 جم (SKU-1)');
+    await type(s.quantity, '10');
+    await tester.tap(find.text(s.addLine));
+    await tester.pumpAndSettle();
+    await choose(s.product, 'أرز 5 كجم (SKU-3)');
+    await type(s.quantity, '2');
+    await type(s.discount, '20');
+    await shot('office-invoice-form');
+    // The second line is still in the fields, and counts.
+    await tester.tap(find.widgetWithText(FilledButton, s.save));
+    await waitFor(find.textContaining('INV-000003'));
+    await shot('office-invoices');
+    final made = await services.officeInvoices.ofTrip(next);
+    expect(made.map((v) => v.invoice.total), [made.first.invoice.total, 10 * 3250 + 2 * 18500 - 2000]);
+    final paper = await officeInvoicesPdf(s, made,
+        trip: (await services.distribution.trips(id: next)).single, 
+        head: await letterhead(), arabic: true);
+    File('${Directory.systemTemp.path}/khazanti-invoices.pdf').writeAsBytesSync(paper);
+
+    // Excel: the example, a file with mistakes in it, and a good one.
+    File('${Directory.systemTemp.path}/khazanti-template.xlsx')
+        .writeAsBytesSync(ExcelImport.template(ExcelSheet.values, arabic: true));
+    await services.secrets.write(recoveryPassphraseName, 'words for the test only');
+    await services.settings.write(AppSettings.backupDirectoryKey, directory.path);
+    places.open(DeskPlace.products);
+    await waitFor(find.text(s.fromExcel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.fromExcel));
+    await waitFor(find.text(s.excelStep1));
+    await shot('excel-start');
+    final excel = tester.state<ExcelScreenState>(find.byType(ExcelScreen));
+    Uint8List filled(List<List<Object?>> rows) => Uint8List.fromList(writeWorkbook(rightToLeft: true, [
+          SheetOut('المنتجات', columns: const [], rows: [
+            for (final row in [
+              ['كود المنتج', 'اسم المنتج', 'الوحدة', 'عدد القطع في الوحدة', 'الباركود', 'سعر البيع'],
+              ...rows
+            ])
+              [for (final v in row) (value: v, look: Look.plain)]
+          ])
+        ]));
+    await excel.check('منتجات.xlsx', filled([
+      ['SKU-1', null, null, null, null, 33],
+      ['SKU-9', 'مكرونة 400 جم', 'قطعة', 1, '622009', 'عشرة'],
+      ['SKU-10', null, 'قطعة', 1, '622010', 12],
+      ['SKU-11', 'صلصة 300 جم', 'قطعة', 1, '622000', 9.5],
+    ]));
+    await waitFor(find.text(s.excelProblems(3)));
+    await shot('excel-problems');
+    await excel.check('منتجات.xlsx', filled([
+      ['SKU-1', null, null, null, null, 33],
+      ['SKU-9', 'مكرونة 400 جم', 'قطعة', 1, '622009', 10],
+      ['SKU-9', null, 'كرتونة', 20, null, 190],
+      ['SKU-10', 'ملح 1 كجم', 'قطعة', 1, '622010', 12],
+    ]));
+    await waitFor(find.text(s.excelReady));
+    await shot('excel-ready');
+    await tester.ensureVisible(find.text(s.excelEnter));
+    await tester.tap(find.text(s.excelEnter));
+    await waitFor(find.textContaining(s.excelDone));
+    await shot('excel-done');
+    await tester.tap(find.byType(BackButton));
+    await waitFor(find.text('مكرونة 400 جم'));
+
     // The log speaks in words, and vouches for itself.
     places.open(DeskPlace.audit);
-    await waitFor(find.text(auditWord('approval.approve', true)));
+    await waitFor(find.text(auditWord('excel.imported', true)));
     await tester.tap(find.text(s.auditCheck));
     await waitFor(find.text(s.auditIntact));
     await tester.enterText(find.byType(TextField), 'رحلة');
     await waitFor(find.text(auditWord('trip.in_progress', true)));
     await tester.pumpAndSettle();
-    expect(find.text(auditWord('approval.approve', true)), findsNothing);
+    expect(find.text(auditWord('excel.imported', true)), findsNothing);
     await shot('audit-search');
     for (final row in await services.database.customSelect('SELECT DISTINCT "action" AS a FROM audit_logs').get()) {
       expect(auditWord(row.read<String>('a'), true), isNot(contains(row.read<String>('a'))),

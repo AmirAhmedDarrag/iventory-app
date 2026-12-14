@@ -56,6 +56,14 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
           'takenAt': now,
           // Printed at the top of receipts.
           'business': await AppSettings(db).read(AppSettings.businessNameKey),
+          'paper': await (() async {
+            final head = await AppSettings(db).paperHead();
+            final from = !head.warehouse || tripId.isEmpty
+                ? const <Map<String, Object?>>[]
+                : await rows(
+                    'SELECT w.name FROM trips t JOIN warehouses w ON w.id = t.warehouse_id WHERE t.id = ?', [tripId]);
+            return {'line': head.line, 'logo': head.logo, 'warehouse': from.firstOrNull?['name']};
+          })(),
           // With what the office last wrote about each one.
           'operations': await rows(
               'SELECT o.op_id, o.state, (SELECT a.reason FROM approval_actions a '
@@ -123,6 +131,21 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
                       'SELECT customer_id, visit_order FROM trip_customers WHERE trip_id = ? ORDER BY visit_order',
                       [tripId]),
                 },
+          // Made out at the office, to be delivered and confirmed on this trip.
+          'prepared': [
+            for (final invoice in await rows(
+                'SELECT p.id, p.number, p.customer_id, p.total, p.note FROM prepared_invoices p '
+                'JOIN trips t ON t.id = p.trip_id '
+                "WHERE p.trip_id = ? AND p.status = 'prepared' AND t.status <> 'returned' ORDER BY p.number",
+                [tripId]))
+              {
+                ...invoice,
+                'items': await rows(
+                    'SELECT product_id, product_unit_id, unit_qty, list_price, unit_price, price_source, discount '
+                    'FROM prepared_invoice_items WHERE prepared_id = ? ORDER BY line_no',
+                    [invoice['id']! as String]),
+              }
+          ],
           'stock': await rows(
               'SELECT product_id, batch_id, bucket, qty FROM representative_stock '
               'WHERE representative_id = ? AND qty > 0',

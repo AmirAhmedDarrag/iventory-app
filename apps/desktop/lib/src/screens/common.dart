@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,12 +59,43 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
             )) ??
     false;
 
+/// Asks where, writes the file and says so. With [open] it is then shown in the
+/// computer's own reader, which is where it is printed from.
+Future<void> saveFile(BuildContext context, String name, List<int> bytes, {bool open = false}) async {
+  final s = Strings.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final place = await getSaveLocation(suggestedName: name);
+  if (place == null) return;
+  var message = open ? s.savedOpening : s.saved;
+  try {
+    await File(place.path).writeAsBytes(bytes, flush: true);
+  } catch (error, stack) {
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    message = s.unexpectedError;
+    open = false;
+  }
+  if (open) {
+    try {
+      await Process.start(Platform.isWindows ? 'explorer.exe' : 'open', [place.path],
+          mode: ProcessStartMode.detached);
+    } on ProcessException {
+      message = s.saved;
+    }
+  }
+  messenger.showSnackBar(SnackBar(content: Text(message)));
+}
+
 String recordErrorText(Strings s, Object error) => switch (error) {
       RecordException(field: 'invoice_first') => s.errInvoiceFirst,
       RecordException(field: 'undecided') => s.errDecideFirst,
       RecordException(field: 'exceptions') => s.errExceptionsFirst,
       RecordException(field: 'settlement') => s.errNeedsSettlement,
       RecordException(field: 'balance') => s.errNotEnoughCash,
+      RecordException(field: 'minimum') => s.errMinimum,
+      RecordException(field: 'credit_limit') => s.errCreditLimit,
+      RecordException(field: 'paid') => s.errPaid,
+      RecordException(field: 'whole_units') => s.errOutOfWhole,
+      FormatException(message: 'logo') => s.errLogo,
       RecordException(field: final String f) when f.startsWith('explanation:') => s.errExplain,
       RecordException(error: RecordError.required) => s.errRequired,
       RecordException(error: RecordError.duplicate) => s.errDuplicate,

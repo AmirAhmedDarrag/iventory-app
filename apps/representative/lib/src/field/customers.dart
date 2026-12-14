@@ -67,6 +67,9 @@ class _CustomersState extends State<CustomersTab> {
                             title: row.customer.name,
                             subtitle: row.customer.status == 'pending_approval'
                                 ? Text(s.awaitingApproval, style: TextStyle(color: context.k.warn.ink))
+                                : row.hasInvoice
+                                ? Text(s.officeInvoiceReady,
+                                    style: TextStyle(color: context.k.action, fontWeight: FontWeight.w600))
                                 : (row.customer.address == null ? null : Text(row.customer.address!)),
                             // A payment ahead is money the business owes back, not a debt below zero.
                             label: row.balance < 0 ? s.inCredit : s.owes,
@@ -103,7 +106,7 @@ class _Stop extends StatelessWidget {
   }
 }
 
-typedef _Data = ({FieldCustomer row, LocalVisit? visit, List<Activity> activity, List<LocalCustomerHistoryData> history});
+typedef _Data = ({FieldCustomer row, List<OfficeInvoice> office, LocalVisit? visit, List<Activity> activity, List<LocalCustomerHistoryData> history});
 
 class CustomerPage extends StatelessWidget {
   const CustomerPage(this.controller, this.customerId, {super.key});
@@ -114,6 +117,7 @@ class CustomerPage extends StatelessWidget {
     final field = controller.field;
     return (
       row: (await field.customers()).singleWhere((c) => c.customer.id == customerId),
+      office: await field.prepared(customerId: customerId),
       visit: await field.openVisit(),
       activity: await field.activity(customerId: customerId),
       history: await (field.db.select(field.db.localCustomerHistory)
@@ -127,6 +131,13 @@ class CustomerPage extends StatelessWidget {
     final s = Strings.of(context);
     Future<void> open(Widget screen) async {
       if (await push<Object>(context, screen) != null) controller.changed();
+    }
+
+    Future<void> sell(LocalCustomer customer, [OfficeInvoice? office]) async {
+      final id = await push<Object>(context, SaleScreen(controller, customer, office: office));
+      if (id is! String) return;
+      controller.changed();
+      if (context.mounted) await push<void>(context, ReceiptScreen(controller, id));
     }
 
     String kind(String type) => switch (type) {
@@ -156,6 +167,27 @@ class CustomerPage extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: Space.sm),
+          for (final office in data.office) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.m),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(s.officeInvoiceReady, style: context.type.labelMedium),
+                  const SizedBox(height: Space.xs),
+                  Row(children: [
+                    Expanded(child: Text(ltr(office.number), style: context.type.titleMedium)),
+                    Text(money(office.total), style: context.type.titleLarge),
+                  ]),
+                  const SizedBox(height: Space.sm),
+                  FilledButton.icon(
+                      onPressed: () => sell(customer, office),
+                      icon: const Icon(Icons.fact_check_outlined),
+                      label: Text(s.deliverInvoice)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+          ],
           if (customer.status == 'pending_approval') ...[
             NoticeBar('${s.awaitingApproval}. ${s.newCustomerHint}', tone: StatusTone.warning),
             const SizedBox(height: Space.sm),
@@ -212,12 +244,7 @@ class CustomerPage extends StatelessWidget {
         ]),
         bottomNavigationBar: ActionBar(children: [
           FilledButton.icon(
-              onPressed: () async {
-                final id = await push<Object>(context, SaleScreen(controller, customer));
-                if (id is! String) return;
-                controller.changed();
-                if (context.mounted) await push<void>(context, ReceiptScreen(controller, id));
-              },
+              onPressed: () => sell(customer),
               icon: const Icon(Icons.point_of_sale),
               label: Text(s.sell)),
           const SizedBox(height: Space.s),

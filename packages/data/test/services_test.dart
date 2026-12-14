@@ -37,8 +37,40 @@ void main() {
     await db.close();
     expect(String.fromCharCodes(file.readAsBytesSync().take(16)), isNot(startsWith('SQLite format 3')));
     expect(() => schemaVersionOf(file, 'other-key'), throwsA(anything));
-    expect(schemaVersionOf(file, 'machine-key'), 1);
+    expect(schemaVersionOf(file, 'machine-key'), desktopSchemaVersion);
     db = await openDesktopDatabase(file, 'machine-key');
+  });
+
+  test('a database of the first release is copied, upgraded and keeps its records', () async {
+    Future<Set<String>> schema() async => {
+          for (final row in await db
+              .customSelect("SELECT type || name || replace(replace(ifnull(sql, ''), ' ', ''), char(10), '') AS x "
+                  "FROM sqlite_master WHERE name LIKE '%prepared%' AND name NOT LIKE 'sqlite%'")
+              .get())
+            row.read<String>('x')
+        };
+    await owner();
+    final fresh = await schema();
+    for (final sql in [
+      'DROP TABLE prepared_invoice_items',
+      'DROP TABLE prepared_invoices',
+      'PRAGMA user_version = 1',
+    ]) {
+      await db.customStatement(sql);
+    }
+    await db.close();
+
+    // Nothing is changed unless a copy can be made first.
+    await expectLater(openDesktopDatabase(file, 'machine-key'), throwsA(isA<DatabaseOpenException>()));
+    expect(schemaVersionOf(file, 'machine-key'), 1);
+
+    File? copy;
+    db = await openDesktopDatabase(file, 'machine-key',
+        beforeMigration: () async => copy = copyBeforeUpgrade(file, 'machine-key', directory));
+    expect(schemaVersionOf(copy!, 'machine-key'), 1);
+    expect(schemaVersionOf(file, 'machine-key'), desktopSchemaVersion);
+    expect(await schema(), fresh);
+    expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
   });
 
   test('only one owner can be created, with a strong enough password', () async {
@@ -138,7 +170,7 @@ void main() {
     final backups = BackupService(db, audit, databaseKey: 'machine-key');
     final backup = await backups.create(directory, 'recovery words', BackupKind.manual);
     expect((await backups.history()).single.status, 'ok');
-    expect(await BackupService.verify(backup, 'recovery words'), 1);
+    expect(await BackupService.verify(backup, 'recovery words'), desktopSchemaVersion);
     await expectLater(BackupService.verify(backup, 'machine-key'), throwsA(isA<BackupException>()));
 
     await audit.record('after.backup');

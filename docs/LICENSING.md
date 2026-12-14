@@ -98,3 +98,11 @@ The admin app shows this value after the key is created. It is public. For relea
 - Restoring an older database does not undo a newer licence or revocation on the same computer: the latest files are kept in the secure store and applied again. Wiping that store as well would.
 - The admin backup holds the signing key and all records under the signing passphrase. It can be restored only into an empty installation.
 - Licences issued before 2026-12-14 (format 1) are not accepted. The admin app keeps their records; give them a device code with «نقل لجهاز».
+
+## 12. Recovering the owner's sign-in
+1. On the desktop's sign-in page the owner opens «نسيت اسم المستخدم أو كلمة المرور؟». It shows a recovery code: the computer's fingerprint, a random 8-byte number and a checksum, as text and QR.
+2. License Administration (key-with-arrow button on the customers page) reads the code and names the customer whose licence it issued for that computer. **Call them on their recorded number before signing: whoever uses the answer signs in as the owner.**
+3. Signing gives `{kind: password_reset, productId, device, request, issuedAt, keyId}` in the licence file format. It holds no password.
+4. The desktop checks the signature, the computer and the number, shows the owner's username and takes a new password.
+
+The number is kept in the system's secure store for seven days and cleared when used, so an answer works once, and restoring an older backup does not bring it back. Both applications must be 1.2.0 or later. Consequence: the signing key can now also open a customer's desktop, though only together with a code shown on that computer.

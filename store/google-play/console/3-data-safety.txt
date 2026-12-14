@@ -1,0 +1,34 @@
+إجابات Data safety
+==================
+"Collect" عند جوجل تعني خروج البيانات من الهاتف إلى أي مكان. بيانات هذا التطبيق
+تذهب إلى كمبيوتر الشركة المستخدمة على شبكتها، لا إلى مطوّر التطبيق. الإجابات التالية
+تعلنها كلها، لأن الإعلان الزائد مقبول والناقص مخالفة.
+
+Does your app collect or share any of the required user data types?   Yes
+Is all of the user data collected by your app encrypted in transit?   Yes
+Account creation:   My app does not allow users to create an account
+  ثم: Users can log in with accounts created outside of the app  ->  Yes, from employment or enterprise account
+Do you provide a way for users to request that their data is deleted?   Yes
+  (عن طريق بريد الدعم أو مكتب الشركة، كما في سياسة الخصوصية)
+
+لكل نوع: Collected = Yes، Shared = No، Processed ephemerally = No
+
+النوع                                   Required / Optional   الغرض
+--------------------------------------  --------------------  -----------------------------
+Personal info > Name                    Required              App functionality, Account management
+Personal info > User IDs                Required              App functionality, Account management
+Personal info > Address                 Required              App functionality
+Personal info > Phone number            Optional              App functionality
+Financial info > Purchase history       Required              App functionality
+Financial info > Other financial info   Required              App functionality
+Photos and videos > Photos              Optional              App functionality
+App info and performance > Diagnostics  Required              Analytics
+Device or other IDs                     Required              App functionality, Analytics
+
+ملاحظات
+- Address وPhone هما بيانات عملاء الشركة (المحلات).
+- Diagnostics وجزء Analytics من Device or other IDs سببهما مكتبة Google ML Kit التي
+  تقرأ الباركود. جوجل تذكر أنها ترسل بيانات تشخيص ومعرّفا للتثبيت، بدون صور ولا قيم الباركود:
+  https://developers.google.com/ml-kit/android-data-disclosure
+- لا يوجد تتبع ولا إعلانات ولا موقع جغرافي.
+- راجع الإجابات بنفسك قبل الإرسال. أنت المسؤول عنها أمام جوجل.

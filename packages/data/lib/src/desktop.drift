@@ -356,6 +356,31 @@ CREATE TABLE sales_invoice_items (
   UNIQUE (invoice_id, line_no), CHECK (base_qty = unit_qty * unit_factor)
 ) STRICT;
 
+-- Schema 2. Invoices the office makes out before a trip and prints. They post
+-- nothing: the sale is the representative's, under the number printed here.
+CREATE TABLE prepared_invoices (
+  id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE,
+  trip_id TEXT NOT NULL REFERENCES trips(id), customer_id TEXT NOT NULL REFERENCES customers(id),
+  status TEXT NOT NULL CHECK (status IN ('prepared','delivered','cancelled')),
+  -- The load its goods were added to, while they still can be taken off it.
+  dispatch_order_id TEXT REFERENCES dispatch_orders(id),
+  op_id TEXT UNIQUE REFERENCES sync_operations(op_id),
+  subtotal INTEGER NOT NULL, discount_total INTEGER NOT NULL, tax_total INTEGER NOT NULL, total INTEGER NOT NULL,
+  note TEXT, created_by TEXT NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX ix_prepared_trip ON prepared_invoices (trip_id);
+CREATE TABLE prepared_invoice_items (
+  id TEXT NOT NULL PRIMARY KEY, prepared_id TEXT NOT NULL REFERENCES prepared_invoices(id), line_no INTEGER NOT NULL,
+  product_id TEXT NOT NULL REFERENCES products(id), product_unit_id TEXT NOT NULL REFERENCES product_units(id),
+  product_name_snapshot TEXT NOT NULL, unit_name_snapshot TEXT NOT NULL,
+  unit_factor INTEGER NOT NULL CHECK (unit_factor > 0), unit_qty INTEGER NOT NULL CHECK (unit_qty > 0),
+  list_price INTEGER NOT NULL, unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+  price_source TEXT NOT NULL CHECK (price_source IN ('list','customer','quantity','override')),
+  discount INTEGER NOT NULL CHECK (discount >= 0), tax_rate_bp INTEGER NOT NULL,
+  tax INTEGER NOT NULL, line_total INTEGER NOT NULL,
+  UNIQUE (prepared_id, line_no)
+) STRICT;
+
 ---------------------------------------------------------------- Finance
 CREATE TABLE cashboxes (
   id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL,

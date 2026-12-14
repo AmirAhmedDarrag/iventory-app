@@ -104,9 +104,9 @@ class ActivationPage extends ConsumerWidget {
         if (services.licensing.trustedKeys.isEmpty)
           NoticeBar(s.licNoKey, tone: StatusTone.danger)
         else ...[
-          _Step(1, s.licStepCode, s.licStepCodeHint),
+          NumberedStep(1, s.licStepCode, s.licStepCodeHint),
           const DeviceCodeBox(),
-          _Step(2, s.licStepFile, s.licStepFileHint),
+          NumberedStep(2, s.licStepFile, s.licStepFileHint),
           const LicenseInput(activating: true),
         ],
       ],
@@ -114,8 +114,8 @@ class ActivationPage extends ConsumerWidget {
   }
 }
 
-class _Step extends StatelessWidget {
-  const _Step(this.number, this.title, this.hint);
+class NumberedStep extends StatelessWidget {
+  const NumberedStep(this.number, this.title, this.hint, {super.key});
   final int number;
   final String title, hint;
 
@@ -136,16 +136,18 @@ class _Step extends StatelessWidget {
       ]);
 }
 
-/// This computer's code, to copy or to scan with the owner's phone.
+/// A code to copy or to scan with the product owner's phone: this computer's,
+/// or with [reset] the one that asks for a new password.
 class DeviceCodeBox extends ConsumerStatefulWidget {
-  const DeviceCodeBox({super.key});
+  const DeviceCodeBox({super.key, this.reset = false});
+  final bool reset;
 
   @override
   ConsumerState<DeviceCodeBox> createState() => _DeviceCodeBoxState();
 }
 
 class _DeviceCodeBoxState extends ConsumerState<DeviceCodeBox> {
-  late final _code = ref.services.licensing.deviceCode();
+  late final _code = widget.reset ? ref.services.recovery.code() : ref.services.licensing.deviceCode();
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +167,7 @@ class _DeviceCodeBoxState extends ConsumerState<DeviceCodeBox> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SelectableText(value,
-                  key: const ValueKey('device-code'),
+                  key: ValueKey(widget.reset ? 'reset-code' : 'device-code'),
                   textDirection: TextDirection.ltr,
                   style: context.type.titleSmall),
               const SizedBox(height: Space.s),
@@ -175,7 +177,7 @@ class _DeviceCodeBoxState extends ConsumerState<DeviceCodeBox> {
                     if (context.mounted) say(context, s.copied);
                   },
                   icon: const Icon(Icons.copy),
-                  label: Text(s.licCopyCode)),
+                  label: Text(widget.reset ? s.forgotCopy : s.licCopyCode)),
             ]),
           ),
         ]);
@@ -184,19 +186,27 @@ class _DeviceCodeBoxState extends ConsumerState<DeviceCodeBox> {
   }
 }
 
-/// Takes a licence as a file or a pasted code; a renewal and a revocation come
-/// the same way.
-class LicenseInput extends ConsumerStatefulWidget {
-  const LicenseInput({super.key, this.activating = false});
+/// Takes something the product owner signed, as a file or as pasted text.
+class SignedInput extends StatefulWidget {
+  const SignedInput({
+    super.key,
+    required this.fileLabel,
+    required this.pasteLabel,
+    required this.useLabel,
+    required this.emptyError,
+    required this.badFile,
+    required this.onText,
+  });
+  final String fileLabel, pasteLabel, useLabel, emptyError, badFile;
 
-  /// Opens the application afterwards, so success is said before it does.
-  final bool activating;
+  /// Uses the text and returns what is wrong with it, or null.
+  final Future<String?> Function(String text) onText;
 
   @override
-  ConsumerState<LicenseInput> createState() => _LicenseInputState();
+  State<SignedInput> createState() => _SignedInputState();
 }
 
-class _LicenseInputState extends ConsumerState<LicenseInput> {
+class _SignedInputState extends State<SignedInput> {
   final _code = TextEditingController();
   var _busy = false;
   String? _error;
@@ -208,43 +218,105 @@ class _LicenseInputState extends ConsumerState<LicenseInput> {
   }
 
   Future<void> _openFile() async {
-    final s = Strings.of(context);
-    final file = await openFile(acceptedTypeGroups: [
-      XTypeGroup(label: s.navLicense, extensions: const ['kzlic', 'txt']),
+    final file = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(label: 'kzlic', extensions: ['kzlic', 'txt']),
     ]);
     if (file == null) return;
     try {
-      // A licence is a few hundred characters; anything large is the wrong file.
+      // A few hundred characters; anything large is the wrong file.
       if (await file.length() > 64 * 1024) throw const FormatException();
-      await _import(await file.readAsString());
+      await _use(await file.readAsString());
     } on Exception {
       // Not text, or it cannot be read.
-      if (mounted) setState(() => _error = s.licBadFile);
+      if (mounted) setState(() => _error = widget.badFile);
     }
   }
 
-  Future<void> _import(String text) async {
+  Future<void> _use(String text) async {
     if (_busy) return;
-    final s = Strings.of(context);
-    if (text.trim().isEmpty) return setState(() => _error = s.licPasteFirst);
-    final services = ref.services;
+    if (text.trim().isEmpty) return setState(() => _error = widget.emptyError);
     setState(() {
       _busy = true;
       _error = null;
     });
+    String? problem;
+    try {
+      problem = await widget.onText(text);
+      if (problem == null && mounted) _code.clear();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = problem;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_error != null) ...[
+        NoticeBar(_error!, tone: StatusTone.danger),
+        const SizedBox(height: Space.sm),
+      ],
+      FilledButton.icon(
+          onPressed: _busy ? null : _openFile,
+          icon: const Icon(Icons.upload_file),
+          label: Text(widget.fileLabel)),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        child: Row(children: [
+          const Expanded(child: Divider()),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+              child: Text(s.licOr, style: context.type.bodySmall)),
+          const Expanded(child: Divider()),
+        ]),
+      ),
+      TextField(
+          key: const ValueKey('license-code'),
+          controller: _code,
+          minLines: 2,
+          maxLines: 4,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: widget.pasteLabel, alignLabelWithHint: true)),
+      const SizedBox(height: Space.sm),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: OutlinedButton(onPressed: _busy ? null : () => _use(_code.text), child: Text(widget.useLabel)),
+      ),
+    ]);
+  }
+}
+
+/// Takes a licence; a renewal and a revocation come the same way.
+class LicenseInput extends ConsumerStatefulWidget {
+  const LicenseInput({super.key, this.activating = false});
+
+  /// Opens the application afterwards, so success is said before it does.
+  final bool activating;
+
+  @override
+  ConsumerState<LicenseInput> createState() => _LicenseInputState();
+}
+
+class _LicenseInputState extends ConsumerState<LicenseInput> {
+  Future<String?> _import(String text) async {
+    final s = Strings.of(context);
+    final services = ref.services;
     try {
       await services.licensing.import(text);
       final status = await services.licensing.status();
       if (widget.activating && status.isActive && mounted) await _celebrate(status.license!);
       await services.refreshLicense();
-      _code.clear();
       if (!widget.activating && mounted && status.isActive) say(context, s.licImported);
+      return null;
     } on LicenseException catch (e) {
-      if (mounted) setState(() => _error = _rejection(s, e.reason));
+      return _rejection(s, e.reason);
     } on DeviceFingerprintException {
-      if (mounted) setState(() => _error = s.licNoDeviceCode);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      return s.licNoDeviceCode;
     }
   }
 
@@ -271,36 +343,13 @@ class _LicenseInputState extends ConsumerState<LicenseInput> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_error != null) ...[
-        NoticeBar(_error!, tone: StatusTone.danger),
-        const SizedBox(height: Space.sm),
-      ],
-      FilledButton.icon(
-          onPressed: _busy ? null : _openFile, icon: const Icon(Icons.upload_file), label: Text(s.licOpenFile)),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.sm),
-        child: Row(children: [
-          const Expanded(child: Divider()),
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              child: Text(s.licOr, style: context.type.bodySmall)),
-          const Expanded(child: Divider()),
-        ]),
-      ),
-      TextField(
-          key: const ValueKey('license-code'),
-          controller: _code,
-          minLines: 2,
-          maxLines: 4,
-          textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: s.licPaste, alignLabelWithHint: true)),
-      const SizedBox(height: Space.sm),
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: OutlinedButton(onPressed: _busy ? null : () => _import(_code.text), child: Text(s.licUseCode)),
-      ),
-    ]);
+    return SignedInput(
+        fileLabel: s.licOpenFile,
+        pasteLabel: s.licPaste,
+        useLabel: s.licUseCode,
+        emptyError: s.licPasteFirst,
+        badFile: s.licBadFile,
+        onText: _import);
   }
 }
 

@@ -124,6 +124,20 @@ class Accounts {
     await _audit.record('user.password_reset', userId: actor.userId, entity: 'user', entityId: userId);
   }
 
+  /// Owner accounts that may sign in.
+  Future<List<User>> owners() => (_db.select(_db.users)
+        ..where((u) => u.roleId.equals(Role.owner.code) & u.isActive.equals(1))
+        ..orderBy([(u) => OrderingTerm.asc(u.username)]))
+      .get();
+
+  /// Without anyone signed in, so only [Recovery] may call it, after checking
+  /// the product owner's answer. Other people ask their owner instead.
+  Future<void> recoverOwner(String userId, String password) async {
+    if (!(await owners()).any((u) => u.id == userId)) throw const AccountException(AccountError.invalidInput);
+    await _setPassword(userId, password);
+    await _audit.record('user.password_recovered', entity: 'user', entityId: userId);
+  }
+
   /// One's own password. Wrong guesses of the old one count towards the lock.
   Future<void> changePassword(Actor actor, {required String current, required String next}) async {
     final user = await (_db.select(_db.users)..where((u) => u.id.equals(actor.userId))).getSingle();

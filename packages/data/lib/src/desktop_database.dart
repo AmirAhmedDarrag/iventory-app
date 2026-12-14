@@ -3,7 +3,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 part 'desktop_database.g.dart';
 
-const desktopSchemaVersion = 1;
+const desktopSchemaVersion = 2;
 
 @DriftDatabase(include: {'desktop.drift'})
 class DesktopDatabase extends _$DesktopDatabase {
@@ -25,8 +25,12 @@ class DesktopDatabase extends _$DesktopDatabase {
           await _seed();
         },
         onUpgrade: (m, from, to) async {
-          // No released versions yet. Steps are added here, one per version.
-          throw StateError('No migration from schema $from to $to');
+          // One step per version, each for a database that had the one before.
+          if (from < 2) {
+            await m.createTable(preparedInvoices);
+            await m.createIndex(ixPreparedTrip);
+            await m.createTable(preparedInvoiceItems);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

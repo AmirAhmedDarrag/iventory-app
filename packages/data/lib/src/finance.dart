@@ -277,6 +277,8 @@ FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id =
         final invoice =
             await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
         if (invoice.status != 'posted') throw const RecordException(RecordError.inUse, 'invoice');
+        // One made out at the office is undone with its goods and its cash, by [OfficeInvoices].
+        if (invoice.representativeId == null) throw const RecordException(RecordError.inUse, 'office');
         await customerEntry(actor, invoice.customerId, -invoice.total,
             type: 'reversal', sourceType: 'invoice', sourceId: invoiceId);
         await (db.update(db.salesInvoices)..where((v) => v.id.equals(invoiceId)))

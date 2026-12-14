@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'letterhead.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -38,13 +39,21 @@ class Paper extends StatelessWidget {
 
 /// The top of a receipt: whose it is, then what it is.
 class PaperHeading extends StatelessWidget {
-  const PaperHeading({super.key, required this.business, required this.title});
-  final String business, title;
+  const PaperHeading({super.key, required this.head, required this.title});
+  final Letterhead head;
+  final String title;
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        Text(business,
+        if (head.logo case final logo?)
+          Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: Image.memory(logo,
+                  height: 56, fit: BoxFit.contain, gaplessPlayback: true, filterQuality: FilterQuality.medium)),
+        Text(head.business,
             textAlign: TextAlign.center, style: context.type.titleLarge!.copyWith(fontWeight: FontWeight.w700)),
+        for (final small in [head.line, head.place])
+          if (small.isNotEmpty) Text(small, textAlign: TextAlign.center, style: context.type.bodySmall),
         Text(title, textAlign: TextAlign.center, style: context.type.bodyMedium),
         const SizedBox(height: Space.s),
         const Divider(color: Colors.black, thickness: 1.5),

@@ -163,7 +163,11 @@ abstract final class DeviceCode {
       throw ArgumentError('Fingerprint must be 32 bytes');
     }
     final checksum = sha256.convert(fingerprint).bytes.sublist(0, _checksumLength);
-    final raw = _base32Encode([...fingerprint, ...checksum]);
+    return _groups([...fingerprint, ...checksum]);
+  }
+
+  static String _groups(List<int> data) {
+    final raw = _base32Encode(data);
     final groups = <String>[];
     for (var i = 0; i < raw.length; i += 5) {
       groups.add(raw.substring(i, i + 5 > raw.length ? raw.length : i + 5));
@@ -234,6 +238,40 @@ abstract final class DeviceCode {
     // the same bytes.
     if (buffer != 0) return null;
     return out;
+  }
+}
+
+/// What a computer shows when its owner cannot sign in: which computer it is
+/// and a number used once, in the same alphabet as [DeviceCode]. Longer than a
+/// device code, so neither is taken for the other.
+abstract final class ResetCode {
+  static const nonceLength = 8;
+
+  static List<int> _checksum(List<int> data) =>
+      sha256.convert([...utf8.encode('khazanti-reset-v1'), ...data]).bytes.sublist(0, 2);
+
+  static String encode(String device, List<int> nonce) {
+    final fingerprint = DeviceCode.decode(device);
+    if (nonce.length != nonceLength) throw ArgumentError('The number must be $nonceLength bytes');
+    final data = [...fingerprint, ...nonce];
+    return DeviceCode._groups([...data, ..._checksum(data)]);
+  }
+
+  /// The computer's fingerprint and the number, both in hex. Throws
+  /// [FormatException] for anything else, a mistyped code included.
+  static ({String device, String request}) decode(String input) {
+    final compact = input.replaceAll(RegExp(r'[\s\-]'), '').toUpperCase();
+    final bytes =
+        DeviceCode._base32Decode(compact.replaceAll('O', '0').replaceAll(RegExp('[IL]'), '1'));
+    if (bytes == null || bytes.length != 32 + nonceLength + 2) {
+      throw const FormatException('Not a reset code.');
+    }
+    final data = bytes.sublist(0, 32 + nonceLength);
+    final expected = _checksum(data);
+    if (bytes[data.length] != expected[0] || bytes[data.length + 1] != expected[1]) {
+      throw const FormatException('Reset code checksum does not match (typo?).');
+    }
+    return (device: _hex(data.sublist(0, 32)), request: _hex(data.sublist(32)));
   }
 }
 

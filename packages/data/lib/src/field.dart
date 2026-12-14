@@ -53,7 +53,15 @@ typedef OperationHeader = ({
 
 typedef OperationSigner = Future<List<int>> Function(OperationHeader header);
 
-typedef FieldCustomer = ({LocalCustomer customer, int balance, bool visited, int? visitOrder});
+typedef FieldCustomer = ({
+  LocalCustomer customer,
+  int balance,
+  bool visited,
+  int? visitOrder,
+
+  /// An invoice from the office waits to be delivered here.
+  bool hasInvoice,
+});
 typedef SaleUnit = ({String id, String name, int factor, String? barcode, bool isDefault});
 
 /// Something that can be sold. [available] is in base units, expired batches excluded.
@@ -61,7 +69,12 @@ typedef SaleProduct = ({String id, String sku, String name, int taxRateBp, int a
 
 class SaleLine {
   const SaleLine(
-      {required this.productId, required this.unitId, required this.quantity, this.price, this.discount = 0});
+      {required this.productId,
+      required this.unitId,
+      required this.quantity,
+      this.price,
+      this.discount = 0,
+      this.office});
   final String productId;
 
   /// The product unit, not the unit of measure.
@@ -71,7 +84,16 @@ class SaleLine {
   /// Set only to override the price the rules give.
   final int? price;
   final int discount;
+
+  /// The line of an invoice the office prepared: its price and discount stand,
+  /// and [price] and [discount] are not used.
+  final OfficeLine? office;
 }
+
+typedef OfficeLine = ({String productId, String unitId, int quantity, int listPrice, int unitPrice, String source, int discount});
+
+/// An invoice printed at the office that this representative is to deliver.
+typedef OfficeInvoice = ({String id, String number, String customerId, int total, String? note, List<OfficeLine> lines});
 
 typedef PricedLine = ({Price price, int unitPrice, LineAmounts amounts, SaleProduct product, SaleUnit unit});
 
@@ -253,8 +275,59 @@ class FieldBook {
         }
         // An older desktop does not send it; keep what is known.
         if (data['business'] case final String name) await db.setSetting('business_name', name);
+        if (data['paper'] case final Map<String, Object?> paper) {
+          for (final key in ['line', 'logo', 'warehouse']) {
+            await db.setSetting('paper_$key', '${paper[key] ?? ''}');
+          }
+        }
+        // An older desktop has none.
+        await db.setSetting(_preparedKey, jsonEncode(data['prepared'] ?? const <Object?>[]));
         await db.setSetting('downloaded_at', '${data['takenAt']}');
       });
+
+  /// What stands at the top of a receipt. The logo is empty or a PNG as base64.
+  Future<({String? business, String line, String logo, String warehouse})> paperHead() async => (
+        business: await businessName(),
+        line: await db.setting('paper_line') ?? '',
+        logo: await db.setting('paper_logo') ?? '',
+        warehouse: await db.setting('paper_warehouse') ?? '',
+      );
+
+  static const _preparedKey = 'prepared_invoices';
+
+  /// Invoices from the office not delivered yet, for one customer or for all.
+  Future<List<OfficeInvoice>> prepared({String? customerId}) async {
+    final stored = await db.setting(_preparedKey);
+    if (stored == null) return const [];
+    final delivered = {
+      for (final row in await _rows("SELECT json_extract(payload, '\$.preparedId') AS id FROM sync_outbox "
+          "WHERE type = 'sales_invoice'"))
+        row['id']
+    };
+    return [
+      for (final v in (jsonDecode(stored) as List).cast<Map<String, Object?>>())
+        if (!delivered.contains(v['id']) && (customerId == null || v['customer_id'] == customerId))
+          (
+            id: v['id']! as String,
+            number: v['number']! as String,
+            customerId: v['customer_id']! as String,
+            total: v['total']! as int,
+            note: v['note'] as String?,
+            lines: [
+              for (final i in (v['items']! as List).cast<Map<String, Object?>>())
+                (
+                  productId: i['product_id']! as String,
+                  unitId: i['product_unit_id']! as String,
+                  quantity: i['unit_qty']! as int,
+                  listPrice: i['list_price']! as int,
+                  unitPrice: i['unit_price']! as int,
+                  source: i['price_source']! as String,
+                  discount: i['discount']! as int,
+                )
+            ],
+          )
+    ];
+  }
 
   /// Whose name stands on a receipt, if the desktop has said.
   Future<String?> businessName() => db.setting('business_name');
@@ -378,11 +451,18 @@ class FieldBook {
           'SELECT customer_id FROM local_visits WHERE checked_out_at >= ?', [_midnight]))
         row['customer_id']! as String
     };
+    final invoiced = {for (final v in await prepared()) v.customerId};
     final term = search.trim().toLowerCase();
     final result = <FieldCustomer>[
       for (final c in await db.select(db.localCustomers).get())
         if (term.isEmpty || '${c.name} ${c.code ?? ''} ${c.phone ?? ''}'.toLowerCase().contains(term))
-          (customer: c, balance: await balanceOf(c.id), visited: visited.contains(c.id), visitOrder: order[c.id])
+          (
+            customer: c,
+            balance: await balanceOf(c.id),
+            visited: visited.contains(c.id),
+            visitOrder: order[c.id],
+            hasInvoice: invoiced.contains(c.id),
+          )
     ];
     const last = 1 << 30;
     result.sort((a, b) {
@@ -462,6 +542,18 @@ class FieldBook {
     final product = (await products(inStockOnly: false)).where((p) => p.id == line.productId).firstOrNull;
     final unit = product?.units.where((u) => u.id == line.unitId).firstOrNull;
     if (product == null || unit == null) throw const FieldException(FieldError.required);
+    if (line.office case final office?) {
+      // Fewer or more than printed: the discount goes with the quantity.
+      final discount = office.discount * line.quantity ~/ office.quantity;
+      return (
+        price: (amount: office.unitPrice, list: office.listPrice, minimum: 0, source: office.source),
+        unitPrice: office.unitPrice,
+        amounts: LineAmounts.of(
+            unitPrice: office.unitPrice, quantity: line.quantity, discount: discount, taxRateBp: product.taxRateBp),
+        product: product,
+        unit: unit,
+      );
+    }
     final price = await priceOf(unit.id, customerId: customerId, quantity: line.quantity);
     final unitPrice = line.price ?? price.amount;
     if (unitPrice != price.amount && user.mayOverridePrice != 1) {
@@ -491,8 +583,17 @@ class FieldBook {
       (throw const FieldException(FieldError.required));
 
   /// [paid] is the cash handed over now; the rest goes on the customer's account.
-  Future<String> sell({required String customerId, required List<SaleLine> lines, required int paid}) =>
+  /// Delivering an invoice from the office keeps the number printed on it.
+  Future<String> sell(
+          {required String customerId, required List<SaleLine> lines, required int paid, String? preparedId}) =>
       db.transaction(() async {
+        final office = preparedId == null
+            ? null
+            : (await prepared(customerId: customerId)).where((v) => v.id == preparedId).firstOrNull ??
+                (throw const FieldException(FieldError.invalid, 'prepared'));
+        if (lines.any((l) => l.office != null && !(office?.lines.contains(l.office) ?? false))) {
+          throw const FieldException(FieldError.priceNotAllowed);
+        }
         if (lines.isEmpty) throw const FieldException(FieldError.required);
         final user = await _user();
         final customer = await _customer(customerId);
@@ -510,7 +611,7 @@ class FieldBook {
           }
         }
 
-        final opId = _id(), invoiceId = _id(), number = await _number('INV');
+        final opId = _id(), invoiceId = _id(), number = office?.number ?? await _number('INV');
         final terms = credit == 0 ? 'cash' : (paid == 0 ? 'credit' : 'partial');
         final issuedAt = _now;
         final trip = await currentTrip();
@@ -534,12 +635,13 @@ class FieldBook {
         for (final (line, p) in priced) {
           // Whole units from each batch, earliest expiry first.
           var left = line.quantity;
-          var discountLeft = line.discount;
+          final lineDiscount = p.amounts.discount;
+          var discountLeft = lineDiscount;
           for (final batch in await _batches(line.productId)) {
             final take = (batch.qty ~/ p.unit.factor).clamp(0, left);
             if (take == 0) continue;
             left -= take;
-            final discount = left == 0 ? discountLeft : line.discount * take ~/ line.quantity;
+            final discount = left == 0 ? discountLeft : lineDiscount * take ~/ line.quantity;
             discountLeft -= discount;
             final amounts = LineAmounts.of(
                 unitPrice: p.unitPrice, quantity: take, discount: discount, taxRateBp: p.product.taxRateBp);
@@ -590,6 +692,7 @@ class FieldBook {
           'total': total,
           'paid': settled,
           'issuedAt': issuedAt,
+          'preparedId': ?office?.id,
           'items': items,
         });
         return invoiceId;

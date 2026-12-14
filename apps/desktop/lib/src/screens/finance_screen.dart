@@ -6,11 +6,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'approvals_screen.dart';
 import 'common.dart';
+import 'excel_screen.dart';
+import 'office_invoice.dart';
 import 'other_screens.dart';
+import 'paper_head.dart';
 
 typedef _Voucher = ({
   String id,
@@ -48,6 +52,10 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     if (!mounted) return;
     final dialog = _PaymentDialog(categories: {for (final c in categories) c.id: c.nameAr});
     if (await showForm(context, dialog)) _reload();
+  }
+
+  Future<void> _sell() async {
+    if (await sellFromOffice(context, ref)) _reload();
   }
 
   Future<void> _entries(String title, String boxId) async {
@@ -163,10 +171,10 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
             rows: vouchers,
             empty: EmptyState(icon: Icons.receipt_outlined, message: s.noVouchers),
             onTap: (v) async {
-              final business = await ref.services.settings.read(AppSettings.businessNameKey);
+              final head = await letterheadOf(ref);
               if (!context.mounted) return;
               await showDialog<void>(
-                  context: context, builder: (_) => _VoucherPaper(v, business: business ?? s.appName));
+                  context: context, builder: (_) => _VoucherPaper(v, head: head));
             },
             columns: [
               Col.text(s.number, (v) => code(v.number), width: 150, sortBy: (v) => v.number),
@@ -240,14 +248,16 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     return TabbedPage(
       title: s.navFinance,
       actions: [
+        const ExcelButton({ExcelSheet.sales, ExcelSheet.receipts, ExcelSheet.payments}),
         OutlinedButton.icon(
             onPressed: _payment, icon: const Icon(Icons.north_east), label: Text(s.paymentVoucher)),
-        FilledButton.icon(
+        OutlinedButton.icon(
             onPressed: _receipt, icon: const Icon(Icons.south_west), label: Text(s.receiptVoucher)),
+        FilledButton.icon(onPressed: _sell, icon: const Icon(Icons.post_add), label: Text(s.newOfficeSale)),
       ],
       tabs: [
         (s.cashboxes, _cash(s)),
-        (s.invoices, const _Invoices()),
+        (s.invoices, _Invoices(key: ValueKey(_round))),
         (s.vouchers, _voucherList(s)),
         (s.settlements, _settlements(s)),
       ],
@@ -262,7 +272,7 @@ Widget _status(Strings s, String status) => switch (status) {
     };
 
 class _Invoices extends ConsumerStatefulWidget {
-  const _Invoices();
+  const _Invoices({super.key});
 
   @override
   ConsumerState<_Invoices> createState() => _InvoicesState();
@@ -313,13 +323,20 @@ class _InvoicesState extends ConsumerState<_Invoices> {
             TextButton(
                 onPressed: () async {
                   if (await askReason(
-                      dialog, s.reverseInvoice, (r) => _finance.reverseInvoice(ref.actor, invoice.id, r))) {
+                      dialog, s.reverseInvoice, (r) => invoice.representativeId == null
+                          ? ref.services.officeInvoices.undo(ref.actor, invoice.id, r)
+                          : _finance.reverseInvoice(ref.actor, invoice.id, r),
+                      hint: invoice.representativeId == null ? s.undoOfficeSaleHint : null)) {
                     if (dialog.mounted) Navigator.pop(dialog);
                     if (mounted) setState(() => _round++);
                   }
                 },
                 child: Text(s.reverseInvoice)),
-          FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
+          FilledButton.icon(
+              onPressed: () => printInvoice(dialog, ref, invoice.id),
+              icon: const Icon(Icons.print_outlined),
+              label: Text(s.printInvoice)),
         ],
       ),
     );
@@ -331,10 +348,21 @@ class _InvoicesState extends ConsumerState<_Invoices> {
     return Padding(
       padding: pagePadding,
       child: Column(children: [
-        SearchField(
-            label: s.searchInvoices,
-            clearTooltip: s.clearSearch,
-            onChanged: (value) => setState(() => _search = value)),
+        Row(children: [
+          Expanded(
+            child: SearchField(
+                label: s.searchInvoices,
+                clearTooltip: s.clearSearch,
+                onChanged: (value) => setState(() => _search = value)),
+          ),
+          if (ref.may(Permission.settingsManage)) ...[
+            const SizedBox(width: Space.s),
+            OutlinedButton.icon(
+                onPressed: () => editPaperHead(context, ref),
+                icon: const Icon(Icons.branding_watermark_outlined),
+                label: Text(s.paperHead)),
+          ],
+        ]),
         const SizedBox(height: Space.m),
         Expanded(
           child: Loaded<List<InvoiceSummary>>(
@@ -349,7 +377,7 @@ class _InvoicesState extends ConsumerState<_Invoices> {
               columns: [
                 Col.text(s.number, (v) => code(v.invoice.number), width: 170, sortBy: (v) => v.invoice.number),
                 Col.text(s.customerWord, (v) => v.customer, width: 160, flex: 2, sortBy: (v) => v.customer),
-                Col.text(s.representative, (v) => v.representative ?? '', width: 130, muted: true),
+                Col.text(s.representative, (v) => v.representative ?? s.soldAtOffice, width: 130, muted: true),
                 Col.text(s.date, (v) => formatTime(context, v.invoice.issuedAt),
                     width: 170, muted: true, sortBy: (v) => v.invoice.issuedAt),
                 Col.text(s.total, (v) => money(v.invoice.total),
@@ -470,11 +498,11 @@ class _PaymentState extends ConsumerState<_PaymentDialog> {
 
 /// A receipt or payment voucher, to be saved as PDF and printed.
 class _VoucherPaper extends StatefulWidget {
-  const _VoucherPaper(this.voucher, {required this.business});
+  const _VoucherPaper(this.voucher, {required this.head});
   final _Voucher voucher;
 
   /// Printed at the top: the voucher is theirs, not ours.
-  final String business;
+  final Letterhead head;
 
   @override
   State<_VoucherPaper> createState() => _VoucherPaperState();
@@ -509,7 +537,7 @@ class _VoucherPaperState extends State<_VoucherPaper> {
         child: SingleChildScrollView(
           child: Paper(boundary: _paper, children: [
             PaperHeading(
-                business: widget.business, title: v.expense ? s.paymentVoucher : s.receiptVoucher),
+                head: widget.head, title: v.expense ? s.paymentVoucher : s.receiptVoucher),
             FactRow(s.voucherNo, code(v.number)),
             FactRow(s.date, formatTime(context, v.at)),
             FactRow(v.expense ? s.paidFor : s.receivedFrom, v.party),

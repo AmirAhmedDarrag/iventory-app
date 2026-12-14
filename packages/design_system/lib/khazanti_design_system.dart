@@ -4,6 +4,8 @@ library;
 
 export 'src/brand.dart';
 export 'src/fields.dart';
+export 'src/invoice_pdf.dart';
+export 'src/letterhead.dart';
 export 'src/ledger_table.dart';
 export 'src/paper.dart';
 export 'src/table_pdf.dart';

@@ -24,6 +24,9 @@ enum Warning {
   noAttachment,
   attachmentsMissing,
   moreThanOwed,
+
+  /// Not what the office had prepared for this customer.
+  differsFromPrepared,
   conflict,
 }
 
@@ -154,7 +157,19 @@ class Approvals extends Repository {
       case 'sales_invoice':
         final invoice = _Invoice.tryRead(payload);
         if (invoice == null) return [...found, Warning.totalsDoNotAdd];
+        final office = await _preparedFor(op.operation.opId);
+        if (office != null && !_asPrepared(invoice, office)) found.add(Warning.differsFromPrepared);
         for (final item in invoice.items) {
+          // The office set this price and discount itself.
+          if (office != null &&
+              office.any((o) =>
+                  o.productId == item.productId &&
+                  o.unitFactor == item.factor &&
+                  o.unitPrice == item.unitPrice &&
+                  // Splitting across batches rounds each part by less than one.
+                  (item.discount - 1) * o.unitQty <= o.discount * item.quantity)) {
+            continue;
+          }
           if (item.discount * 10000 > item.unitPrice * item.quantity * rep.maxDiscountBp) {
             found.add(Warning.discountAboveLimit);
           }
@@ -190,6 +205,29 @@ class Approvals extends Repository {
         if (op.attachments == 0) found.add(Warning.noAttachment);
     }
     return found.toList();
+  }
+
+  Future<List<PreparedInvoiceItem>?> _preparedFor(String opId) async {
+    final items = await (db.select(db.preparedInvoiceItems).join([
+      innerJoin(db.preparedInvoices, db.preparedInvoices.id.equalsExp(db.preparedInvoiceItems.preparedId),
+          useColumns: false)
+    ])
+          ..where(db.preparedInvoices.opId.equals(opId)))
+        .get();
+    return items.isEmpty ? null : [for (final row in items) row.readTable(db.preparedInvoiceItems)];
+  }
+
+  static bool _asPrepared(_Invoice invoice, List<PreparedInvoiceItem> office) {
+    final pieces = <(String, int), int>{};
+    for (final item in office) {
+      final key = (item.productId, item.unitFactor);
+      pieces[key] = (pieces[key] ?? 0) + item.unitQty;
+    }
+    for (final item in invoice.items) {
+      final key = (item.productId, item.factor);
+      pieces[key] = (pieces[key] ?? 0) - item.quantity;
+    }
+    return pieces.values.every((left) => left == 0);
   }
 
   // ---------------------------------------------------------------- Decisions
@@ -289,9 +327,13 @@ class Approvals extends Repository {
 
   Future<void> _insertInvoice(SyncOperation op, _Invoice invoice,
       {required String status, required String delivery}) async {
+    // A number printed at the office could come back from two phones of the same
+    // person. Both deliveries happened, so the second is told apart.
+    final taken =
+        await (db.select(db.salesInvoices)..where((v) => v.number.equals(invoice.number))).getSingleOrNull();
     await db.into(db.salesInvoices).insert(SalesInvoicesCompanion.insert(
         id: invoice.id,
-        number: invoice.number,
+        number: taken == null ? invoice.number : '${invoice.number}/${op.deviceSeq}',
         opId: Value(op.opId),
         customerId: invoice.customerId,
         representativeId: Value(op.representativeId),

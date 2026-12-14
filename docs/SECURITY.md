@@ -21,6 +21,7 @@
 - The account locks for a while after 5 failures.
 - Permissions are checked in the application/domain layer, not only by hiding buttons.
 - Default roles: Owner, Manager, Accountant, Storekeeper, Representative. Representatives cannot sign in to the desktop.
+- A forgotten owner sign-in is recovered only by a signed, single-use answer from the product owner, bound to the computer ([Licensing §12](LICENSING.md)).
 - First run forces creation of the owner account; there are no default credentials.
 
 ## 3. Transport

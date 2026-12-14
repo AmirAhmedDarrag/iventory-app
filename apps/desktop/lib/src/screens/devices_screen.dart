@@ -14,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../services.dart';
 import '../state.dart';
 import 'common.dart';
+import 'excel_screen.dart';
 import 'other_screens.dart';
 
 class DevicesScreen extends ConsumerStatefulWidget {
@@ -224,6 +225,7 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     return DeskPage(
       title: s.navDevices,
       actions: [
+        const ExcelButton({ExcelSheet.representatives, ExcelSheet.users}),
         if (mayAdd)
           FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: Text(s.addRepresentative)),
       ],

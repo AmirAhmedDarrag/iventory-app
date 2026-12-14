@@ -2,6 +2,17 @@
 
 ## Unreleased
 ### Added
+- **1.2.0 of the three applications.**
+- "Forgot your username or password?" on the desktop's sign-in page: the owner sends a recovery code, the product owner signs an answer in License Administration, and the owner sees the username and chooses a new password. Works offline, once, on that computer only.
+- A demo of the representative app with sample data, opened from its first screen without a desktop. It runs in memory, sends nothing, and is erased on leaving.
+- **1.1.0 of the desktop and the representative app.** The desktop database moves to version 2 by itself, after copying the old one.
+- Invoices prepared at the office for a trip, printed on A4, and delivered from the phone under their printed number.
+- Invoices sold from the office to any customer, posted at once, with printing and reversal.
+- The business name, a line and a logo, entered at first run, on invoices, receipts and vouchers.
+- Entering every kind of record from one Excel workbook, with an example to download, a check that lists problems by row, and all-or-nothing entry.
+- The Google Play folder of the representative app (`store/google-play`): bundle, icon, pictures, texts in Arabic and English, privacy policy and answers for the console.
+- Arabic user guide (`docs/user-guide`) and a silent promo video (`brand/promo`), both built from screenshots with sample data.
+- The owner's public licence key is built into the desktop.
 - Activation by device code: the desktop opens on an activation page and needs a licence file or code for this computer. Without a running licence it stays shut, with no grace period; data is kept. Licences issued earlier are not accepted.
 - Android 1.0.0 of the representative and License Administration applications, signed with release keys. Their records are excluded from Android's cloud backup and phone-to-phone transfer.
 - New identity and design system; every screen of the three applications rebuilt ([report](docs/FINAL_REPORT.md)).

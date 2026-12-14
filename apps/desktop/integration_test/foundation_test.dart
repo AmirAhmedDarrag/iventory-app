@@ -100,12 +100,14 @@ void main() {
 
     await waitFor(find.text(s.firstRunTitle));
     await type(s.businessName, 'شركة التجربة للتوزيع');
+    await type(s.paperLine, '12 شارع الجمهورية، القاهرة');
     await type(s.displayName, 'أحمد');
     await type(s.username, 'owner');
     await type(s.password, 'test-password-1');
     await type(s.recoveryPassphrase, 'test recovery passphrase');
-    await tap(find.byType(CheckboxListTile));
+    await tester.ensureVisible(find.text(s.firstRunTitle));
     await shot('first-run');
+    await tap(find.byType(CheckboxListTile));
     await tap(find.widgetWithText(FilledButton, s.create));
 
     await waitFor(find.text(s.serverRunning));
@@ -194,6 +196,52 @@ void main() {
     }
     expect(await services.settings.read('theme'), 'dark');
 
+    // The owner forgot how to sign in. Once in each language.
+    var old = 'test-password-1';
+    for (final (words, next) in [(en, 'recovered-1'), (s, 'recovered-2')]) {
+      await tap(find.byTooltip(en.account));
+      await tap(find.text(en.signOut));
+      await waitFor(find.text(en.forgotLink));
+      if (words == s) {
+        await tap(find.text('العربية'));
+        await waitFor(find.text(s.forgotLink));
+      }
+      await shot('forgot-${words.locale.languageCode}-signin');
+      await tap(find.text(words.forgotLink));
+      final resetCode = find.byKey(const ValueKey('reset-code'));
+      await waitFor(resetCode);
+      await shot('forgot-${words.locale.languageCode}-code');
+      Future<void> answer(String text) async {
+        await tap(codeField);
+        await tester.enterText(codeField, text);
+        await tap(find.widgetWithText(OutlinedButton, words.forgotUse));
+      }
+
+      await answer(await licensor.license(deviceCode, sequence: 9));
+      await waitFor(find.text(words.forgotBad));
+      await answer(await licensor.reset(tester.widget<SelectableText>(resetCode).data!));
+      await waitFor(find.text(words.forgotNew));
+      expect(find.text('owner'), findsOneWidget);
+      await type(words.newPassword, 'short');
+      await tap(find.widgetWithText(FilledButton, words.forgotSave));
+      await waitFor(find.text(words.passwordTooShort));
+      await tap(find.widgetWithText(TextField, words.newPassword));
+      await type(words.newPassword, next);
+      await shot('forgot-${words.locale.languageCode}-password');
+      await tap(find.widgetWithText(FilledButton, words.forgotSave));
+      await waitFor(find.text(words.forgotLink));
+      // The username is filled in; the old password no longer works.
+      expect(find.widgetWithText(TextField, 'owner'), findsOneWidget);
+      expect((await services.accounts.signIn('owner', old)).actor, isNull);
+      await type(words.password, next);
+      await tap(find.widgetWithText(FilledButton, words.signIn));
+      await waitFor(find.byType(SideNav));
+      old = next;
+    }
+
+    // The first page is still reading; the data closes after it is done.
+    await waitFor(find.text(s.serverRunning));
+    await tester.pumpAndSettle();
     await services.close();
     directory.deleteSync(recursive: true);
   });

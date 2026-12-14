@@ -37,18 +37,23 @@ String _warning(Strings s, Warning w) => switch (w) {
       Warning.noAttachment => s.warnNoPhoto,
       Warning.attachmentsMissing => s.warnPhotosMissing,
       Warning.moreThanOwed => s.warnMoreThanOwed,
+      Warning.differsFromPrepared => s.warnPrepared,
       Warning.conflict => s.warnConflict,
     };
 
 /// Asks for the reason a decision needs; [onSave] receives it.
-Future<bool> askReason(BuildContext context, String title, Future<void> Function(String) onSave) {
+Future<bool> askReason(BuildContext context, String title, Future<void> Function(String) onSave,
+    {String? hint}) {
   final reason = TextEditingController();
   return showForm(
       context,
       FormDialog(
         title: title,
         onSave: () => onSave(reason.text),
-        children: [field(reason, Strings.of(context).reason)],
+        children: [
+          if (hint != null) Text(hint, style: TextStyle(color: context.k.muted)),
+          field(reason, Strings.of(context).reason),
+        ],
       ));
 }
 

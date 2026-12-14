@@ -8,6 +8,7 @@ import 'records.dart';
 class CustomerInput {
   const CustomerInput(
       {required this.name,
+      this.code,
       this.category,
       this.phone,
       this.phone2,
@@ -17,6 +18,9 @@ class CustomerInput {
       this.representativeId,
       this.creditLimit = 0});
   final String name;
+
+  /// A new customer's own code; without one the next CUS number is given.
+  final String? code;
   final String? category;
   final String? phone;
   final String? phone2;
@@ -39,9 +43,18 @@ class CustomerBook extends Repository {
         final existing =
             id == null ? null : await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingle();
         final customerId = id ?? newId();
+        final code = Repository.optional(input.code);
+        if (existing == null && code != null) {
+          // Those belong to the sequence, which would run into them later.
+          if (RegExp(r'^CUS-\d+$', caseSensitive: false).hasMatch(code)) {
+            throw const RecordException(RecordError.invalid, 'code');
+          }
+          final taken = await (db.select(db.customers)..where((c) => c.code.equals(code))).getSingleOrNull();
+          if (taken != null) throw const RecordException(RecordError.duplicate, 'code');
+        }
         final row = CustomersCompanion(
           id: Value(customerId),
-          code: Value(existing?.code ?? await nextNumber('customer', 'CUS')),
+          code: Value(existing?.code ?? code ?? await nextNumber('customer', 'CUS')),
           name: Value(name),
           category: Value(Repository.optional(input.category)),
           phone: Value(Repository.optional(input.phone)),

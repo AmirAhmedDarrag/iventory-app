@@ -32,7 +32,7 @@ A trigger cannot stop code from writing `stock_balances` directly; only the ledg
 | Inventory | warehouses, warehouse_locations, suppliers, stock_accounts, inventory_movements, stock_balances, stock_reservations, stock_adjustments, stock_adjustment_items, stock_counts, stock_count_items |
 | Customers | customers, customer_addresses, customer_visits, customer_notes |
 | Trips | representatives, routes, route_customers, trips, trip_customers, dispatch_orders, dispatch_order_items, stock_handovers |
-| Sales | sales_invoices, sales_invoice_items, invoice_payments, sales_promotions, discounts |
+| Sales | prepared_invoices, prepared_invoice_items, sales_invoices, sales_invoice_items, invoice_payments, sales_promotions, discounts |
 | Finance | collections, expenses, expense_categories, cashboxes, cash_transactions, customer_account_transactions |
 | Returns | returns, return_items |
 | Settlement | daily_settlements, settlement_items, settlement_discrepancies |
@@ -49,4 +49,4 @@ A trigger cannot stop code from writing `stock_balances` directly; only the ledg
 | — | brands, suppliers, stock_accounts, change_log, document_sequences | needed by the features or the protocol |
 
 ## Migrations
-Both schemas are at version 1. Future migrations are forward-only and numbered, tested from every released version with fixture data; an automatic verified backup runs before any migration; the app refuses to open a database newer than itself.
+The desktop schema is at version 2 (prepared invoices), the phone's at version 1. The desktop copies its database to `backups/` in its data folder before upgrading it. Migrations are forward-only and numbered, tested from every released version with fixture data; an automatic verified backup runs before any migration; the app refuses to open a database newer than itself.

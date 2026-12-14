@@ -26,6 +26,8 @@ erDiagram
   trips ||--o{ dispatch_orders : loads
   dispatch_orders ||--|{ dispatch_order_items : contains
   dispatch_orders ||--o{ stock_handovers : confirms
+  trips ||--o{ prepared_invoices : "carries on paper"
+  prepared_invoices ||--|{ prepared_invoice_items : contains
   trips ||--o{ sales_invoices : during
   customers ||--o{ sales_invoices : buys
   sales_invoices ||--|{ sales_invoice_items : contains

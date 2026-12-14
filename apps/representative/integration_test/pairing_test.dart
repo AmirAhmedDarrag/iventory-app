@@ -170,10 +170,32 @@ void main() {
     expect(find.textContaining('مين استلم؟'), findsNothing);
     await tap(nav(s.navToday));
 
+    // An invoice the office printed: the customer takes four of the five, and it
+    // keeps its number and the office's price.
+    await tap(nav(s.navCustomers));
+    await waitFor(find.text(s.officeInvoiceReady));
+    await shot('customers-office');
+    await tap(find.text('سوبر ماركت الهدى'));
+    await waitFor(find.textContaining('INV-000001'));
+    await shot('office-invoice');
+    await tap(find.widgetWithText(FilledButton, s.deliverInvoice));
+    await waitFor(find.textContaining('32.00'));
+    await tap(find.byTooltip(s.fewer));
+    await waitFor(find.text('\u2066128.00\u2069'));
+    await shot('office-delivery');
+    await tap(find.widgetWithText(FilledButton, s.saveInvoice));
+    await waitFor(find.text(s.sharePdf));
+    expect(find.textContaining('INV-000001'), findsOneWidget);
+    await shot('office-receipt');
+    await tap(find.byType(BackButton));
+    expect(find.text(s.officeInvoiceReady), findsNothing);
+    await tap(find.byType(BackButton));
+    await tap(nav(s.navToday));
+
     // The count at the end of the day: everything still held, and the cash.
     await tap(find.text(s.sendSettlement));
     await waitFor(field(s.cashToHandOver));
-    await tester.enterText(field('شاي ٢٥٠ جم'), '35');
+    await tester.enterText(field('شاي ٢٥٠ جم'), '31');
     // No cash written is a question not answered, not a zero.
     await tap(find.widgetWithText(FilledButton, s.confirm));
     await waitFor(find.text(s.enterCash));

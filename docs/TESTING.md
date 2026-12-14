@@ -20,6 +20,12 @@ Phone against a desktop, on a simulator on the same Mac: run `dart run tool/dev_
 ```bash
 cd apps/representative && flutter test integration_test/pairing_test.dart -d <simulator-id> --dart-define=CODE=<code>
 ```
+The demo needs no server:
+```bash
+cd apps/representative && flutter test integration_test/demo_test.dart -d <simulator-id>
+```
+The pictures of the Google Play listing come from the same server started with `store ar` or `store en`, and `integration_test/store_shots_test.dart` with `--dart-define=LANGUAGE=ar` or `en`; then `python3 store/google-play/graphics/build.py`.
+
 The integration run removes the app from the simulator when it ends.
 
 ## Levels

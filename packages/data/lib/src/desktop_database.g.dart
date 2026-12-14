@@ -24656,6 +24656,1796 @@ class SalesInvoiceItemsCompanion extends UpdateCompanion<SalesInvoiceItem> {
   }
 }
 
+class PreparedInvoices extends Table
+    with TableInfo<PreparedInvoices, PreparedInvoice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PreparedInvoices(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL UNIQUE',
+  );
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
+    'trip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES trips(id)',
+  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta(
+    'customerId',
+  );
+  late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
+    'customer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES customers(id)',
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (status IN (\'prepared\', \'delivered\', \'cancelled\'))',
+  );
+  static const VerificationMeta _dispatchOrderIdMeta = const VerificationMeta(
+    'dispatchOrderId',
+  );
+  late final GeneratedColumn<String> dispatchOrderId = GeneratedColumn<String>(
+    'dispatch_order_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES dispatch_orders(id)',
+  );
+  static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
+  late final GeneratedColumn<String> opId = GeneratedColumn<String>(
+    'op_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'UNIQUE REFERENCES sync_operations(op_id)',
+  );
+  static const VerificationMeta _subtotalMeta = const VerificationMeta(
+    'subtotal',
+  );
+  late final GeneratedColumn<int> subtotal = GeneratedColumn<int>(
+    'subtotal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _discountTotalMeta = const VerificationMeta(
+    'discountTotal',
+  );
+  late final GeneratedColumn<int> discountTotal = GeneratedColumn<int>(
+    'discount_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _taxTotalMeta = const VerificationMeta(
+    'taxTotal',
+  );
+  late final GeneratedColumn<int> taxTotal = GeneratedColumn<int>(
+    'tax_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES users(id)',
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    number,
+    tripId,
+    customerId,
+    status,
+    dispatchOrderId,
+    opId,
+    subtotal,
+    discountTotal,
+    taxTotal,
+    total,
+    note,
+    createdBy,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'prepared_invoices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PreparedInvoice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tripIdMeta);
+    }
+    if (data.containsKey('customer_id')) {
+      context.handle(
+        _customerIdMeta,
+        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_customerIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('dispatch_order_id')) {
+      context.handle(
+        _dispatchOrderIdMeta,
+        dispatchOrderId.isAcceptableOrUnknown(
+          data['dispatch_order_id']!,
+          _dispatchOrderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('op_id')) {
+      context.handle(
+        _opIdMeta,
+        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
+      );
+    }
+    if (data.containsKey('subtotal')) {
+      context.handle(
+        _subtotalMeta,
+        subtotal.isAcceptableOrUnknown(data['subtotal']!, _subtotalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subtotalMeta);
+    }
+    if (data.containsKey('discount_total')) {
+      context.handle(
+        _discountTotalMeta,
+        discountTotal.isAcceptableOrUnknown(
+          data['discount_total']!,
+          _discountTotalMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_discountTotalMeta);
+    }
+    if (data.containsKey('tax_total')) {
+      context.handle(
+        _taxTotalMeta,
+        taxTotal.isAcceptableOrUnknown(data['tax_total']!, _taxTotalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taxTotalMeta);
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PreparedInvoice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PreparedInvoice(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}number'],
+      )!,
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trip_id'],
+      )!,
+      customerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      dispatchOrderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dispatch_order_id'],
+      ),
+      opId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op_id'],
+      ),
+      subtotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal'],
+      )!,
+      discountTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount_total'],
+      )!,
+      taxTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax_total'],
+      )!,
+      total: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  PreparedInvoices createAlias(String alias) {
+    return PreparedInvoices(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PreparedInvoice extends DataClass implements Insertable<PreparedInvoice> {
+  final String id;
+  final String number;
+  final String tripId;
+  final String customerId;
+  final String status;
+
+  /// The load its goods were added to, while they still can be taken off it.
+  final String? dispatchOrderId;
+  final String? opId;
+  final int subtotal;
+  final int discountTotal;
+  final int taxTotal;
+  final int total;
+  final String? note;
+  final String createdBy;
+  final int createdAt;
+  final int updatedAt;
+  const PreparedInvoice({
+    required this.id,
+    required this.number,
+    required this.tripId,
+    required this.customerId,
+    required this.status,
+    this.dispatchOrderId,
+    this.opId,
+    required this.subtotal,
+    required this.discountTotal,
+    required this.taxTotal,
+    required this.total,
+    this.note,
+    required this.createdBy,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['number'] = Variable<String>(number);
+    map['trip_id'] = Variable<String>(tripId);
+    map['customer_id'] = Variable<String>(customerId);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || dispatchOrderId != null) {
+      map['dispatch_order_id'] = Variable<String>(dispatchOrderId);
+    }
+    if (!nullToAbsent || opId != null) {
+      map['op_id'] = Variable<String>(opId);
+    }
+    map['subtotal'] = Variable<int>(subtotal);
+    map['discount_total'] = Variable<int>(discountTotal);
+    map['tax_total'] = Variable<int>(taxTotal);
+    map['total'] = Variable<int>(total);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_by'] = Variable<String>(createdBy);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  PreparedInvoicesCompanion toCompanion(bool nullToAbsent) {
+    return PreparedInvoicesCompanion(
+      id: Value(id),
+      number: Value(number),
+      tripId: Value(tripId),
+      customerId: Value(customerId),
+      status: Value(status),
+      dispatchOrderId: dispatchOrderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dispatchOrderId),
+      opId: opId == null && nullToAbsent ? const Value.absent() : Value(opId),
+      subtotal: Value(subtotal),
+      discountTotal: Value(discountTotal),
+      taxTotal: Value(taxTotal),
+      total: Value(total),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdBy: Value(createdBy),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PreparedInvoice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PreparedInvoice(
+      id: serializer.fromJson<String>(json['id']),
+      number: serializer.fromJson<String>(json['number']),
+      tripId: serializer.fromJson<String>(json['trip_id']),
+      customerId: serializer.fromJson<String>(json['customer_id']),
+      status: serializer.fromJson<String>(json['status']),
+      dispatchOrderId: serializer.fromJson<String?>(json['dispatch_order_id']),
+      opId: serializer.fromJson<String?>(json['op_id']),
+      subtotal: serializer.fromJson<int>(json['subtotal']),
+      discountTotal: serializer.fromJson<int>(json['discount_total']),
+      taxTotal: serializer.fromJson<int>(json['tax_total']),
+      total: serializer.fromJson<int>(json['total']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdBy: serializer.fromJson<String>(json['created_by']),
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'number': serializer.toJson<String>(number),
+      'trip_id': serializer.toJson<String>(tripId),
+      'customer_id': serializer.toJson<String>(customerId),
+      'status': serializer.toJson<String>(status),
+      'dispatch_order_id': serializer.toJson<String?>(dispatchOrderId),
+      'op_id': serializer.toJson<String?>(opId),
+      'subtotal': serializer.toJson<int>(subtotal),
+      'discount_total': serializer.toJson<int>(discountTotal),
+      'tax_total': serializer.toJson<int>(taxTotal),
+      'total': serializer.toJson<int>(total),
+      'note': serializer.toJson<String?>(note),
+      'created_by': serializer.toJson<String>(createdBy),
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  PreparedInvoice copyWith({
+    String? id,
+    String? number,
+    String? tripId,
+    String? customerId,
+    String? status,
+    Value<String?> dispatchOrderId = const Value.absent(),
+    Value<String?> opId = const Value.absent(),
+    int? subtotal,
+    int? discountTotal,
+    int? taxTotal,
+    int? total,
+    Value<String?> note = const Value.absent(),
+    String? createdBy,
+    int? createdAt,
+    int? updatedAt,
+  }) => PreparedInvoice(
+    id: id ?? this.id,
+    number: number ?? this.number,
+    tripId: tripId ?? this.tripId,
+    customerId: customerId ?? this.customerId,
+    status: status ?? this.status,
+    dispatchOrderId: dispatchOrderId.present
+        ? dispatchOrderId.value
+        : this.dispatchOrderId,
+    opId: opId.present ? opId.value : this.opId,
+    subtotal: subtotal ?? this.subtotal,
+    discountTotal: discountTotal ?? this.discountTotal,
+    taxTotal: taxTotal ?? this.taxTotal,
+    total: total ?? this.total,
+    note: note.present ? note.value : this.note,
+    createdBy: createdBy ?? this.createdBy,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PreparedInvoice copyWithCompanion(PreparedInvoicesCompanion data) {
+    return PreparedInvoice(
+      id: data.id.present ? data.id.value : this.id,
+      number: data.number.present ? data.number.value : this.number,
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      customerId: data.customerId.present
+          ? data.customerId.value
+          : this.customerId,
+      status: data.status.present ? data.status.value : this.status,
+      dispatchOrderId: data.dispatchOrderId.present
+          ? data.dispatchOrderId.value
+          : this.dispatchOrderId,
+      opId: data.opId.present ? data.opId.value : this.opId,
+      subtotal: data.subtotal.present ? data.subtotal.value : this.subtotal,
+      discountTotal: data.discountTotal.present
+          ? data.discountTotal.value
+          : this.discountTotal,
+      taxTotal: data.taxTotal.present ? data.taxTotal.value : this.taxTotal,
+      total: data.total.present ? data.total.value : this.total,
+      note: data.note.present ? data.note.value : this.note,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreparedInvoice(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('tripId: $tripId, ')
+          ..write('customerId: $customerId, ')
+          ..write('status: $status, ')
+          ..write('dispatchOrderId: $dispatchOrderId, ')
+          ..write('opId: $opId, ')
+          ..write('subtotal: $subtotal, ')
+          ..write('discountTotal: $discountTotal, ')
+          ..write('taxTotal: $taxTotal, ')
+          ..write('total: $total, ')
+          ..write('note: $note, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    number,
+    tripId,
+    customerId,
+    status,
+    dispatchOrderId,
+    opId,
+    subtotal,
+    discountTotal,
+    taxTotal,
+    total,
+    note,
+    createdBy,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PreparedInvoice &&
+          other.id == this.id &&
+          other.number == this.number &&
+          other.tripId == this.tripId &&
+          other.customerId == this.customerId &&
+          other.status == this.status &&
+          other.dispatchOrderId == this.dispatchOrderId &&
+          other.opId == this.opId &&
+          other.subtotal == this.subtotal &&
+          other.discountTotal == this.discountTotal &&
+          other.taxTotal == this.taxTotal &&
+          other.total == this.total &&
+          other.note == this.note &&
+          other.createdBy == this.createdBy &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PreparedInvoicesCompanion extends UpdateCompanion<PreparedInvoice> {
+  final Value<String> id;
+  final Value<String> number;
+  final Value<String> tripId;
+  final Value<String> customerId;
+  final Value<String> status;
+  final Value<String?> dispatchOrderId;
+  final Value<String?> opId;
+  final Value<int> subtotal;
+  final Value<int> discountTotal;
+  final Value<int> taxTotal;
+  final Value<int> total;
+  final Value<String?> note;
+  final Value<String> createdBy;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const PreparedInvoicesCompanion({
+    this.id = const Value.absent(),
+    this.number = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.customerId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.dispatchOrderId = const Value.absent(),
+    this.opId = const Value.absent(),
+    this.subtotal = const Value.absent(),
+    this.discountTotal = const Value.absent(),
+    this.taxTotal = const Value.absent(),
+    this.total = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PreparedInvoicesCompanion.insert({
+    required String id,
+    required String number,
+    required String tripId,
+    required String customerId,
+    required String status,
+    this.dispatchOrderId = const Value.absent(),
+    this.opId = const Value.absent(),
+    required int subtotal,
+    required int discountTotal,
+    required int taxTotal,
+    required int total,
+    this.note = const Value.absent(),
+    required String createdBy,
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       number = Value(number),
+       tripId = Value(tripId),
+       customerId = Value(customerId),
+       status = Value(status),
+       subtotal = Value(subtotal),
+       discountTotal = Value(discountTotal),
+       taxTotal = Value(taxTotal),
+       total = Value(total),
+       createdBy = Value(createdBy),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<PreparedInvoice> custom({
+    Expression<String>? id,
+    Expression<String>? number,
+    Expression<String>? tripId,
+    Expression<String>? customerId,
+    Expression<String>? status,
+    Expression<String>? dispatchOrderId,
+    Expression<String>? opId,
+    Expression<int>? subtotal,
+    Expression<int>? discountTotal,
+    Expression<int>? taxTotal,
+    Expression<int>? total,
+    Expression<String>? note,
+    Expression<String>? createdBy,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (number != null) 'number': number,
+      if (tripId != null) 'trip_id': tripId,
+      if (customerId != null) 'customer_id': customerId,
+      if (status != null) 'status': status,
+      if (dispatchOrderId != null) 'dispatch_order_id': dispatchOrderId,
+      if (opId != null) 'op_id': opId,
+      if (subtotal != null) 'subtotal': subtotal,
+      if (discountTotal != null) 'discount_total': discountTotal,
+      if (taxTotal != null) 'tax_total': taxTotal,
+      if (total != null) 'total': total,
+      if (note != null) 'note': note,
+      if (createdBy != null) 'created_by': createdBy,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PreparedInvoicesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? number,
+    Value<String>? tripId,
+    Value<String>? customerId,
+    Value<String>? status,
+    Value<String?>? dispatchOrderId,
+    Value<String?>? opId,
+    Value<int>? subtotal,
+    Value<int>? discountTotal,
+    Value<int>? taxTotal,
+    Value<int>? total,
+    Value<String?>? note,
+    Value<String>? createdBy,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PreparedInvoicesCompanion(
+      id: id ?? this.id,
+      number: number ?? this.number,
+      tripId: tripId ?? this.tripId,
+      customerId: customerId ?? this.customerId,
+      status: status ?? this.status,
+      dispatchOrderId: dispatchOrderId ?? this.dispatchOrderId,
+      opId: opId ?? this.opId,
+      subtotal: subtotal ?? this.subtotal,
+      discountTotal: discountTotal ?? this.discountTotal,
+      taxTotal: taxTotal ?? this.taxTotal,
+      total: total ?? this.total,
+      note: note ?? this.note,
+      createdBy: createdBy ?? this.createdBy,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (tripId.present) {
+      map['trip_id'] = Variable<String>(tripId.value);
+    }
+    if (customerId.present) {
+      map['customer_id'] = Variable<String>(customerId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (dispatchOrderId.present) {
+      map['dispatch_order_id'] = Variable<String>(dispatchOrderId.value);
+    }
+    if (opId.present) {
+      map['op_id'] = Variable<String>(opId.value);
+    }
+    if (subtotal.present) {
+      map['subtotal'] = Variable<int>(subtotal.value);
+    }
+    if (discountTotal.present) {
+      map['discount_total'] = Variable<int>(discountTotal.value);
+    }
+    if (taxTotal.present) {
+      map['tax_total'] = Variable<int>(taxTotal.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreparedInvoicesCompanion(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('tripId: $tripId, ')
+          ..write('customerId: $customerId, ')
+          ..write('status: $status, ')
+          ..write('dispatchOrderId: $dispatchOrderId, ')
+          ..write('opId: $opId, ')
+          ..write('subtotal: $subtotal, ')
+          ..write('discountTotal: $discountTotal, ')
+          ..write('taxTotal: $taxTotal, ')
+          ..write('total: $total, ')
+          ..write('note: $note, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class PreparedInvoiceItems extends Table
+    with TableInfo<PreparedInvoiceItems, PreparedInvoiceItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PreparedInvoiceItems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _preparedIdMeta = const VerificationMeta(
+    'preparedId',
+  );
+  late final GeneratedColumn<String> preparedId = GeneratedColumn<String>(
+    'prepared_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES prepared_invoices(id)',
+  );
+  static const VerificationMeta _lineNoMeta = const VerificationMeta('lineNo');
+  late final GeneratedColumn<int> lineNo = GeneratedColumn<int>(
+    'line_no',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES products(id)',
+  );
+  static const VerificationMeta _productUnitIdMeta = const VerificationMeta(
+    'productUnitId',
+  );
+  late final GeneratedColumn<String> productUnitId = GeneratedColumn<String>(
+    'product_unit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES product_units(id)',
+  );
+  static const VerificationMeta _productNameSnapshotMeta =
+      const VerificationMeta('productNameSnapshot');
+  late final GeneratedColumn<String> productNameSnapshot =
+      GeneratedColumn<String>(
+        'product_name_snapshot',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      );
+  static const VerificationMeta _unitNameSnapshotMeta = const VerificationMeta(
+    'unitNameSnapshot',
+  );
+  late final GeneratedColumn<String> unitNameSnapshot = GeneratedColumn<String>(
+    'unit_name_snapshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _unitFactorMeta = const VerificationMeta(
+    'unitFactor',
+  );
+  late final GeneratedColumn<int> unitFactor = GeneratedColumn<int>(
+    'unit_factor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (unit_factor > 0)',
+  );
+  static const VerificationMeta _unitQtyMeta = const VerificationMeta(
+    'unitQty',
+  );
+  late final GeneratedColumn<int> unitQty = GeneratedColumn<int>(
+    'unit_qty',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (unit_qty > 0)',
+  );
+  static const VerificationMeta _listPriceMeta = const VerificationMeta(
+    'listPrice',
+  );
+  late final GeneratedColumn<int> listPrice = GeneratedColumn<int>(
+    'list_price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _unitPriceMeta = const VerificationMeta(
+    'unitPrice',
+  );
+  late final GeneratedColumn<int> unitPrice = GeneratedColumn<int>(
+    'unit_price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (unit_price >= 0)',
+  );
+  static const VerificationMeta _priceSourceMeta = const VerificationMeta(
+    'priceSource',
+  );
+  late final GeneratedColumn<String> priceSource = GeneratedColumn<String>(
+    'price_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (price_source IN (\'list\', \'customer\', \'quantity\', \'override\'))',
+  );
+  static const VerificationMeta _discountMeta = const VerificationMeta(
+    'discount',
+  );
+  late final GeneratedColumn<int> discount = GeneratedColumn<int>(
+    'discount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (discount >= 0)',
+  );
+  static const VerificationMeta _taxRateBpMeta = const VerificationMeta(
+    'taxRateBp',
+  );
+  late final GeneratedColumn<int> taxRateBp = GeneratedColumn<int>(
+    'tax_rate_bp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _taxMeta = const VerificationMeta('tax');
+  late final GeneratedColumn<int> tax = GeneratedColumn<int>(
+    'tax',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _lineTotalMeta = const VerificationMeta(
+    'lineTotal',
+  );
+  late final GeneratedColumn<int> lineTotal = GeneratedColumn<int>(
+    'line_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    preparedId,
+    lineNo,
+    productId,
+    productUnitId,
+    productNameSnapshot,
+    unitNameSnapshot,
+    unitFactor,
+    unitQty,
+    listPrice,
+    unitPrice,
+    priceSource,
+    discount,
+    taxRateBp,
+    tax,
+    lineTotal,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'prepared_invoice_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PreparedInvoiceItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('prepared_id')) {
+      context.handle(
+        _preparedIdMeta,
+        preparedId.isAcceptableOrUnknown(data['prepared_id']!, _preparedIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_preparedIdMeta);
+    }
+    if (data.containsKey('line_no')) {
+      context.handle(
+        _lineNoMeta,
+        lineNo.isAcceptableOrUnknown(data['line_no']!, _lineNoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lineNoMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('product_unit_id')) {
+      context.handle(
+        _productUnitIdMeta,
+        productUnitId.isAcceptableOrUnknown(
+          data['product_unit_id']!,
+          _productUnitIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_productUnitIdMeta);
+    }
+    if (data.containsKey('product_name_snapshot')) {
+      context.handle(
+        _productNameSnapshotMeta,
+        productNameSnapshot.isAcceptableOrUnknown(
+          data['product_name_snapshot']!,
+          _productNameSnapshotMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_productNameSnapshotMeta);
+    }
+    if (data.containsKey('unit_name_snapshot')) {
+      context.handle(
+        _unitNameSnapshotMeta,
+        unitNameSnapshot.isAcceptableOrUnknown(
+          data['unit_name_snapshot']!,
+          _unitNameSnapshotMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_unitNameSnapshotMeta);
+    }
+    if (data.containsKey('unit_factor')) {
+      context.handle(
+        _unitFactorMeta,
+        unitFactor.isAcceptableOrUnknown(data['unit_factor']!, _unitFactorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitFactorMeta);
+    }
+    if (data.containsKey('unit_qty')) {
+      context.handle(
+        _unitQtyMeta,
+        unitQty.isAcceptableOrUnknown(data['unit_qty']!, _unitQtyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitQtyMeta);
+    }
+    if (data.containsKey('list_price')) {
+      context.handle(
+        _listPriceMeta,
+        listPrice.isAcceptableOrUnknown(data['list_price']!, _listPriceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listPriceMeta);
+    }
+    if (data.containsKey('unit_price')) {
+      context.handle(
+        _unitPriceMeta,
+        unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitPriceMeta);
+    }
+    if (data.containsKey('price_source')) {
+      context.handle(
+        _priceSourceMeta,
+        priceSource.isAcceptableOrUnknown(
+          data['price_source']!,
+          _priceSourceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_priceSourceMeta);
+    }
+    if (data.containsKey('discount')) {
+      context.handle(
+        _discountMeta,
+        discount.isAcceptableOrUnknown(data['discount']!, _discountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_discountMeta);
+    }
+    if (data.containsKey('tax_rate_bp')) {
+      context.handle(
+        _taxRateBpMeta,
+        taxRateBp.isAcceptableOrUnknown(data['tax_rate_bp']!, _taxRateBpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taxRateBpMeta);
+    }
+    if (data.containsKey('tax')) {
+      context.handle(
+        _taxMeta,
+        tax.isAcceptableOrUnknown(data['tax']!, _taxMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taxMeta);
+    }
+    if (data.containsKey('line_total')) {
+      context.handle(
+        _lineTotalMeta,
+        lineTotal.isAcceptableOrUnknown(data['line_total']!, _lineTotalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lineTotalMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {preparedId, lineNo},
+  ];
+  @override
+  PreparedInvoiceItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PreparedInvoiceItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      preparedId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prepared_id'],
+      )!,
+      lineNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_no'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      productUnitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_unit_id'],
+      )!,
+      productNameSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_name_snapshot'],
+      )!,
+      unitNameSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_name_snapshot'],
+      )!,
+      unitFactor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_factor'],
+      )!,
+      unitQty: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_qty'],
+      )!,
+      listPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}list_price'],
+      )!,
+      unitPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_price'],
+      )!,
+      priceSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}price_source'],
+      )!,
+      discount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount'],
+      )!,
+      taxRateBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax_rate_bp'],
+      )!,
+      tax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax'],
+      )!,
+      lineTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_total'],
+      )!,
+    );
+  }
+
+  @override
+  PreparedInvoiceItems createAlias(String alias) {
+    return PreparedInvoiceItems(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  List<String> get customConstraints => const ['UNIQUE (prepared_id, line_no)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PreparedInvoiceItem extends DataClass
+    implements Insertable<PreparedInvoiceItem> {
+  final String id;
+  final String preparedId;
+  final int lineNo;
+  final String productId;
+  final String productUnitId;
+  final String productNameSnapshot;
+  final String unitNameSnapshot;
+  final int unitFactor;
+  final int unitQty;
+  final int listPrice;
+  final int unitPrice;
+  final String priceSource;
+  final int discount;
+  final int taxRateBp;
+  final int tax;
+  final int lineTotal;
+  const PreparedInvoiceItem({
+    required this.id,
+    required this.preparedId,
+    required this.lineNo,
+    required this.productId,
+    required this.productUnitId,
+    required this.productNameSnapshot,
+    required this.unitNameSnapshot,
+    required this.unitFactor,
+    required this.unitQty,
+    required this.listPrice,
+    required this.unitPrice,
+    required this.priceSource,
+    required this.discount,
+    required this.taxRateBp,
+    required this.tax,
+    required this.lineTotal,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['prepared_id'] = Variable<String>(preparedId);
+    map['line_no'] = Variable<int>(lineNo);
+    map['product_id'] = Variable<String>(productId);
+    map['product_unit_id'] = Variable<String>(productUnitId);
+    map['product_name_snapshot'] = Variable<String>(productNameSnapshot);
+    map['unit_name_snapshot'] = Variable<String>(unitNameSnapshot);
+    map['unit_factor'] = Variable<int>(unitFactor);
+    map['unit_qty'] = Variable<int>(unitQty);
+    map['list_price'] = Variable<int>(listPrice);
+    map['unit_price'] = Variable<int>(unitPrice);
+    map['price_source'] = Variable<String>(priceSource);
+    map['discount'] = Variable<int>(discount);
+    map['tax_rate_bp'] = Variable<int>(taxRateBp);
+    map['tax'] = Variable<int>(tax);
+    map['line_total'] = Variable<int>(lineTotal);
+    return map;
+  }
+
+  PreparedInvoiceItemsCompanion toCompanion(bool nullToAbsent) {
+    return PreparedInvoiceItemsCompanion(
+      id: Value(id),
+      preparedId: Value(preparedId),
+      lineNo: Value(lineNo),
+      productId: Value(productId),
+      productUnitId: Value(productUnitId),
+      productNameSnapshot: Value(productNameSnapshot),
+      unitNameSnapshot: Value(unitNameSnapshot),
+      unitFactor: Value(unitFactor),
+      unitQty: Value(unitQty),
+      listPrice: Value(listPrice),
+      unitPrice: Value(unitPrice),
+      priceSource: Value(priceSource),
+      discount: Value(discount),
+      taxRateBp: Value(taxRateBp),
+      tax: Value(tax),
+      lineTotal: Value(lineTotal),
+    );
+  }
+
+  factory PreparedInvoiceItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PreparedInvoiceItem(
+      id: serializer.fromJson<String>(json['id']),
+      preparedId: serializer.fromJson<String>(json['prepared_id']),
+      lineNo: serializer.fromJson<int>(json['line_no']),
+      productId: serializer.fromJson<String>(json['product_id']),
+      productUnitId: serializer.fromJson<String>(json['product_unit_id']),
+      productNameSnapshot: serializer.fromJson<String>(
+        json['product_name_snapshot'],
+      ),
+      unitNameSnapshot: serializer.fromJson<String>(json['unit_name_snapshot']),
+      unitFactor: serializer.fromJson<int>(json['unit_factor']),
+      unitQty: serializer.fromJson<int>(json['unit_qty']),
+      listPrice: serializer.fromJson<int>(json['list_price']),
+      unitPrice: serializer.fromJson<int>(json['unit_price']),
+      priceSource: serializer.fromJson<String>(json['price_source']),
+      discount: serializer.fromJson<int>(json['discount']),
+      taxRateBp: serializer.fromJson<int>(json['tax_rate_bp']),
+      tax: serializer.fromJson<int>(json['tax']),
+      lineTotal: serializer.fromJson<int>(json['line_total']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'prepared_id': serializer.toJson<String>(preparedId),
+      'line_no': serializer.toJson<int>(lineNo),
+      'product_id': serializer.toJson<String>(productId),
+      'product_unit_id': serializer.toJson<String>(productUnitId),
+      'product_name_snapshot': serializer.toJson<String>(productNameSnapshot),
+      'unit_name_snapshot': serializer.toJson<String>(unitNameSnapshot),
+      'unit_factor': serializer.toJson<int>(unitFactor),
+      'unit_qty': serializer.toJson<int>(unitQty),
+      'list_price': serializer.toJson<int>(listPrice),
+      'unit_price': serializer.toJson<int>(unitPrice),
+      'price_source': serializer.toJson<String>(priceSource),
+      'discount': serializer.toJson<int>(discount),
+      'tax_rate_bp': serializer.toJson<int>(taxRateBp),
+      'tax': serializer.toJson<int>(tax),
+      'line_total': serializer.toJson<int>(lineTotal),
+    };
+  }
+
+  PreparedInvoiceItem copyWith({
+    String? id,
+    String? preparedId,
+    int? lineNo,
+    String? productId,
+    String? productUnitId,
+    String? productNameSnapshot,
+    String? unitNameSnapshot,
+    int? unitFactor,
+    int? unitQty,
+    int? listPrice,
+    int? unitPrice,
+    String? priceSource,
+    int? discount,
+    int? taxRateBp,
+    int? tax,
+    int? lineTotal,
+  }) => PreparedInvoiceItem(
+    id: id ?? this.id,
+    preparedId: preparedId ?? this.preparedId,
+    lineNo: lineNo ?? this.lineNo,
+    productId: productId ?? this.productId,
+    productUnitId: productUnitId ?? this.productUnitId,
+    productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
+    unitNameSnapshot: unitNameSnapshot ?? this.unitNameSnapshot,
+    unitFactor: unitFactor ?? this.unitFactor,
+    unitQty: unitQty ?? this.unitQty,
+    listPrice: listPrice ?? this.listPrice,
+    unitPrice: unitPrice ?? this.unitPrice,
+    priceSource: priceSource ?? this.priceSource,
+    discount: discount ?? this.discount,
+    taxRateBp: taxRateBp ?? this.taxRateBp,
+    tax: tax ?? this.tax,
+    lineTotal: lineTotal ?? this.lineTotal,
+  );
+  PreparedInvoiceItem copyWithCompanion(PreparedInvoiceItemsCompanion data) {
+    return PreparedInvoiceItem(
+      id: data.id.present ? data.id.value : this.id,
+      preparedId: data.preparedId.present
+          ? data.preparedId.value
+          : this.preparedId,
+      lineNo: data.lineNo.present ? data.lineNo.value : this.lineNo,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      productUnitId: data.productUnitId.present
+          ? data.productUnitId.value
+          : this.productUnitId,
+      productNameSnapshot: data.productNameSnapshot.present
+          ? data.productNameSnapshot.value
+          : this.productNameSnapshot,
+      unitNameSnapshot: data.unitNameSnapshot.present
+          ? data.unitNameSnapshot.value
+          : this.unitNameSnapshot,
+      unitFactor: data.unitFactor.present
+          ? data.unitFactor.value
+          : this.unitFactor,
+      unitQty: data.unitQty.present ? data.unitQty.value : this.unitQty,
+      listPrice: data.listPrice.present ? data.listPrice.value : this.listPrice,
+      unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
+      priceSource: data.priceSource.present
+          ? data.priceSource.value
+          : this.priceSource,
+      discount: data.discount.present ? data.discount.value : this.discount,
+      taxRateBp: data.taxRateBp.present ? data.taxRateBp.value : this.taxRateBp,
+      tax: data.tax.present ? data.tax.value : this.tax,
+      lineTotal: data.lineTotal.present ? data.lineTotal.value : this.lineTotal,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreparedInvoiceItem(')
+          ..write('id: $id, ')
+          ..write('preparedId: $preparedId, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('productId: $productId, ')
+          ..write('productUnitId: $productUnitId, ')
+          ..write('productNameSnapshot: $productNameSnapshot, ')
+          ..write('unitNameSnapshot: $unitNameSnapshot, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitQty: $unitQty, ')
+          ..write('listPrice: $listPrice, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('priceSource: $priceSource, ')
+          ..write('discount: $discount, ')
+          ..write('taxRateBp: $taxRateBp, ')
+          ..write('tax: $tax, ')
+          ..write('lineTotal: $lineTotal')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    preparedId,
+    lineNo,
+    productId,
+    productUnitId,
+    productNameSnapshot,
+    unitNameSnapshot,
+    unitFactor,
+    unitQty,
+    listPrice,
+    unitPrice,
+    priceSource,
+    discount,
+    taxRateBp,
+    tax,
+    lineTotal,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PreparedInvoiceItem &&
+          other.id == this.id &&
+          other.preparedId == this.preparedId &&
+          other.lineNo == this.lineNo &&
+          other.productId == this.productId &&
+          other.productUnitId == this.productUnitId &&
+          other.productNameSnapshot == this.productNameSnapshot &&
+          other.unitNameSnapshot == this.unitNameSnapshot &&
+          other.unitFactor == this.unitFactor &&
+          other.unitQty == this.unitQty &&
+          other.listPrice == this.listPrice &&
+          other.unitPrice == this.unitPrice &&
+          other.priceSource == this.priceSource &&
+          other.discount == this.discount &&
+          other.taxRateBp == this.taxRateBp &&
+          other.tax == this.tax &&
+          other.lineTotal == this.lineTotal);
+}
+
+class PreparedInvoiceItemsCompanion
+    extends UpdateCompanion<PreparedInvoiceItem> {
+  final Value<String> id;
+  final Value<String> preparedId;
+  final Value<int> lineNo;
+  final Value<String> productId;
+  final Value<String> productUnitId;
+  final Value<String> productNameSnapshot;
+  final Value<String> unitNameSnapshot;
+  final Value<int> unitFactor;
+  final Value<int> unitQty;
+  final Value<int> listPrice;
+  final Value<int> unitPrice;
+  final Value<String> priceSource;
+  final Value<int> discount;
+  final Value<int> taxRateBp;
+  final Value<int> tax;
+  final Value<int> lineTotal;
+  final Value<int> rowid;
+  const PreparedInvoiceItemsCompanion({
+    this.id = const Value.absent(),
+    this.preparedId = const Value.absent(),
+    this.lineNo = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.productUnitId = const Value.absent(),
+    this.productNameSnapshot = const Value.absent(),
+    this.unitNameSnapshot = const Value.absent(),
+    this.unitFactor = const Value.absent(),
+    this.unitQty = const Value.absent(),
+    this.listPrice = const Value.absent(),
+    this.unitPrice = const Value.absent(),
+    this.priceSource = const Value.absent(),
+    this.discount = const Value.absent(),
+    this.taxRateBp = const Value.absent(),
+    this.tax = const Value.absent(),
+    this.lineTotal = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PreparedInvoiceItemsCompanion.insert({
+    required String id,
+    required String preparedId,
+    required int lineNo,
+    required String productId,
+    required String productUnitId,
+    required String productNameSnapshot,
+    required String unitNameSnapshot,
+    required int unitFactor,
+    required int unitQty,
+    required int listPrice,
+    required int unitPrice,
+    required String priceSource,
+    required int discount,
+    required int taxRateBp,
+    required int tax,
+    required int lineTotal,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       preparedId = Value(preparedId),
+       lineNo = Value(lineNo),
+       productId = Value(productId),
+       productUnitId = Value(productUnitId),
+       productNameSnapshot = Value(productNameSnapshot),
+       unitNameSnapshot = Value(unitNameSnapshot),
+       unitFactor = Value(unitFactor),
+       unitQty = Value(unitQty),
+       listPrice = Value(listPrice),
+       unitPrice = Value(unitPrice),
+       priceSource = Value(priceSource),
+       discount = Value(discount),
+       taxRateBp = Value(taxRateBp),
+       tax = Value(tax),
+       lineTotal = Value(lineTotal);
+  static Insertable<PreparedInvoiceItem> custom({
+    Expression<String>? id,
+    Expression<String>? preparedId,
+    Expression<int>? lineNo,
+    Expression<String>? productId,
+    Expression<String>? productUnitId,
+    Expression<String>? productNameSnapshot,
+    Expression<String>? unitNameSnapshot,
+    Expression<int>? unitFactor,
+    Expression<int>? unitQty,
+    Expression<int>? listPrice,
+    Expression<int>? unitPrice,
+    Expression<String>? priceSource,
+    Expression<int>? discount,
+    Expression<int>? taxRateBp,
+    Expression<int>? tax,
+    Expression<int>? lineTotal,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (preparedId != null) 'prepared_id': preparedId,
+      if (lineNo != null) 'line_no': lineNo,
+      if (productId != null) 'product_id': productId,
+      if (productUnitId != null) 'product_unit_id': productUnitId,
+      if (productNameSnapshot != null)
+        'product_name_snapshot': productNameSnapshot,
+      if (unitNameSnapshot != null) 'unit_name_snapshot': unitNameSnapshot,
+      if (unitFactor != null) 'unit_factor': unitFactor,
+      if (unitQty != null) 'unit_qty': unitQty,
+      if (listPrice != null) 'list_price': listPrice,
+      if (unitPrice != null) 'unit_price': unitPrice,
+      if (priceSource != null) 'price_source': priceSource,
+      if (discount != null) 'discount': discount,
+      if (taxRateBp != null) 'tax_rate_bp': taxRateBp,
+      if (tax != null) 'tax': tax,
+      if (lineTotal != null) 'line_total': lineTotal,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PreparedInvoiceItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? preparedId,
+    Value<int>? lineNo,
+    Value<String>? productId,
+    Value<String>? productUnitId,
+    Value<String>? productNameSnapshot,
+    Value<String>? unitNameSnapshot,
+    Value<int>? unitFactor,
+    Value<int>? unitQty,
+    Value<int>? listPrice,
+    Value<int>? unitPrice,
+    Value<String>? priceSource,
+    Value<int>? discount,
+    Value<int>? taxRateBp,
+    Value<int>? tax,
+    Value<int>? lineTotal,
+    Value<int>? rowid,
+  }) {
+    return PreparedInvoiceItemsCompanion(
+      id: id ?? this.id,
+      preparedId: preparedId ?? this.preparedId,
+      lineNo: lineNo ?? this.lineNo,
+      productId: productId ?? this.productId,
+      productUnitId: productUnitId ?? this.productUnitId,
+      productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
+      unitNameSnapshot: unitNameSnapshot ?? this.unitNameSnapshot,
+      unitFactor: unitFactor ?? this.unitFactor,
+      unitQty: unitQty ?? this.unitQty,
+      listPrice: listPrice ?? this.listPrice,
+      unitPrice: unitPrice ?? this.unitPrice,
+      priceSource: priceSource ?? this.priceSource,
+      discount: discount ?? this.discount,
+      taxRateBp: taxRateBp ?? this.taxRateBp,
+      tax: tax ?? this.tax,
+      lineTotal: lineTotal ?? this.lineTotal,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (preparedId.present) {
+      map['prepared_id'] = Variable<String>(preparedId.value);
+    }
+    if (lineNo.present) {
+      map['line_no'] = Variable<int>(lineNo.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (productUnitId.present) {
+      map['product_unit_id'] = Variable<String>(productUnitId.value);
+    }
+    if (productNameSnapshot.present) {
+      map['product_name_snapshot'] = Variable<String>(
+        productNameSnapshot.value,
+      );
+    }
+    if (unitNameSnapshot.present) {
+      map['unit_name_snapshot'] = Variable<String>(unitNameSnapshot.value);
+    }
+    if (unitFactor.present) {
+      map['unit_factor'] = Variable<int>(unitFactor.value);
+    }
+    if (unitQty.present) {
+      map['unit_qty'] = Variable<int>(unitQty.value);
+    }
+    if (listPrice.present) {
+      map['list_price'] = Variable<int>(listPrice.value);
+    }
+    if (unitPrice.present) {
+      map['unit_price'] = Variable<int>(unitPrice.value);
+    }
+    if (priceSource.present) {
+      map['price_source'] = Variable<String>(priceSource.value);
+    }
+    if (discount.present) {
+      map['discount'] = Variable<int>(discount.value);
+    }
+    if (taxRateBp.present) {
+      map['tax_rate_bp'] = Variable<int>(taxRateBp.value);
+    }
+    if (tax.present) {
+      map['tax'] = Variable<int>(tax.value);
+    }
+    if (lineTotal.present) {
+      map['line_total'] = Variable<int>(lineTotal.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreparedInvoiceItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('preparedId: $preparedId, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('productId: $productId, ')
+          ..write('productUnitId: $productUnitId, ')
+          ..write('productNameSnapshot: $productNameSnapshot, ')
+          ..write('unitNameSnapshot: $unitNameSnapshot, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitQty: $unitQty, ')
+          ..write('listPrice: $listPrice, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('priceSource: $priceSource, ')
+          ..write('discount: $discount, ')
+          ..write('taxRateBp: $taxRateBp, ')
+          ..write('tax: $tax, ')
+          ..write('lineTotal: $lineTotal, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Cashboxes extends Table with TableInfo<Cashboxes, Cashboxe> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -35859,6 +37649,14 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
   late final Discounts discounts = Discounts(this);
   late final SalesInvoices salesInvoices = SalesInvoices(this);
   late final SalesInvoiceItems salesInvoiceItems = SalesInvoiceItems(this);
+  late final PreparedInvoices preparedInvoices = PreparedInvoices(this);
+  late final Index ixPreparedTrip = Index(
+    'ix_prepared_trip',
+    'CREATE INDEX ix_prepared_trip ON prepared_invoices (trip_id)',
+  );
+  late final PreparedInvoiceItems preparedInvoiceItems = PreparedInvoiceItems(
+    this,
+  );
   late final Cashboxes cashboxes = Cashboxes(this);
   late final Collections collections = Collections(this);
   late final InvoicePayments invoicePayments = InvoicePayments(this);
@@ -35990,6 +37788,9 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
     discounts,
     salesInvoices,
     salesInvoiceItems,
+    preparedInvoices,
+    ixPreparedTrip,
+    preparedInvoiceItems,
     cashboxes,
     collections,
     invoicePayments,
@@ -38215,6 +40016,27 @@ final class $UsersReferences
     );
   }
 
+  static MultiTypedResultKey<PreparedInvoices, List<PreparedInvoice>>
+  _preparedInvoicesRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoices,
+        aliasName: 'users__id__prepared_invoices__created_by',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedInvoicesRefs {
+    final manager = $PreparedInvoicesTableManager(
+      $_db,
+      $_db.preparedInvoices,
+    ).filter((f) => f.createdBy.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoicesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<CashTransactions, List<CashTransaction>>
   _cashTransactionsRefsTable(_$DesktopDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -38567,6 +40389,31 @@ class $UsersFilterComposer extends Composer<_$DesktopDatabase, Users> {
           }) => $InventoryMovementsFilterComposer(
             $db: $db,
             $table: $db.inventoryMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoicesRefs(
+    Expression<bool> Function($PreparedInvoicesFilterComposer f) f,
+  ) {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.createdBy,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -39021,6 +40868,31 @@ class $UsersAnnotationComposer extends Composer<_$DesktopDatabase, Users> {
     return f(composer);
   }
 
+  Expression<T> preparedInvoicesRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoicesAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.createdBy,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> cashTransactionsRefs<T extends Object>(
     Expression<T> Function($CashTransactionsAnnotationComposer a) f,
   ) {
@@ -39195,6 +41067,7 @@ class $UsersTableManager
             bool customerNotesRefs,
             bool stockHandoversRefs,
             bool inventoryMovementsRefs,
+            bool preparedInvoicesRefs,
             bool cashTransactionsRefs,
             bool customerAccountTransactionsRefs,
             bool dailySettlementsRefs,
@@ -39283,6 +41156,7 @@ class $UsersTableManager
                 customerNotesRefs = false,
                 stockHandoversRefs = false,
                 inventoryMovementsRefs = false,
+                preparedInvoicesRefs = false,
                 cashTransactionsRefs = false,
                 customerAccountTransactionsRefs = false,
                 dailySettlementsRefs = false,
@@ -39299,6 +41173,7 @@ class $UsersTableManager
                     if (customerNotesRefs) db.customerNotes,
                     if (stockHandoversRefs) db.stockHandovers,
                     if (inventoryMovementsRefs) db.inventoryMovements,
+                    if (preparedInvoicesRefs) db.preparedInvoices,
                     if (cashTransactionsRefs) db.cashTransactions,
                     if (customerAccountTransactionsRefs)
                       db.customerAccountTransactions,
@@ -39443,6 +41318,25 @@ class $UsersTableManager
                           referencedColumn: 'posted_by',
                           typedResults: items,
                         ),
+                      if (preparedInvoicesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          User,
+                          Users,
+                          PreparedInvoice,
+                          PreparedInvoices
+                        >(
+                          currentTable: table,
+                          referencedTable: $UsersReferences
+                              ._preparedInvoicesRefsTable(db),
+                          managerFromTypedResult: (p0) => $UsersReferences(
+                            db,
+                            table,
+                            p0,
+                          ).preparedInvoicesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'created_by',
+                          typedResults: items,
+                        ),
                       if (cashTransactionsRefs)
                         await $_getPrefetchedDataByColumns<
                           User,
@@ -39585,6 +41479,7 @@ typedef $UsersProcessedTableManager =
         bool customerNotesRefs,
         bool stockHandoversRefs,
         bool inventoryMovementsRefs,
+        bool preparedInvoicesRefs,
         bool cashTransactionsRefs,
         bool customerAccountTransactionsRefs,
         bool dailySettlementsRefs,
@@ -41089,6 +42984,27 @@ final class $ProductsReferences
     );
   }
 
+  static MultiTypedResultKey<PreparedInvoiceItems, List<PreparedInvoiceItem>>
+  _preparedInvoiceItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoiceItems,
+        aliasName: 'products__id__prepared_invoice_items__product_id',
+      );
+
+  $PreparedInvoiceItemsProcessedTableManager get preparedInvoiceItemsRefs {
+    final manager = $PreparedInvoiceItemsTableManager(
+      $_db,
+      $_db.preparedInvoiceItems,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoiceItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<ReturnItems, List<ReturnItem>>
   _returnItemsRefsTable(_$DesktopDatabase db) => MultiTypedResultKey.fromTable(
     db.returnItems,
@@ -41532,6 +43448,31 @@ class $ProductsFilterComposer extends Composer<_$DesktopDatabase, Products> {
           }) => $SalesInvoiceItemsFilterComposer(
             $db: $db,
             $table: $db.salesInvoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoiceItemsRefs(
+    Expression<bool> Function($PreparedInvoiceItemsFilterComposer f) f,
+  ) {
+    final $PreparedInvoiceItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -42123,6 +44064,31 @@ class $ProductsAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> preparedInvoiceItemsRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoiceItemsAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoiceItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> returnItemsRefs<T extends Object>(
     Expression<T> Function($ReturnItemsAnnotationComposer a) f,
   ) {
@@ -42227,6 +44193,7 @@ class $ProductsTableManager
             bool stockCountItemsRefs,
             bool discountsRefs,
             bool salesInvoiceItemsRefs,
+            bool preparedInvoiceItemsRefs,
             bool returnItemsRefs,
             bool settlementItemsRefs,
             bool settlementDiscrepanciesRefs,
@@ -42338,6 +44305,7 @@ class $ProductsTableManager
                 stockCountItemsRefs = false,
                 discountsRefs = false,
                 salesInvoiceItemsRefs = false,
+                preparedInvoiceItemsRefs = false,
                 returnItemsRefs = false,
                 settlementItemsRefs = false,
                 settlementDiscrepanciesRefs = false,
@@ -42355,6 +44323,7 @@ class $ProductsTableManager
                     if (stockCountItemsRefs) db.stockCountItems,
                     if (discountsRefs) db.discounts,
                     if (salesInvoiceItemsRefs) db.salesInvoiceItems,
+                    if (preparedInvoiceItemsRefs) db.preparedInvoiceItems,
                     if (returnItemsRefs) db.returnItems,
                     if (settlementItemsRefs) db.settlementItems,
                     if (settlementDiscrepanciesRefs) db.settlementDiscrepancies,
@@ -42598,6 +44567,25 @@ class $ProductsTableManager
                           referencedColumn: 'product_id',
                           typedResults: items,
                         ),
+                      if (preparedInvoiceItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          Products,
+                          PreparedInvoiceItem,
+                          PreparedInvoiceItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $ProductsReferences
+                              ._preparedInvoiceItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $ProductsReferences(
+                            db,
+                            table,
+                            p0,
+                          ).preparedInvoiceItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
                       if (returnItemsRefs)
                         await $_getPrefetchedDataByColumns<
                           Product,
@@ -42689,6 +44677,7 @@ typedef $ProductsProcessedTableManager =
         bool stockCountItemsRefs,
         bool discountsRefs,
         bool salesInvoiceItemsRefs,
+        bool preparedInvoiceItemsRefs,
         bool returnItemsRefs,
         bool settlementItemsRefs,
         bool settlementDiscrepanciesRefs,
@@ -42788,6 +44777,27 @@ final class $ProductUnitsReferences
     ).filter((f) => f.productUnitId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_customerPricesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<PreparedInvoiceItems, List<PreparedInvoiceItem>>
+  _preparedInvoiceItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoiceItems,
+        aliasName: 'product_units__id__prepared_invoice_items__product_unit_id',
+      );
+
+  $PreparedInvoiceItemsProcessedTableManager get preparedInvoiceItemsRefs {
+    final manager = $PreparedInvoiceItemsTableManager(
+      $_db,
+      $_db.preparedInvoiceItems,
+    ).filter((f) => f.productUnitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoiceItemsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -42920,6 +44930,31 @@ class $ProductUnitsFilterComposer
           }) => $CustomerPricesFilterComposer(
             $db: $db,
             $table: $db.customerPrices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoiceItemsRefs(
+    Expression<bool> Function($PreparedInvoiceItemsFilterComposer f) f,
+  ) {
+    final $PreparedInvoiceItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.productUnitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -43142,6 +45177,31 @@ class $ProductUnitsAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> preparedInvoiceItemsRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoiceItemsAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoiceItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.productUnitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $ProductUnitsTableManager
@@ -43162,6 +45222,7 @@ class $ProductUnitsTableManager
             bool unitId,
             bool productPricesRefs,
             bool customerPricesRefs,
+            bool preparedInvoiceItemsRefs,
           })
         > {
   $ProductUnitsTableManager(_$DesktopDatabase db, ProductUnits table)
@@ -43233,12 +45294,14 @@ class $ProductUnitsTableManager
                 unitId = false,
                 productPricesRefs = false,
                 customerPricesRefs = false,
+                preparedInvoiceItemsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (productPricesRefs) db.productPrices,
                     if (customerPricesRefs) db.customerPrices,
+                    if (preparedInvoiceItemsRefs) db.preparedInvoiceItems,
                   ],
                   addJoins:
                       <
@@ -43323,6 +45386,26 @@ class $ProductUnitsTableManager
                           referencedColumn: 'product_unit_id',
                           typedResults: items,
                         ),
+                      if (preparedInvoiceItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductUnit,
+                          ProductUnits,
+                          PreparedInvoiceItem,
+                          PreparedInvoiceItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $ProductUnitsReferences
+                              ._preparedInvoiceItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $ProductUnitsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).preparedInvoiceItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_unit_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -43348,6 +45431,7 @@ typedef $ProductUnitsProcessedTableManager =
         bool unitId,
         bool productPricesRefs,
         bool customerPricesRefs,
+        bool preparedInvoiceItemsRefs,
       })
     >;
 typedef $ProductPricesCreateCompanionBuilder = ProductPricesCompanion Function({
@@ -49508,6 +51592,27 @@ final class $CustomersReferences
     );
   }
 
+  static MultiTypedResultKey<PreparedInvoices, List<PreparedInvoice>>
+  _preparedInvoicesRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoices,
+        aliasName: 'customers__id__prepared_invoices__customer_id',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedInvoicesRefs {
+    final manager = $PreparedInvoicesTableManager(
+      $_db,
+      $_db.preparedInvoices,
+    ).filter((f) => f.customerId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoicesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<Collections, List<Collection>>
   _collectionsRefsTable(_$DesktopDatabase db) => MultiTypedResultKey.fromTable(
     db.collections,
@@ -49837,6 +51942,31 @@ class $CustomersFilterComposer extends Composer<_$DesktopDatabase, Customers> {
           }) => $SalesInvoicesFilterComposer(
             $db: $db,
             $table: $db.salesInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoicesRefs(
+    Expression<bool> Function($PreparedInvoicesFilterComposer f) f,
+  ) {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.customerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -50270,6 +52400,31 @@ class $CustomersAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> preparedInvoicesRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoicesAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.customerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> collectionsRefs<T extends Object>(
     Expression<T> Function($CollectionsAnnotationComposer a) f,
   ) {
@@ -50394,6 +52549,7 @@ class $CustomersTableManager
             bool tripCustomersRefs,
             bool stockAccountsRefs,
             bool salesInvoicesRefs,
+            bool preparedInvoicesRefs,
             bool collectionsRefs,
             bool customerAccountTransactionsRefs,
             bool customerVisitsRefs,
@@ -50485,6 +52641,7 @@ class $CustomersTableManager
                 tripCustomersRefs = false,
                 stockAccountsRefs = false,
                 salesInvoicesRefs = false,
+                preparedInvoicesRefs = false,
                 collectionsRefs = false,
                 customerAccountTransactionsRefs = false,
                 customerVisitsRefs = false,
@@ -50500,6 +52657,7 @@ class $CustomersTableManager
                     if (tripCustomersRefs) db.tripCustomers,
                     if (stockAccountsRefs) db.stockAccounts,
                     if (salesInvoicesRefs) db.salesInvoices,
+                    if (preparedInvoicesRefs) db.preparedInvoices,
                     if (collectionsRefs) db.collections,
                     if (customerAccountTransactionsRefs)
                       db.customerAccountTransactions,
@@ -50671,6 +52829,25 @@ class $CustomersTableManager
                           referencedColumn: 'customer_id',
                           typedResults: items,
                         ),
+                      if (preparedInvoicesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Customer,
+                          Customers,
+                          PreparedInvoice,
+                          PreparedInvoices
+                        >(
+                          currentTable: table,
+                          referencedTable: $CustomersReferences
+                              ._preparedInvoicesRefsTable(db),
+                          managerFromTypedResult: (p0) => $CustomersReferences(
+                            db,
+                            table,
+                            p0,
+                          ).preparedInvoicesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'customer_id',
+                          typedResults: items,
+                        ),
                       if (collectionsRefs)
                         await $_getPrefetchedDataByColumns<
                           Customer,
@@ -50773,6 +52950,7 @@ typedef $CustomersProcessedTableManager =
         bool tripCustomersRefs,
         bool stockAccountsRefs,
         bool salesInvoicesRefs,
+        bool preparedInvoicesRefs,
         bool collectionsRefs,
         bool customerAccountTransactionsRefs,
         bool customerVisitsRefs,
@@ -52845,6 +55023,27 @@ final class $TripsReferences
     );
   }
 
+  static MultiTypedResultKey<PreparedInvoices, List<PreparedInvoice>>
+  _preparedInvoicesRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoices,
+        aliasName: 'trips__id__prepared_invoices__trip_id',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedInvoicesRefs {
+    final manager = $PreparedInvoicesTableManager(
+      $_db,
+      $_db.preparedInvoices,
+    ).filter((f) => f.tripId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoicesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<CustomerVisits, List<CustomerVisit>>
   _customerVisitsRefsTable(_$DesktopDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -53108,6 +55307,31 @@ class $TripsFilterComposer extends Composer<_$DesktopDatabase, Trips> {
           }) => $SalesInvoicesFilterComposer(
             $db: $db,
             $table: $db.salesInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoicesRefs(
+    Expression<bool> Function($PreparedInvoicesFilterComposer f) f,
+  ) {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.tripId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -53506,6 +55730,31 @@ class $TripsAnnotationComposer extends Composer<_$DesktopDatabase, Trips> {
     return f(composer);
   }
 
+  Expression<T> preparedInvoicesRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoicesAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.tripId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> customerVisitsRefs<T extends Object>(
     Expression<T> Function($CustomerVisitsAnnotationComposer a) f,
   ) {
@@ -53603,6 +55852,7 @@ class $TripsTableManager
             bool dispatchOrdersRefs,
             bool syncOperationsRefs,
             bool salesInvoicesRefs,
+            bool preparedInvoicesRefs,
             bool customerVisitsRefs,
             bool returnsRefs,
             bool dailySettlementsRefs,
@@ -53688,6 +55938,7 @@ class $TripsTableManager
                 dispatchOrdersRefs = false,
                 syncOperationsRefs = false,
                 salesInvoicesRefs = false,
+                preparedInvoicesRefs = false,
                 customerVisitsRefs = false,
                 returnsRefs = false,
                 dailySettlementsRefs = false,
@@ -53699,6 +55950,7 @@ class $TripsTableManager
                     if (dispatchOrdersRefs) db.dispatchOrders,
                     if (syncOperationsRefs) db.syncOperations,
                     if (salesInvoicesRefs) db.salesInvoices,
+                    if (preparedInvoicesRefs) db.preparedInvoices,
                     if (customerVisitsRefs) db.customerVisits,
                     if (returnsRefs) db.returns,
                     if (dailySettlementsRefs) db.dailySettlements,
@@ -53827,6 +56079,25 @@ class $TripsTableManager
                           referencedColumn: 'trip_id',
                           typedResults: items,
                         ),
+                      if (preparedInvoicesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Trip,
+                          Trips,
+                          PreparedInvoice,
+                          PreparedInvoices
+                        >(
+                          currentTable: table,
+                          referencedTable: $TripsReferences
+                              ._preparedInvoicesRefsTable(db),
+                          managerFromTypedResult: (p0) => $TripsReferences(
+                            db,
+                            table,
+                            p0,
+                          ).preparedInvoicesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'trip_id',
+                          typedResults: items,
+                        ),
                       if (customerVisitsRefs)
                         await $_getPrefetchedDataByColumns<
                           Trip,
@@ -53910,6 +56181,7 @@ typedef $TripsProcessedTableManager =
         bool dispatchOrdersRefs,
         bool syncOperationsRefs,
         bool salesInvoicesRefs,
+        bool preparedInvoicesRefs,
         bool customerVisitsRefs,
         bool returnsRefs,
         bool dailySettlementsRefs,
@@ -54359,6 +56631,27 @@ final class $DispatchOrdersReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<PreparedInvoices, List<PreparedInvoice>>
+  _preparedInvoicesRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoices,
+        aliasName: 'dispatch_orders__id__prepared_invoices__dispatch_order_id',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedInvoicesRefs {
+    final manager = $PreparedInvoicesTableManager($_db, $_db.preparedInvoices)
+        .filter(
+          (f) => f.dispatchOrderId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoicesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $DispatchOrdersFilterComposer
@@ -54459,6 +56752,31 @@ class $DispatchOrdersFilterComposer
           }) => $StockHandoversFilterComposer(
             $db: $db,
             $table: $db.stockHandovers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoicesRefs(
+    Expression<bool> Function($PreparedInvoicesFilterComposer f) f,
+  ) {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.dispatchOrderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -54623,6 +56941,31 @@ class $DispatchOrdersAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> preparedInvoicesRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoicesAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.dispatchOrderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $DispatchOrdersTableManager
@@ -54642,6 +56985,7 @@ class $DispatchOrdersTableManager
             bool tripId,
             bool dispatchOrderItemsRefs,
             bool stockHandoversRefs,
+            bool preparedInvoicesRefs,
           })
         > {
   $DispatchOrdersTableManager(_$DesktopDatabase db, DispatchOrders table)
@@ -54704,12 +57048,14 @@ class $DispatchOrdersTableManager
                 tripId = false,
                 dispatchOrderItemsRefs = false,
                 stockHandoversRefs = false,
+                preparedInvoicesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (dispatchOrderItemsRefs) db.dispatchOrderItems,
                     if (stockHandoversRefs) db.stockHandovers,
+                    if (preparedInvoicesRefs) db.preparedInvoices,
                   ],
                   addJoins:
                       <
@@ -54783,6 +57129,26 @@ class $DispatchOrdersTableManager
                           referencedColumn: 'dispatch_order_id',
                           typedResults: items,
                         ),
+                      if (preparedInvoicesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DispatchOrder,
+                          DispatchOrders,
+                          PreparedInvoice,
+                          PreparedInvoices
+                        >(
+                          currentTable: table,
+                          referencedTable: $DispatchOrdersReferences
+                              ._preparedInvoicesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $DispatchOrdersReferences(
+                                db,
+                                table,
+                                p0,
+                              ).preparedInvoicesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'dispatch_order_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -54807,6 +57173,7 @@ typedef $DispatchOrdersProcessedTableManager =
         bool tripId,
         bool dispatchOrderItemsRefs,
         bool stockHandoversRefs,
+        bool preparedInvoicesRefs,
       })
     >;
 typedef $DispatchOrderItemsCreateCompanionBuilder =
@@ -61530,6 +63897,27 @@ final class $SyncOperationsReferences
     );
   }
 
+  static MultiTypedResultKey<PreparedInvoices, List<PreparedInvoice>>
+  _preparedInvoicesRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoices,
+        aliasName: 'sync_operations__op_id__prepared_invoices__op_id',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedInvoicesRefs {
+    final manager = $PreparedInvoicesTableManager(
+      $_db,
+      $_db.preparedInvoices,
+    ).filter((f) => f.opId.opId.sqlEquals($_itemColumn<String>('op_id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoicesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<Collections, List<Collection>>
   _collectionsRefsTable(_$DesktopDatabase db) => MultiTypedResultKey.fromTable(
     db.collections,
@@ -61819,6 +64207,31 @@ class $SyncOperationsFilterComposer
           }) => $SalesInvoicesFilterComposer(
             $db: $db,
             $table: $db.salesInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> preparedInvoicesRefs(
+    Expression<bool> Function($PreparedInvoicesFilterComposer f) f,
+  ) {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.opId,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.opId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -62284,6 +64697,31 @@ class $SyncOperationsAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> preparedInvoicesRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoicesAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.opId,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.opId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> collectionsRefs<T extends Object>(
     Expression<T> Function($CollectionsAnnotationComposer a) f,
   ) {
@@ -62478,6 +64916,7 @@ class $SyncOperationsTableManager
             bool representativeId,
             bool tripId,
             bool salesInvoicesRefs,
+            bool preparedInvoicesRefs,
             bool collectionsRefs,
             bool expensesRefs,
             bool customerVisitsRefs,
@@ -62580,6 +65019,7 @@ class $SyncOperationsTableManager
                 representativeId = false,
                 tripId = false,
                 salesInvoicesRefs = false,
+                preparedInvoicesRefs = false,
                 collectionsRefs = false,
                 expensesRefs = false,
                 customerVisitsRefs = false,
@@ -62592,6 +65032,7 @@ class $SyncOperationsTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (salesInvoicesRefs) db.salesInvoices,
+                    if (preparedInvoicesRefs) db.preparedInvoices,
                     if (collectionsRefs) db.collections,
                     if (expensesRefs) db.expenses,
                     if (customerVisitsRefs) db.customerVisits,
@@ -62670,6 +65111,26 @@ class $SyncOperationsTableManager
                                 table,
                                 p0,
                               ).salesInvoicesRefs,
+                          currentColumn: 'op_id',
+                          referencedColumn: 'op_id',
+                          typedResults: items,
+                        ),
+                      if (preparedInvoicesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SyncOperation,
+                          SyncOperations,
+                          PreparedInvoice,
+                          PreparedInvoices
+                        >(
+                          currentTable: table,
+                          referencedTable: $SyncOperationsReferences
+                              ._preparedInvoicesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $SyncOperationsReferences(
+                                db,
+                                table,
+                                p0,
+                              ).preparedInvoicesRefs,
                           currentColumn: 'op_id',
                           referencedColumn: 'op_id',
                           typedResults: items,
@@ -62839,6 +65300,7 @@ typedef $SyncOperationsProcessedTableManager =
         bool representativeId,
         bool tripId,
         bool salesInvoicesRefs,
+        bool preparedInvoicesRefs,
         bool collectionsRefs,
         bool expensesRefs,
         bool customerVisitsRefs,
@@ -66955,6 +69417,1691 @@ typedef $SalesInvoiceItemsProcessedTableManager =
         bool unitId,
         bool promotionId,
         bool returnItemsRefs,
+      })
+    >;
+typedef $PreparedInvoicesCreateCompanionBuilder =
+    PreparedInvoicesCompanion Function({
+      required String id,
+      required String number,
+      required String tripId,
+      required String customerId,
+      required String status,
+      Value<String?> dispatchOrderId,
+      Value<String?> opId,
+      required int subtotal,
+      required int discountTotal,
+      required int taxTotal,
+      required int total,
+      Value<String?> note,
+      required String createdBy,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $PreparedInvoicesUpdateCompanionBuilder =
+    PreparedInvoicesCompanion Function({
+      Value<String> id,
+      Value<String> number,
+      Value<String> tripId,
+      Value<String> customerId,
+      Value<String> status,
+      Value<String?> dispatchOrderId,
+      Value<String?> opId,
+      Value<int> subtotal,
+      Value<int> discountTotal,
+      Value<int> taxTotal,
+      Value<int> total,
+      Value<String?> note,
+      Value<String> createdBy,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $PreparedInvoicesReferences
+    extends
+        BaseReferences<_$DesktopDatabase, PreparedInvoices, PreparedInvoice> {
+  $PreparedInvoicesReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static Trips _tripIdTable(_$DesktopDatabase db) =>
+      db.trips.createAlias('prepared_invoices__trip_id__trips__id');
+
+  $TripsProcessedTableManager get tripId {
+    final $_column = $_itemColumn<String>('trip_id')!;
+
+    final manager = $TripsTableManager(
+      $_db,
+      $_db.trips,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tripIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Customers _customerIdTable(_$DesktopDatabase db) =>
+      db.customers.createAlias('prepared_invoices__customer_id__customers__id');
+
+  $CustomersProcessedTableManager get customerId {
+    final $_column = $_itemColumn<String>('customer_id')!;
+
+    final manager = $CustomersTableManager(
+      $_db,
+      $_db.customers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_customerIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static DispatchOrders _dispatchOrderIdTable(_$DesktopDatabase db) => db
+      .dispatchOrders
+      .createAlias('prepared_invoices__dispatch_order_id__dispatch_orders__id');
+
+  $DispatchOrdersProcessedTableManager? get dispatchOrderId {
+    final $_column = $_itemColumn<String>('dispatch_order_id');
+    if ($_column == null) return null;
+    final manager = $DispatchOrdersTableManager(
+      $_db,
+      $_db.dispatchOrders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_dispatchOrderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static SyncOperations _opIdTable(_$DesktopDatabase db) => db.syncOperations
+      .createAlias('prepared_invoices__op_id__sync_operations__op_id');
+
+  $SyncOperationsProcessedTableManager? get opId {
+    final $_column = $_itemColumn<String>('op_id');
+    if ($_column == null) return null;
+    final manager = $SyncOperationsTableManager(
+      $_db,
+      $_db.syncOperations,
+    ).filter((f) => f.opId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_opIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Users _createdByTable(_$DesktopDatabase db) =>
+      db.users.createAlias('prepared_invoices__created_by__users__id');
+
+  $UsersProcessedTableManager get createdBy {
+    final $_column = $_itemColumn<String>('created_by')!;
+
+    final manager = $UsersTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_createdByTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<PreparedInvoiceItems, List<PreparedInvoiceItem>>
+  _preparedInvoiceItemsRefsTable(_$DesktopDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.preparedInvoiceItems,
+        aliasName: 'prepared_invoices__id__prepared_invoice_items__prepared_id',
+      );
+
+  $PreparedInvoiceItemsProcessedTableManager get preparedInvoiceItemsRefs {
+    final manager = $PreparedInvoiceItemsTableManager(
+      $_db,
+      $_db.preparedInvoiceItems,
+    ).filter((f) => f.preparedId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _preparedInvoiceItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $PreparedInvoicesFilterComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoices> {
+  $PreparedInvoicesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotal => $composableBuilder(
+    column: $table.subtotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discountTotal => $composableBuilder(
+    column: $table.discountTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taxTotal => $composableBuilder(
+    column: $table.taxTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $TripsFilterComposer get tripId {
+    final $TripsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $TripsFilterComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CustomersFilterComposer get customerId {
+    final $CustomersFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.customerId,
+      referencedTable: $db.customers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CustomersFilterComposer(
+            $db: $db,
+            $table: $db.customers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $DispatchOrdersFilterComposer get dispatchOrderId {
+    final $DispatchOrdersFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dispatchOrderId,
+      referencedTable: $db.dispatchOrders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $DispatchOrdersFilterComposer(
+            $db: $db,
+            $table: $db.dispatchOrders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $SyncOperationsFilterComposer get opId {
+    final $SyncOperationsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.opId,
+      referencedTable: $db.syncOperations,
+      getReferencedColumn: (t) => t.opId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SyncOperationsFilterComposer(
+            $db: $db,
+            $table: $db.syncOperations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $UsersFilterComposer get createdBy {
+    final $UsersFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.createdBy,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $UsersFilterComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> preparedInvoiceItemsRefs(
+    Expression<bool> Function($PreparedInvoiceItemsFilterComposer f) f,
+  ) {
+    final $PreparedInvoiceItemsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.preparedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $PreparedInvoicesOrderingComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoices> {
+  $PreparedInvoicesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subtotal => $composableBuilder(
+    column: $table.subtotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discountTotal => $composableBuilder(
+    column: $table.discountTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taxTotal => $composableBuilder(
+    column: $table.taxTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $TripsOrderingComposer get tripId {
+    final $TripsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $TripsOrderingComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CustomersOrderingComposer get customerId {
+    final $CustomersOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.customerId,
+      referencedTable: $db.customers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CustomersOrderingComposer(
+            $db: $db,
+            $table: $db.customers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $DispatchOrdersOrderingComposer get dispatchOrderId {
+    final $DispatchOrdersOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dispatchOrderId,
+      referencedTable: $db.dispatchOrders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $DispatchOrdersOrderingComposer(
+            $db: $db,
+            $table: $db.dispatchOrders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $SyncOperationsOrderingComposer get opId {
+    final $SyncOperationsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.opId,
+      referencedTable: $db.syncOperations,
+      getReferencedColumn: (t) => t.opId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SyncOperationsOrderingComposer(
+            $db: $db,
+            $table: $db.syncOperations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $UsersOrderingComposer get createdBy {
+    final $UsersOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.createdBy,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $UsersOrderingComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PreparedInvoicesAnnotationComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoices> {
+  $PreparedInvoicesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get subtotal =>
+      $composableBuilder(column: $table.subtotal, builder: (column) => column);
+
+  GeneratedColumn<int> get discountTotal => $composableBuilder(
+    column: $table.discountTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get taxTotal =>
+      $composableBuilder(column: $table.taxTotal, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $TripsAnnotationComposer get tripId {
+    final $TripsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $TripsAnnotationComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CustomersAnnotationComposer get customerId {
+    final $CustomersAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.customerId,
+      referencedTable: $db.customers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CustomersAnnotationComposer(
+            $db: $db,
+            $table: $db.customers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $DispatchOrdersAnnotationComposer get dispatchOrderId {
+    final $DispatchOrdersAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dispatchOrderId,
+      referencedTable: $db.dispatchOrders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $DispatchOrdersAnnotationComposer(
+            $db: $db,
+            $table: $db.dispatchOrders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $SyncOperationsAnnotationComposer get opId {
+    final $SyncOperationsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.opId,
+      referencedTable: $db.syncOperations,
+      getReferencedColumn: (t) => t.opId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $SyncOperationsAnnotationComposer(
+            $db: $db,
+            $table: $db.syncOperations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $UsersAnnotationComposer get createdBy {
+    final $UsersAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.createdBy,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $UsersAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> preparedInvoiceItemsRefs<T extends Object>(
+    Expression<T> Function($PreparedInvoiceItemsAnnotationComposer a) f,
+  ) {
+    final $PreparedInvoiceItemsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.preparedInvoiceItems,
+      getReferencedColumn: (t) => t.preparedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoiceItemsAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoiceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $PreparedInvoicesTableManager
+    extends
+        RootTableManager<
+          _$DesktopDatabase,
+          PreparedInvoices,
+          PreparedInvoice,
+          $PreparedInvoicesFilterComposer,
+          $PreparedInvoicesOrderingComposer,
+          $PreparedInvoicesAnnotationComposer,
+          $PreparedInvoicesCreateCompanionBuilder,
+          $PreparedInvoicesUpdateCompanionBuilder,
+          (PreparedInvoice, $PreparedInvoicesReferences),
+          PreparedInvoice,
+          PrefetchHooks Function({
+            bool tripId,
+            bool customerId,
+            bool dispatchOrderId,
+            bool opId,
+            bool createdBy,
+            bool preparedInvoiceItemsRefs,
+          })
+        > {
+  $PreparedInvoicesTableManager(_$DesktopDatabase db, PreparedInvoices table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PreparedInvoicesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PreparedInvoicesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PreparedInvoicesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> number = const Value.absent(),
+                Value<String> tripId = const Value.absent(),
+                Value<String> customerId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> dispatchOrderId = const Value.absent(),
+                Value<String?> opId = const Value.absent(),
+                Value<int> subtotal = const Value.absent(),
+                Value<int> discountTotal = const Value.absent(),
+                Value<int> taxTotal = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PreparedInvoicesCompanion(
+                id: id,
+                number: number,
+                tripId: tripId,
+                customerId: customerId,
+                status: status,
+                dispatchOrderId: dispatchOrderId,
+                opId: opId,
+                subtotal: subtotal,
+                discountTotal: discountTotal,
+                taxTotal: taxTotal,
+                total: total,
+                note: note,
+                createdBy: createdBy,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String number,
+                required String tripId,
+                required String customerId,
+                required String status,
+                Value<String?> dispatchOrderId = const Value.absent(),
+                Value<String?> opId = const Value.absent(),
+                required int subtotal,
+                required int discountTotal,
+                required int taxTotal,
+                required int total,
+                Value<String?> note = const Value.absent(),
+                required String createdBy,
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PreparedInvoicesCompanion.insert(
+                id: id,
+                number: number,
+                tripId: tripId,
+                customerId: customerId,
+                status: status,
+                dispatchOrderId: dispatchOrderId,
+                opId: opId,
+                subtotal: subtotal,
+                discountTotal: discountTotal,
+                taxTotal: taxTotal,
+                total: total,
+                note: note,
+                createdBy: createdBy,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<PreparedInvoices, PreparedInvoice>(table),
+                  $PreparedInvoicesReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                tripId = false,
+                customerId = false,
+                dispatchOrderId = false,
+                opId = false,
+                createdBy = false,
+                preparedInvoiceItemsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (preparedInvoiceItemsRefs) db.preparedInvoiceItems,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (tripId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.tripId,
+                            referencedTable: $PreparedInvoicesReferences
+                                ._tripIdTable(db),
+                            referencedColumn: $PreparedInvoicesReferences
+                                ._tripIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (customerId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.customerId,
+                            referencedTable: $PreparedInvoicesReferences
+                                ._customerIdTable(db),
+                            referencedColumn: $PreparedInvoicesReferences
+                                ._customerIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (dispatchOrderId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.dispatchOrderId,
+                            referencedTable: $PreparedInvoicesReferences
+                                ._dispatchOrderIdTable(db),
+                            referencedColumn: $PreparedInvoicesReferences
+                                ._dispatchOrderIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (opId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.opId,
+                            referencedTable: $PreparedInvoicesReferences
+                                ._opIdTable(db),
+                            referencedColumn: $PreparedInvoicesReferences
+                                ._opIdTable(db)
+                                .opId,
+                          ) as T;
+                        }
+                        if (createdBy) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.createdBy,
+                            referencedTable: $PreparedInvoicesReferences
+                                ._createdByTable(db),
+                            referencedColumn: $PreparedInvoicesReferences
+                                ._createdByTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (preparedInvoiceItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PreparedInvoice,
+                          PreparedInvoices,
+                          PreparedInvoiceItem,
+                          PreparedInvoiceItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $PreparedInvoicesReferences
+                              ._preparedInvoiceItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $PreparedInvoicesReferences(
+                                db,
+                                table,
+                                p0,
+                              ).preparedInvoiceItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'prepared_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $PreparedInvoicesProcessedTableManager =
+    ProcessedTableManager<
+      _$DesktopDatabase,
+      PreparedInvoices,
+      PreparedInvoice,
+      $PreparedInvoicesFilterComposer,
+      $PreparedInvoicesOrderingComposer,
+      $PreparedInvoicesAnnotationComposer,
+      $PreparedInvoicesCreateCompanionBuilder,
+      $PreparedInvoicesUpdateCompanionBuilder,
+      (PreparedInvoice, $PreparedInvoicesReferences),
+      PreparedInvoice,
+      PrefetchHooks Function({
+        bool tripId,
+        bool customerId,
+        bool dispatchOrderId,
+        bool opId,
+        bool createdBy,
+        bool preparedInvoiceItemsRefs,
+      })
+    >;
+typedef $PreparedInvoiceItemsCreateCompanionBuilder =
+    PreparedInvoiceItemsCompanion Function({
+      required String id,
+      required String preparedId,
+      required int lineNo,
+      required String productId,
+      required String productUnitId,
+      required String productNameSnapshot,
+      required String unitNameSnapshot,
+      required int unitFactor,
+      required int unitQty,
+      required int listPrice,
+      required int unitPrice,
+      required String priceSource,
+      required int discount,
+      required int taxRateBp,
+      required int tax,
+      required int lineTotal,
+      Value<int> rowid,
+    });
+typedef $PreparedInvoiceItemsUpdateCompanionBuilder =
+    PreparedInvoiceItemsCompanion Function({
+      Value<String> id,
+      Value<String> preparedId,
+      Value<int> lineNo,
+      Value<String> productId,
+      Value<String> productUnitId,
+      Value<String> productNameSnapshot,
+      Value<String> unitNameSnapshot,
+      Value<int> unitFactor,
+      Value<int> unitQty,
+      Value<int> listPrice,
+      Value<int> unitPrice,
+      Value<String> priceSource,
+      Value<int> discount,
+      Value<int> taxRateBp,
+      Value<int> tax,
+      Value<int> lineTotal,
+      Value<int> rowid,
+    });
+
+final class $PreparedInvoiceItemsReferences
+    extends
+        BaseReferences<
+          _$DesktopDatabase,
+          PreparedInvoiceItems,
+          PreparedInvoiceItem
+        > {
+  $PreparedInvoiceItemsReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static PreparedInvoices _preparedIdTable(_$DesktopDatabase db) =>
+      db.preparedInvoices.createAlias(
+        'prepared_invoice_items__prepared_id__prepared_invoices__id',
+      );
+
+  $PreparedInvoicesProcessedTableManager get preparedId {
+    final $_column = $_itemColumn<String>('prepared_id')!;
+
+    final manager = $PreparedInvoicesTableManager(
+      $_db,
+      $_db.preparedInvoices,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_preparedIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Products _productIdTable(_$DesktopDatabase db) => db.products
+      .createAlias('prepared_invoice_items__product_id__products__id');
+
+  $ProductsProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $ProductsTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static ProductUnits _productUnitIdTable(_$DesktopDatabase db) =>
+      db.productUnits.createAlias(
+        'prepared_invoice_items__product_unit_id__product_units__id',
+      );
+
+  $ProductUnitsProcessedTableManager get productUnitId {
+    final $_column = $_itemColumn<String>('product_unit_id')!;
+
+    final manager = $ProductUnitsTableManager(
+      $_db,
+      $_db.productUnits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productUnitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $PreparedInvoiceItemsFilterComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoiceItems> {
+  $PreparedInvoiceItemsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineNo => $composableBuilder(
+    column: $table.lineNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get productNameSnapshot => $composableBuilder(
+    column: $table.productNameSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unitNameSnapshot => $composableBuilder(
+    column: $table.unitNameSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitFactor => $composableBuilder(
+    column: $table.unitFactor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitQty => $composableBuilder(
+    column: $table.unitQty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get listPrice => $composableBuilder(
+    column: $table.listPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitPrice => $composableBuilder(
+    column: $table.unitPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get priceSource => $composableBuilder(
+    column: $table.priceSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discount => $composableBuilder(
+    column: $table.discount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taxRateBp => $composableBuilder(
+    column: $table.taxRateBp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tax => $composableBuilder(
+    column: $table.tax,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineTotal => $composableBuilder(
+    column: $table.lineTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $PreparedInvoicesFilterComposer get preparedId {
+    final $PreparedInvoicesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.preparedId,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesFilterComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsFilterComposer get productId {
+    final $ProductsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductUnitsFilterComposer get productUnitId {
+    final $ProductUnitsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productUnitId,
+      referencedTable: $db.productUnits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductUnitsFilterComposer(
+            $db: $db,
+            $table: $db.productUnits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PreparedInvoiceItemsOrderingComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoiceItems> {
+  $PreparedInvoiceItemsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineNo => $composableBuilder(
+    column: $table.lineNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get productNameSnapshot => $composableBuilder(
+    column: $table.productNameSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unitNameSnapshot => $composableBuilder(
+    column: $table.unitNameSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitFactor => $composableBuilder(
+    column: $table.unitFactor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitQty => $composableBuilder(
+    column: $table.unitQty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get listPrice => $composableBuilder(
+    column: $table.listPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unitPrice => $composableBuilder(
+    column: $table.unitPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get priceSource => $composableBuilder(
+    column: $table.priceSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discount => $composableBuilder(
+    column: $table.discount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taxRateBp => $composableBuilder(
+    column: $table.taxRateBp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tax => $composableBuilder(
+    column: $table.tax,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineTotal => $composableBuilder(
+    column: $table.lineTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $PreparedInvoicesOrderingComposer get preparedId {
+    final $PreparedInvoicesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.preparedId,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesOrderingComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsOrderingComposer get productId {
+    final $ProductsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductUnitsOrderingComposer get productUnitId {
+    final $ProductUnitsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productUnitId,
+      referencedTable: $db.productUnits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductUnitsOrderingComposer(
+            $db: $db,
+            $table: $db.productUnits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PreparedInvoiceItemsAnnotationComposer
+    extends Composer<_$DesktopDatabase, PreparedInvoiceItems> {
+  $PreparedInvoiceItemsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get lineNo =>
+      $composableBuilder(column: $table.lineNo, builder: (column) => column);
+
+  GeneratedColumn<String> get productNameSnapshot => $composableBuilder(
+    column: $table.productNameSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get unitNameSnapshot => $composableBuilder(
+    column: $table.unitNameSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unitFactor => $composableBuilder(
+    column: $table.unitFactor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unitQty =>
+      $composableBuilder(column: $table.unitQty, builder: (column) => column);
+
+  GeneratedColumn<int> get listPrice =>
+      $composableBuilder(column: $table.listPrice, builder: (column) => column);
+
+  GeneratedColumn<int> get unitPrice =>
+      $composableBuilder(column: $table.unitPrice, builder: (column) => column);
+
+  GeneratedColumn<String> get priceSource => $composableBuilder(
+    column: $table.priceSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discount =>
+      $composableBuilder(column: $table.discount, builder: (column) => column);
+
+  GeneratedColumn<int> get taxRateBp =>
+      $composableBuilder(column: $table.taxRateBp, builder: (column) => column);
+
+  GeneratedColumn<int> get tax =>
+      $composableBuilder(column: $table.tax, builder: (column) => column);
+
+  GeneratedColumn<int> get lineTotal =>
+      $composableBuilder(column: $table.lineTotal, builder: (column) => column);
+
+  $PreparedInvoicesAnnotationComposer get preparedId {
+    final $PreparedInvoicesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.preparedId,
+      referencedTable: $db.preparedInvoices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $PreparedInvoicesAnnotationComposer(
+            $db: $db,
+            $table: $db.preparedInvoices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductsAnnotationComposer get productId {
+    final $ProductsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductsAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $ProductUnitsAnnotationComposer get productUnitId {
+    final $ProductUnitsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productUnitId,
+      referencedTable: $db.productUnits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $ProductUnitsAnnotationComposer(
+            $db: $db,
+            $table: $db.productUnits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $PreparedInvoiceItemsTableManager
+    extends
+        RootTableManager<
+          _$DesktopDatabase,
+          PreparedInvoiceItems,
+          PreparedInvoiceItem,
+          $PreparedInvoiceItemsFilterComposer,
+          $PreparedInvoiceItemsOrderingComposer,
+          $PreparedInvoiceItemsAnnotationComposer,
+          $PreparedInvoiceItemsCreateCompanionBuilder,
+          $PreparedInvoiceItemsUpdateCompanionBuilder,
+          (PreparedInvoiceItem, $PreparedInvoiceItemsReferences),
+          PreparedInvoiceItem,
+          PrefetchHooks Function({
+            bool preparedId,
+            bool productId,
+            bool productUnitId,
+          })
+        > {
+  $PreparedInvoiceItemsTableManager(
+    _$DesktopDatabase db,
+    PreparedInvoiceItems table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PreparedInvoiceItemsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PreparedInvoiceItemsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PreparedInvoiceItemsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> preparedId = const Value.absent(),
+                Value<int> lineNo = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String> productUnitId = const Value.absent(),
+                Value<String> productNameSnapshot = const Value.absent(),
+                Value<String> unitNameSnapshot = const Value.absent(),
+                Value<int> unitFactor = const Value.absent(),
+                Value<int> unitQty = const Value.absent(),
+                Value<int> listPrice = const Value.absent(),
+                Value<int> unitPrice = const Value.absent(),
+                Value<String> priceSource = const Value.absent(),
+                Value<int> discount = const Value.absent(),
+                Value<int> taxRateBp = const Value.absent(),
+                Value<int> tax = const Value.absent(),
+                Value<int> lineTotal = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PreparedInvoiceItemsCompanion(
+                id: id,
+                preparedId: preparedId,
+                lineNo: lineNo,
+                productId: productId,
+                productUnitId: productUnitId,
+                productNameSnapshot: productNameSnapshot,
+                unitNameSnapshot: unitNameSnapshot,
+                unitFactor: unitFactor,
+                unitQty: unitQty,
+                listPrice: listPrice,
+                unitPrice: unitPrice,
+                priceSource: priceSource,
+                discount: discount,
+                taxRateBp: taxRateBp,
+                tax: tax,
+                lineTotal: lineTotal,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String preparedId,
+                required int lineNo,
+                required String productId,
+                required String productUnitId,
+                required String productNameSnapshot,
+                required String unitNameSnapshot,
+                required int unitFactor,
+                required int unitQty,
+                required int listPrice,
+                required int unitPrice,
+                required String priceSource,
+                required int discount,
+                required int taxRateBp,
+                required int tax,
+                required int lineTotal,
+                Value<int> rowid = const Value.absent(),
+              }) => PreparedInvoiceItemsCompanion.insert(
+                id: id,
+                preparedId: preparedId,
+                lineNo: lineNo,
+                productId: productId,
+                productUnitId: productUnitId,
+                productNameSnapshot: productNameSnapshot,
+                unitNameSnapshot: unitNameSnapshot,
+                unitFactor: unitFactor,
+                unitQty: unitQty,
+                listPrice: listPrice,
+                unitPrice: unitPrice,
+                priceSource: priceSource,
+                discount: discount,
+                taxRateBp: taxRateBp,
+                tax: tax,
+                lineTotal: lineTotal,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<PreparedInvoiceItems, PreparedInvoiceItem>(table),
+                  $PreparedInvoiceItemsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({preparedId = false, productId = false, productUnitId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (preparedId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.preparedId,
+                            referencedTable: $PreparedInvoiceItemsReferences
+                                ._preparedIdTable(db),
+                            referencedColumn: $PreparedInvoiceItemsReferences
+                                ._preparedIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $PreparedInvoiceItemsReferences
+                                ._productIdTable(db),
+                            referencedColumn: $PreparedInvoiceItemsReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productUnitId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productUnitId,
+                            referencedTable: $PreparedInvoiceItemsReferences
+                                ._productUnitIdTable(db),
+                            referencedColumn: $PreparedInvoiceItemsReferences
+                                ._productUnitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $PreparedInvoiceItemsProcessedTableManager =
+    ProcessedTableManager<
+      _$DesktopDatabase,
+      PreparedInvoiceItems,
+      PreparedInvoiceItem,
+      $PreparedInvoiceItemsFilterComposer,
+      $PreparedInvoiceItemsOrderingComposer,
+      $PreparedInvoiceItemsAnnotationComposer,
+      $PreparedInvoiceItemsCreateCompanionBuilder,
+      $PreparedInvoiceItemsUpdateCompanionBuilder,
+      (PreparedInvoiceItem, $PreparedInvoiceItemsReferences),
+      PreparedInvoiceItem,
+      PrefetchHooks Function({
+        bool preparedId,
+        bool productId,
+        bool productUnitId,
       })
     >;
 typedef $CashboxesCreateCompanionBuilder = CashboxesCompanion Function({
@@ -77437,6 +81584,10 @@ class $DesktopDatabaseManager {
       $SalesInvoicesTableManager(_db, _db.salesInvoices);
   $SalesInvoiceItemsTableManager get salesInvoiceItems =>
       $SalesInvoiceItemsTableManager(_db, _db.salesInvoiceItems);
+  $PreparedInvoicesTableManager get preparedInvoices =>
+      $PreparedInvoicesTableManager(_db, _db.preparedInvoices);
+  $PreparedInvoiceItemsTableManager get preparedInvoiceItems =>
+      $PreparedInvoiceItemsTableManager(_db, _db.preparedInvoiceItems);
   $CashboxesTableManager get cashboxes =>
       $CashboxesTableManager(_db, _db.cashboxes);
   $CollectionsTableManager get collections =>

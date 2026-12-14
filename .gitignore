@@ -52,3 +52,6 @@ app.*.map.json
 
 # Release files are built, never committed.
 /dist/
+
+# The bundle for Google Play is built, never committed.
+*.aab

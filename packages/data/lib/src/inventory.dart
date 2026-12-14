@@ -378,6 +378,18 @@ WHERE m.product_id = ?2
             sourceId: sourceId);
       });
 
+  /// The batches of a product held in one part of a warehouse.
+  Future<List<Batche>> batchesIn(String warehouseId, Bucket bucket, String productId) async {
+    final account = await _warehouseAccount(warehouseId, bucket);
+    final rows = await (db.select(db.stockBalances).join(
+            [innerJoin(db.batches, db.batches.id.equalsExp(db.stockBalances.batchId))])
+          ..where(db.stockBalances.accountId.equals(account) &
+              db.stockBalances.productId.equals(productId) &
+              db.stockBalances.qty.isBiggerThanValue(0)))
+        .get();
+    return [for (final r in rows) r.readTable(db.batches)];
+  }
+
   /// Goods arriving from a supplier. Returns the receipt number.
   Future<String> receive(Actor actor,
           {required String warehouseId, required String supplierId, required List<ReceiptLine> lines, String? note}) =>
@@ -414,6 +426,9 @@ WHERE m.product_id = ?2
       });
 
   /// Sellable batches of a product in a warehouse, soonest expiry first.
+  Future<List<({String batchId, int available})>> available(String warehouseId, String productId) =>
+      _available(warehouseId, productId);
+
   Future<List<({String batchId, int available})>> _available(String warehouseId, String productId) async {
     final account = await _warehouseAccount(warehouseId);
     final rows = await db.customSelect(

@@ -254,6 +254,125 @@ void main() {
       expect(await finance.customerBalance(shop), 20000);
     });
 
+    group('an invoice made out at the office', () {
+      late OfficeInvoices office;
+      late String officePiece, officeCarton, next;
+
+      setUp(() async {
+        office = OfficeInvoices(central, AuditTrail(central), distribution: distribution, finance: finance);
+        final units = await Catalog(central, AuditTrail(central)).unitsOf(tea);
+        officePiece = units.firstWhere((u) => u.unit.factor == 1).unit.id;
+        officeCarton = units.firstWhere((u) => u.unit.factor == 12).unit.id;
+        next = await customers.save(owner, const CustomerInput(name: 'سوبر ماركت', creditLimit: 100000));
+      });
+
+      Future<int> requested() async {
+        final order = await distribution.openOrder(trip);
+        return order == null ? 0 : (await distribution.lines(order.id)).fold<int>(0, (s, l) => s + l.requested);
+      }
+
+      Future<void> handOver() async {
+        final order = (await distribution.openOrder(trip))!.id;
+        await distribution.load(owner, orderId: order, productId: tea, quantity: await requested());
+        await distribution.handOver(owner, orderId: order, confirmation: Confirmation.paperSignature);
+      }
+
+      test('puts its goods on the load, changes with it and comes off when cancelled', () async {
+        await distribution.requestLoad(owner, tripId: trip, productId: tea, quantity: 5);
+        final id = await office.save(owner,
+            tripId: trip, customerId: next, lines: [OfficeLineInput(productUnitId: officeCarton, quantity: 2)]);
+        expect(await requested(), 29);
+        await office.save(owner,
+            id: id,
+            tripId: trip,
+            customerId: next,
+            lines: [OfficeLineInput(productUnitId: officeCarton, quantity: 1), OfficeLineInput(productUnitId: officePiece, quantity: 3)]);
+        expect(await requested(), 20);
+        final made = (await office.ofTrip(trip)).single;
+        expect((made.invoice.number, made.customer.name, made.items.length), ('INV-000001', 'سوبر ماركت', 2));
+        // 110.00 and 30.00, each with 14% tax.
+        expect(made.invoice.total, 12540 + 3420);
+        expect((await distribution.tripCustomers(trip)).map((c) => c.id), [next]);
+        await office.cancel(owner, id);
+        expect(await requested(), 5);
+        await expectLater(office.cancel(owner, id), throwsA(isA<RecordException>()));
+      });
+
+      test('cannot promise goods the warehouse does not have, nor go under the minimum price', () async {
+        Future<void> make(OfficeLineInput line) =>
+            office.save(owner, tripId: trip, customerId: next, lines: [line]);
+        await expectLater(make(OfficeLineInput(productUnitId: officePiece, quantity: 53)),
+            throwsA(isA<RecordException>().having((e) => e.error, 'error', RecordError.insufficientStock)));
+        await expectLater(make(OfficeLineInput(productUnitId: officePiece, quantity: 1, price: 800)),
+            throwsA(isA<RecordException>().having((e) => e.field, 'field', 'minimum')));
+        expect(await office.ofTrip(trip), isEmpty);
+        expect(await requested(), 0);
+      });
+
+      test('is delivered from the phone under its printed number and price, and posted once approved', () async {
+        // Half a pound off a piece is more than this representative may give.
+        final id = await office.save(owner,
+            tripId: trip,
+            customerId: next,
+            lines: [OfficeLineInput(productUnitId: officePiece, quantity: 10, price: 950, discount: 500)]);
+        await handOver();
+        await download();
+        final ready = (await phone.prepared(customerId: next)).single;
+        expect((ready.number, ready.lines.single.quantity), ('INV-000001', 10));
+        expect(await phone.prepared(customerId: shop), isEmpty);
+
+        SaleLine take(int quantity) => SaleLine(
+            productId: tea, unitId: ready.lines.single.unitId, quantity: quantity, office: ready.lines.single);
+        // The office's price goes only with the office's invoice and customer.
+        await expectLater(phone.sell(customerId: next, lines: [take(10)], paid: 0), fails(FieldError.priceNotAllowed));
+        await expectLater(phone.sell(customerId: shop, lines: [take(10)], paid: 0, preparedId: id),
+            fails(FieldError.invalid));
+
+        // The customer takes eight of the ten.
+        final total = (await phone.price(next, take(8))).amounts.total;
+        expect(total, 8208); // 8 x 9.50 - 4.00, plus 14%.
+        await phone.sell(customerId: next, lines: [take(8)], paid: total, preparedId: id);
+        expect(await phone.prepared(), isEmpty);
+        await expectLater(
+            phone.sell(customerId: next, lines: [take(1)], paid: 0, preparedId: id), fails(FieldError.invalid));
+        // Still gone after a download the desktop made before it knew.
+        await download();
+        expect(await phone.prepared(), isEmpty);
+
+        await send();
+        expect((await office.ofTrip(trip)).single.invoice.status, OfficeInvoices.delivered);
+        final waiting = (await approvals.queue()).single;
+        expect(waiting.warnings, [Warning.differsFromPrepared]);
+        await approvals.approve(owner, waiting.incoming.operation.opId);
+        final posted = (await finance.invoiceList()).single.invoice;
+        expect((posted.number, posted.total, posted.status), ('INV-000001', 8208, 'posted'));
+      });
+
+      test('delivered as printed raises no question; an older desktop and phone are not disturbed', () async {
+        final id = await office.save(owner,
+            tripId: trip,
+            customerId: next,
+            lines: [OfficeLineInput(productUnitId: officeCarton, quantity: 1, discount: 1100)]);
+        await handOver();
+        await download();
+        final ready = (await phone.prepared()).single;
+        await phone.sell(
+            customerId: next,
+            lines: [
+              for (final l in ready.lines)
+                SaleLine(productId: l.productId, unitId: l.unitId, quantity: l.quantity, office: l)
+            ],
+            paid: ready.total,
+            preparedId: id);
+        await send();
+        expect((await approvals.queue()).single.warnings, isEmpty);
+
+        final silent = jsonDecode(jsonEncode(await snapshots.forRepresentative(representative))) as Map<String, Object?>;
+        await phone.applySnapshot(silent..remove('prepared'));
+        expect(await phone.prepared(), isEmpty);
+      });
+    });
+
     test('paying more than the cash box holds is refused by name and leaves nothing', () async {
       final fuel = await finance.saveCategory(owner, 'وقود');
       await finance.receive(owner, customerId: shop, amount: 5000);
@@ -291,5 +410,19 @@ void main() {
     final older = jsonDecode(jsonEncode(await snapshots.forRepresentative(representative))) as Map<String, Object?>;
     await phone.applySnapshot(older..remove('business'));
     expect(await phone.businessName(), 'شركة النور');
+  });
+
+  test('what the office puts at the top of its papers reaches the phone', () async {
+    final settings = AppSettings(central);
+    await settings.write(AppSettings.logoKey, 'aGk=');
+    await settings.write(AppSettings.paperLineKey, 'القاهرة');
+    await download();
+    var head = await phone.paperHead();
+    expect((head.logo, head.line, head.warehouse), ('aGk=', 'القاهرة', ''));
+    await settings.write(AppSettings.paperWarehouseKey, '1');
+    await settings.write(AppSettings.logoKey, '');
+    await download();
+    head = await phone.paperHead();
+    expect((head.logo, head.warehouse), ('', 'الرئيسي'));
   });
 }

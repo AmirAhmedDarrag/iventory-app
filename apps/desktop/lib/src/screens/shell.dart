@@ -15,6 +15,7 @@ import 'customers_screen.dart';
 import 'dashboard_screen.dart';
 import 'devices_screen.dart';
 import 'distribution_screen.dart';
+import 'excel_screen.dart';
 import 'finance_screen.dart';
 import 'license_screen.dart';
 import 'other_screens.dart';
@@ -68,6 +69,7 @@ class _ShellState extends ConsumerState<Shell> {
         DeskPlace.products => const ProductsScreen(),
         DeskPlace.customers => const CustomersScreen(),
         DeskPlace.reports => const ReportsScreen(),
+        DeskPlace.excel => const ExcelScreen(),
         DeskPlace.devices => const DevicesScreen(),
         DeskPlace.backup => const BackupScreen(),
         DeskPlace.audit => const AuditScreen(),

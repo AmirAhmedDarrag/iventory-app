@@ -6,6 +6,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'excel_screen.dart';
 
 String bucketText(Strings s, Bucket bucket) => switch (bucket) {
       Bucket.sellable => s.bucketSellable,
@@ -15,6 +16,14 @@ String bucketText(Strings s, Bucket bucket) => switch (bucket) {
     };
 
 typedef _Data = ({List<Warehouse> warehouses, List<StockRow> stock, StockCount? count, bool waiting});
+
+const _excel = {
+  ExcelSheet.warehouses,
+  ExcelSheet.suppliers,
+  ExcelSheet.stock,
+  ExcelSheet.adjustments,
+  ExcelSheet.count
+};
 
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
@@ -106,8 +115,9 @@ class _StockState extends ConsumerState<StockScreen> {
         return DeskPage(
           title: s.navStock,
           actions: !may || warehouses.isEmpty
-              ? const []
+              ? [if (may) const ExcelButton(_excel)]
               : [
+                  const ExcelButton(_excel),
                   addWarehouse,
                   if (data.waiting)
                     StatusBadge(label: s.countWaiting, tone: StatusTone.warning)

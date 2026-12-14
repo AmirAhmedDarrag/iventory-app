@@ -346,6 +346,81 @@ void main() {
     await admin.signIn('admin password');
   });
 
+  group('forgotten sign-in', () {
+    late Accounts accounts;
+    late Recovery recovery;
+    setUp(() async {
+      accounts = Accounts(db, AuditTrail(db, clock: clock), hasher: hasher, clock: clock);
+      recovery = Recovery(accounts, licensing, clock: clock);
+      await licensing.import(await issue());
+    });
+    Future<String> answer([String? code]) async =>
+        admin.signReset(code: code ?? await recovery.code(), passphrase: passphrase);
+
+    test('the product owner answers, the owner sets a new password, once', () async {
+      final code = await recovery.code();
+      expect(await recovery.code(), code, reason: 'the same until used');
+      expect((await admin.resetCustomer(code.toLowerCase())).name, 'Hany');
+      final reply = await answer(code);
+      final found = (await recovery.check(reply)).single;
+      expect(found.username, 'boss');
+
+      await expectLater(recovery.finish(reply, found.id, 'short'), throwsA(isA<AccountException>()));
+      await recovery.finish(reply, found.id, 'a new password');
+      expect((await accounts.signIn('boss', 'correct horse')).actor, isNull);
+      expect((await accounts.signIn('boss', 'a new password')).actor?.role, Role.owner);
+      final actions = await db.customSelect('SELECT action FROM audit_logs').get();
+      expect(actions.map((r) => r.read<String>('action')), contains('user.password_recovered'));
+
+      await expectLater(recovery.finish(reply, found.id, 'another password'), rejects(LicenseRejection.oldSequence));
+      expect(await recovery.code(), isNot(code));
+      await expectLater(recovery.check(reply), rejects(LicenseRejection.oldSequence));
+    });
+
+    test('it lifts a lock, and only the owner comes back this way', () async {
+      final clerk = await accounts.createUser(owner,
+          username: 'clerk', displayName: 'Clerk', password: 'clerk password', role: Role.storekeeper);
+      for (var i = 0; i < 6; i++) {
+        await accounts.signIn('boss', 'nope');
+      }
+      expect((await accounts.signIn('boss', 'correct horse')).lockedUntil, isNotNull);
+      final reply = await answer();
+      expect((await recovery.check(reply)).map((u) => u.username), ['boss']);
+      await expectLater(recovery.finish(reply, clerk, 'a new password'), throwsA(isA<AccountException>()));
+      await recovery.finish(reply, owner.userId, 'a new password');
+      expect((await accounts.signIn('boss', 'a new password')).actor, isNotNull);
+    });
+
+    test('refuses old codes, other computers, other keys and licences', () async {
+      final late = await answer();
+      now = now.add(const Duration(days: 8));
+      await expectLater(recovery.check(late), rejects(LicenseRejection.oldSequence));
+
+      final code = await recovery.code();
+      await expectLater(recovery.check(await issue()), rejects(LicenseRejection.malformed));
+      await expectLater(licensing.import(await answer(code)), rejects(LicenseRejection.malformed));
+      final stranger = await SigningKey.create(passphrase);
+      final (:device, :request) = ResetCode.decode(code);
+      Future<String> forged(String device) => stranger.sign(
+          {'kind': 'password_reset', 'productId': productId, 'device': device, 'request': request}, passphrase);
+      await expectLater(recovery.check(await forged(device)), rejects(LicenseRejection.unknownKey));
+      final elsewhere = await key.sign({
+        'kind': 'password_reset',
+        'productId': productId,
+        'device': '1' * 64,
+        'request': request,
+      }, passphrase);
+      await expectLater(recovery.check(elsewhere), rejects(LicenseRejection.wrongDevice));
+
+      // The admin app tells the codes apart and knows its own computers.
+      await expectLater(admin.resetCustomer(await licensing.deviceCode()), adminFails(AdminError.badReset));
+      expect(() => admin.readDevice(code), adminFails(AdminError.badRequest));
+      await expectLater(admin.resetCustomer(ResetCode.encode('2' * 64, List.filled(8, 1))),
+          adminFails(AdminError.unknownComputer));
+      await expectLater(admin.signReset(code: code, passphrase: 'wrong passphrase'), throwsA(isA<WrongPassphrase>()));
+    });
+  });
+
   test('a backup carries the key and the records to another phone', () async {
     await licensing.import(await issue());
     final backup = await admin.backup(passphrase);

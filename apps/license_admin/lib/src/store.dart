@@ -15,7 +15,7 @@ typedef Vault = ({
   Future<void> Function(String key, String value) write,
 });
 
-enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, oldLicense, invalid, notEmpty }
+enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, oldLicense, invalid, notEmpty, badReset, unknownComputer }
 
 class AdminException implements Exception {
   const AdminException(this.error);
@@ -401,6 +401,45 @@ class AdminStore {
           .write(LicensesCompanion(status: const Value('revoked'), sequence: Value(sequence)));
       await _record(licenseId, sequence, signer.keyId, file, 'revocation', reason.trim());
     });
+    return file;
+  }
+
+  // ---------------------------------------------------------------- Sign-in recovery
+
+  /// Whose computer a recovery code came from, so that the product owner can
+  /// call them before answering.
+  Future<Customer> resetCustomer(String code) async {
+    final String device;
+    try {
+      device = ResetCode.decode(code).device;
+    } on FormatException {
+      throw const AdminException(AdminError.badReset);
+    }
+    final query = db.select(db.licenses).join([
+      innerJoin(db.customers, db.customers.id.equalsExp(db.licenses.customerId)),
+    ])
+      ..where(db.licenses.installId.equals(device))
+      // 'active' comes before 'revoked'.
+      ..orderBy([OrderingTerm.asc(db.licenses.status), OrderingTerm.desc(db.licenses.startsAt)])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.readTable(db.customers) ?? (throw const AdminException(AdminError.unknownComputer));
+  }
+
+  /// The signed answer that lets the owner on that computer choose a new
+  /// password. It holds no password and works once.
+  Future<String> signReset({required String code, required String passphrase}) async {
+    final signer = await _requireKey();
+    final customer = await resetCustomer(code);
+    final (:device, :request) = ResetCode.decode(code);
+    final file = await signer.sign({
+      'kind': 'password_reset',
+      'productId': productId,
+      'device': device,
+      'request': request,
+      'issuedAt': _now,
+    }, passphrase);
+    await _log('password_reset.signed', customer.id);
     return file;
   }
 

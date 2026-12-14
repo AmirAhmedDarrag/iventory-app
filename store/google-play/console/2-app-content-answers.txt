@@ -1,0 +1,33 @@
+إجابات App content
+==================
+
+Ads
+  Does your app contain ads?  No
+
+Advertising ID
+  Does your app use advertising ID?  No
+  (الحزمة لا تطلب إذن AD_ID)
+
+Target audience
+  Age groups: 18 and over فقط
+
+Content rating (استبيان IARC)
+  Category: All other app types (Utility / Productivity)
+  Violence, sexuality, language, controlled substances, gambling: No لكل الأسئلة
+  Users can interact or exchange content with each other: No
+  Shares the user's physical location with other users: No
+  Digital purchases: No
+
+Government app: No
+Health features: None
+News app: No
+
+Financial features
+  My app doesn't provide any financial features
+  (التطبيق يسجل فواتير وتحصيلات الشركة نفسها. لا يحوّل أموالا ولا يقرض ولا يشغّل محفظة.)
+
+Permissions الموجودة في الحزمة
+  INTERNET, ACCESS_NETWORK_STATE       الاتصال بكمبيوتر الشركة على شبكة المخزن
+  CHANGE_WIFI_MULTICAST_STATE          العثور على كمبيوتر الشركة في الشبكة
+  CAMERA                               مسح الباركود ورمز الربط وتصوير الإيصالات
+  لا يوجد إذن موقع ولا جهات اتصال ولا ملفات ولا إشعارات.

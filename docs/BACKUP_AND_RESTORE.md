@@ -6,7 +6,7 @@
 One encrypted file (`.kzbackup`): a consistent copy of the database made with `VACUUM INTO`, the photos received from phones, and the time it was made. A live database file is never copied directly. The photos are stored inside the encrypted copy, so one passphrase protects everything.
 
 ## When
-Automatically when the application opens, if the last one is older than 20 hours; manually; and before a restore. Nothing is deleted automatically, so the folder grows **[DECIDE retention]**.
+Automatically when the application opens, if the last one is older than 20 hours; manually; before a restore; and before a file of Excel data is entered. Before a database upgrade, a plain copy of the still encrypted database goes to `backups/` in the data folder. Nothing is deleted automatically, so the folder grows **[DECIDE retention]**.
 
 ## Where
 A configurable folder, including an external or USB drive. If the folder is missing, the backup is written beside the data instead and the application says so. A backup kept only on the same disk does not protect against disk failure. The bell warns when there has been no backup for 48 hours.

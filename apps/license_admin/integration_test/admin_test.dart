@@ -124,6 +124,25 @@ void main() {
     await tap(find.text('داكن'));
     expect(values['khazanti.admin.appearance'], 'dark');
     await shot('home-dark');
+    await tap(find.byTooltip('المظهر'));
+    await tap(find.text('فاتح'));
+
+    // The customer forgot how to sign in: the code names them, the answer opens it.
+    final accounts = Accounts(desktop, AuditTrail(desktop));
+    final owner = await accounts.createOwner(username: 'hany', displayName: 'هاني', password: 'forgotten-1');
+    final recovery = Recovery(accounts, activated);
+    await tap(find.byTooltip('استرجاع دخول عميل'));
+    await type('reset-code', await activated.deviceCode());
+    await waitFor(find.text('كود الاسترجاع غير صحيح. يظهر للعميل عند «نسيت كلمة المرور».'));
+    await type('reset-code', await recovery.code());
+    await waitFor(find.text('محلات هاني'));
+    await type('passphrase', 'a long test passphrase');
+    await shot('reset');
+    await tap(find.widgetWithText(FilledButton, 'توقيع الرد'));
+    await waitFor(find.byKey(const ValueKey('signed-file')));
+    final reply = tester.widget<SelectableText>(find.byKey(const ValueKey('signed-file'))).data!;
+    await recovery.finish(reply, owner.userId, 'remembered-1');
+    expect((await accounts.signIn('hany', 'remembered-1')).actor, isNotNull);
 
     await desktop.close();
     await store.db.close();

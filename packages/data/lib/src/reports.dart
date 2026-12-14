@@ -151,14 +151,14 @@ class Reports {
   /// Sales, cost and profit per product: posted invoices less posted returns.
   /// Prices exclude tax, and cost is what the ledger recorded on each movement.
   static const _trade = '''
-WITH invoices AS (SELECT id, op_id FROM sales_invoices WHERE status = 'posted' AND issued_at >= ?1 AND issued_at < ?2),
+WITH invoices AS (SELECT id, ifnull(op_id, number) AS goods FROM sales_invoices WHERE status = 'posted' AND issued_at >= ?1 AND issued_at < ?2),
 back AS (SELECT id, op_id FROM returns WHERE status = 'posted' AND returned_at >= ?1 AND returned_at < ?2),
 trade AS (
   SELECT i.product_id, i.base_qty AS qty, i.line_total - i.tax AS revenue, 0 AS cost_u
   FROM sales_invoice_items i WHERE i.invoice_id IN (SELECT id FROM invoices)
   UNION ALL
   SELECT m.product_id, 0, 0, m.qty * ifnull(m.unit_cost_u, 0) FROM inventory_movements m
-  WHERE m.type = 'sale_delivery' AND m.source_id IN (SELECT op_id FROM invoices)
+  WHERE m.type = 'sale_delivery' AND m.source_id IN (SELECT goods FROM invoices)
   UNION ALL
   SELECT x.product_id, -x.base_qty, -(x.credit * 10000 / (10000 + p.tax_rate_bp)), 0
   FROM return_items x JOIN products p ON p.id = x.product_id WHERE x.return_id IN (SELECT id FROM back)
@@ -320,6 +320,7 @@ SELECT v.number, v.issued_at, k.name, $_rep v.representative_id), 'with_invoice'
 FROM customer_account_transactions t JOIN sales_invoices v ON v.id = t.source_id
 JOIN customers k ON k.id = v.customer_id
 WHERE t.source_type = 'invoice' AND t.type = 'collection' AND v.issued_at >= ?1 AND v.issued_at < ?2
+  AND NOT (v.status = 'reversed' AND v.representative_id IS NULL)
 ORDER BY c1'''
         );
       case ReportKind.returns:

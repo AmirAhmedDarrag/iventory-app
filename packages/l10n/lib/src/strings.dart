@@ -421,6 +421,43 @@ class Strings {
   String get errLicense => _('الترخيص لا يسمح بعمل جديد.', 'The licence does not allow new work.');
   String get errDeviceLimit => _('وصلت إلى أقصى عدد هواتف يسمح به الترخيص.', 'The licence allows no more phones.');
   String get navReports => _('التقارير', 'Reports');
+  String get navExcel => _('إدخال من Excel', 'Enter from Excel');
+  String get fromExcel => _('من Excel', 'From Excel');
+  String get excelTemplateName => _('نموذج إدخال البيانات', 'Data entry example');
+  String get excelStep1 => _('نزّل ملف النموذج', 'Get the example file');
+  String get excelStep1Hint => _(
+      'اختر الأوراق التي تحتاجها. الملف به شرح كل عمود وصفوف مثال توضح طريقة الكتابة.',
+      'Choose the sheets you need. The file explains every column and has example rows to follow.');
+  String get excelDownload => _('تنزيل النموذج', 'Save the example');
+  String get excelStep2 => _('املأ الملف ثم اختره هنا', 'Fill it in and choose it here');
+  String get excelStep2Hint => _(
+      'يراجع البرنامج الملف كله أولًا ويعرض لك النتيجة، ولا يسجل شيئًا قبل موافقتك.',
+      'The whole file is checked first and shown to you. Nothing is recorded before you agree.');
+  String get excelChoose => _('اختيار الملف', 'Choose file');
+  String get excelChooseAgain => _('اختيار ملف آخر', 'Choose another file');
+  String get excelStep3 => _('النتيجة', 'Result');
+  String get excelReady => _('الملف سليم وجاهز للتسجيل.', 'The file is sound and ready to enter.');
+  String get excelEmpty => _(
+      'لا توجد بيانات في الملف. اكتب بياناتك تحت صفوف المثال.', 'The file has no data. Write yours below the example rows.');
+  String excelProblems(int count) => _(
+      'لم يُسجل شيء. أصلح الملاحظات التالية في الملف ($count) ثم اختره مرة أخرى.',
+      'Nothing was recorded. Put these right in the file ($count), then choose it again.');
+  String get excelDone => _('تم تسجيل كل بيانات الملف.', 'Everything in the file was recorded.');
+  String get excelBackedUp => _('وأُخذت نسخة احتياطية قبل التسجيل.', 'A backup was made just before.');
+  String get excelTwice => _('هذا الملف نفسه سُجل من قبل في', 'This same file was already entered on');
+  String get excelTwiceTitle => _('تسجيل الملف مرة ثانية؟', 'Enter the file again?');
+  String get excelTwiceBody => _(
+      'ستتكرر الفواتير والسندات واستلام البضاعة الموجودة فيه.', 'Its invoices, vouchers and stock would be recorded twice.');
+  String get excelEnter => _('تسجيل البيانات', 'Enter the data');
+  String get excelSheet => _('الورقة', 'Sheet');
+  String get excelRow => _('الصف', 'Row');
+  String get excelWhy => _('المطلوب إصلاحه', 'What to put right');
+  String get excelAdded => _('جديد', 'New');
+  String get excelUpdated => _('تعديل', 'Updated');
+  String get excelSkipped => _('موجود من قبل', 'Already there');
+  String get errExcelFile => _(
+      'تعذر قراءة الملف. احفظه من Excel بصيغة xlsx وبدون كلمة سر.',
+      'The file cannot be read. Save it from Excel as .xlsx, without a password.');
   String get exportExcel => _('تصدير Excel', 'Export Excel');
   String get exportPdf => _('تصدير PDF', 'Export PDF');
   String get noData => _('لا توجد بيانات في هذه الفترة', 'Nothing in this period');
@@ -468,7 +505,7 @@ class Strings {
   String get close => _('إغلاق', 'Close');
   String get language => _('English', 'العربية');
   String get firstRunTitle => _('إعداد المالك لأول مرة', 'Create the owner account');
-  String get businessName => _('اسم النشاط التجاري', 'Business name');
+  String get businessName => _('اسم المخزن أو الشركة', 'Business name');
   String get recoveryPassphrase => _('عبارة استرداد النسخ الاحتياطية', 'Backup recovery passphrase');
   String get recoveryWarning => _('احتفظ بهذه العبارة خارج هذا الجهاز. بدونها لا يمكن فتح أي نسخة احتياطية.', 'Keep this passphrase somewhere other than this computer. Without it no backup can be opened.');
   String get recoveryConfirm => _('كتبت العبارة واحتفظت بها', 'I have written the passphrase down');
@@ -510,6 +547,25 @@ class Strings {
         'storekeeper' => _('المنتجات والمخازن والرحلات والتقارير.', 'Products, stock, trips and reports.'),
         _ => '',
       };
+  String get forgotLink => _('نسيت اسم المستخدم أو كلمة المرور؟', 'Forgot your username or password?');
+  String get forgotTitle => _('استرجاع الدخول', 'Recover your sign-in');
+  String get forgotLead => _('لمالك الحساب. يتم عن طريق مورّد البرنامج، ولا يحتاج إلى إنترنت، وبياناتك لا تتغير.', 'For the account owner. It goes through your supplier, works without internet, and your data does not change.');
+  String get forgotStepCode => _('أرسل كود الاسترجاع', 'Send the recovery code');
+  String get forgotStepCodeHint => _('أرسله إلى مورّد البرنامج. صالح 7 أيام ولهذا الجهاز فقط.', 'Send it to your supplier. It is good for 7 days, for this computer only.');
+  String get forgotStepAnswer => _('استخدم الرد', 'Use the answer');
+  String get forgotStepAnswerHint => _('اختر الملف الذي وصلك من المورّد أو الصق الكود. يعمل مرة واحدة.', 'Choose the file your supplier sent, or paste the code. It works once.');
+  String get forgotCopy => _('نسخ كود الاسترجاع', 'Copy the recovery code');
+  String get forgotOpenFile => _('اختيار ملف الرد', 'Choose the answer file');
+  String get forgotPaste => _('الصق كود الرد هنا', 'Paste the answer here');
+  String get forgotPasteFirst => _('الصق كود الرد أولا.', 'Paste the answer first.');
+  String get forgotUse => _('متابعة', 'Continue');
+  String get forgotBad => _('هذا ليس ردا على طلب استرجاع. ملف الترخيص لا يصلح هنا.', 'This is not an answer to a recovery code. A licence file does not work here.');
+  String get forgotOld => _('هذا الرد لكود سابق أو مستخدم من قبل. أرسل الكود الظاهر الآن.', 'This answer is for an earlier code or was already used. Send the code shown now.');
+  String get forgotOtherComputer => _('هذا الرد لجهاز آخر.', 'This answer is for another computer.');
+  String get forgotStaff => _('لست المالك؟ اطلب من المالك أن يضع لك كلمة مرور جديدة من داخل البرنامج.', 'Not the owner? Ask the owner to set a new password for you inside the application.');
+  String get forgotNew => _('كلمة مرور جديدة', 'A new password');
+  String get forgotSave => _('حفظ كلمة المرور', 'Save the password');
+  String get forgotDone => _('تم حفظ كلمة المرور الجديدة. سجّل الدخول بها.', 'The new password is saved. Sign in with it.');
   String get newPassword => _('كلمة المرور الجديدة', 'New password');
   String get currentPassword => _('كلمة المرور الحالية', 'Current password');
   String get changePassword => _('تغيير كلمة المرور', 'Change password');
@@ -630,6 +686,10 @@ class Strings {
   String get thisMonth => _('هذا الشهر', 'This month');
   String get thisYear => _('هذا العام', 'This year');
 
+  String get demoLead => _('ليس لديك برنامج الكمبيوتر بعد؟ جرّب التطبيق ببيانات نموذجية.', 'No desktop program yet? Try the app with sample data.');
+  String get demoStart => _('فتح التجربة', 'Open the demo');
+  String get demoBar => _('تجربة ببيانات نموذجية. لا تُرسل إلى أي مكان، وتُمحى عند الخروج.', 'Demo with sample data. Nothing is sent anywhere, and it is erased when you leave.');
+  String get demoLeave => _('خروج', 'Leave');
   String get pairLead => _('اطلب من المكتب فتح «اقتران هاتف» ثم امسح الرمز من شاشة الكمبيوتر.', 'Ask the office to open "Pair a phone", then scan the code on the computer.');
   String get waitingLead => _('يكتمل الاقتران وحده عندما يوافق المكتب على هذا الهاتف.', 'Pairing finishes by itself when the office approves this phone.');
   String get newCustomerHint => _('يُرسل الطلب إلى المكتب. يمكنك البيع له نقدا قبل الموافقة.', 'The request goes to the office. You can sell to them for cash before it is approved.');
@@ -643,6 +703,59 @@ class Strings {
   String get increase => _('زيادة', 'Increase');
   String get fewer => _('تقليل', 'Decrease');
   String get otherPrice => _('سعر آخر (اختياري)', 'Another price (optional)');
+
+  // Invoices made out at the office
+  String get officeInvoices => _('فواتير العملاء', 'Customer invoices');
+  String get prepareInvoice => _('تجهيز فاتورة', 'Prepare invoice');
+  String get editInvoice => _('تعديل الفاتورة', 'Edit invoice');
+  String get newOfficeSale => _('فاتورة بيع', 'New sale');
+  String get sellFrom => _('الصرف من مخزن', 'From warehouse');
+  String get payment => _('الدفع', 'Payment');
+  String get paidInFull => _('مدفوعة بالكامل', 'Paid in full');
+  String get paidNothing => _('آجلة بالكامل', 'All on account');
+  String get paidPart => _('مدفوع جزء منها', 'Partly paid');
+  String get postInvoice => _('تسجيل وطباعة', 'Post and print');
+  String get officeSaleHint => _(
+      'تخرج البضاعة من المخزن فورًا، ويدخل المدفوع الخزنة، ويُضاف الباقي إلى حساب العميل.',
+      'The goods leave the warehouse at once, what is paid enters the box, and the rest goes on the account.');
+  String get soldAtOffice => _('من المكتب', 'Office');
+  String get undoOfficeSaleHint => _(
+      'تعود البضاعة إلى المخزن ويخرج المدفوع من الخزنة ويُلغى الباقي من حساب العميل.',
+      'The goods return to the warehouse, what was paid leaves the box, and the account is cleared.');
+  String get paperHead => _('بيانات الفواتير', 'Invoice heading');
+  String get paperHeadHint => _(
+      'تظهر أعلى كل فاتورة وإيصال وسند، في المكتب وعلى هاتف المندوب.',
+      'Shown at the top of every invoice, receipt and voucher, here and on the phones.');
+  String get paperLine => _('سطر تحت الاسم', 'Line under the name');
+  String get paperLineHint => _('العنوان أو الهاتف أو الرقم الضريبي', 'Address, phone or tax number');
+  String get logo => _('اللوجو', 'Logo');
+  String get logoHint => _('صورة PNG أو JPG. اختياري.', 'A PNG or JPG picture. Optional.');
+  String get chooseLogo => _('اختيار صورة', 'Choose picture');
+  String get removeLogo => _('حذف اللوجو', 'Remove logo');
+  String get errLogo => _('هذا الملف ليس صورة يمكن قراءتها', 'That file is not a picture that can be read');
+  String get warehouseOnPaper => _('كتابة اسم المخزن الذي خرجت منه البضاعة', 'Name the warehouse the goods came from');
+  String get errPaid => _('المدفوع أكبر من إجمالي الفاتورة', 'More was paid than the invoice comes to');
+  String get printInvoice => _('طباعة الفاتورة', 'Print invoice');
+  String get printAllInvoices => _('طباعة الكل', 'Print all');
+  String get noOfficeInvoices => _('جهّز فاتورة لكل عميل واطبعها قبل خروج المندوب. تظهر على هاتفه ويؤكدها عند التسليم.', 'Prepare an invoice for each customer and print it before the representative leaves. It appears on the phone and is confirmed on delivery.');
+  String get invoiceReady => _('جاهزة', 'Ready');
+  String get invoiceDelivered => _('سُلّمت', 'Delivered');
+  String get invoiceNotDelivered => _('لم تُسلَّم', 'Not delivered');
+  String get addGoodsToLoad => _('إضافة البضاعة إلى تحميل الرحلة', 'Add the goods to the trip load');
+  String get addGoodsToLoadHint => _('أوقفها إذا كانت البضاعة مع المندوب بالفعل.', 'Turn off if the representative already holds the goods.');
+  String get errMinimum => _('السعر بعد الخصم أقل من الحد الأدنى للبيع', 'The price after discount is below the minimum');
+  String get cancelInvoice => _('إلغاء الفاتورة', 'Cancel invoice');
+  String get cancelInvoiceConfirm => _('تُرفع بضاعتها من التحميل إن لم تخرج من المخزن بعد. لا تنسَ سحب النسخة المطبوعة.', 'Its goods come off the load if they have not left the warehouse. Remember to take back the printed copy.');
+  String get warnPrepared => _('تختلف عن الفاتورة التي جهزها المكتب', 'Not what the office prepared');
+  String get representativeSignature => _('توقيع المندوب', 'Representative');
+  String get customerSignature => _('توقيع المستلم', 'Received by');
+  String get paidWord => _('المدفوع', 'Paid');
+  String get remainingWord => _('المتبقي', 'Remaining');
+  String get savedOpening => _('تم الحفظ. اطبعها من الملف المفتوح.', 'Saved. Print it from the file that opened.');
+  String get priceByRules => _('السعر المعتاد', 'Usual price');
+  String get officeInvoiceReady => _('فاتورة جاهزة من المكتب', 'Invoice ready from the office');
+  String get deliverInvoice => _('تسليم الفاتورة', 'Deliver invoice');
+  String get deliverInvoiceHint => _('راجع الكميات التي استلمها العميل، ثم احفظ. تبقى الفاتورة برقمها المطبوع.', 'Check what the customer took, then save. The invoice keeps its printed number.');
 
   /// A licence type by its name in the licence file.
   String licenseType(String name) => switch (name) {

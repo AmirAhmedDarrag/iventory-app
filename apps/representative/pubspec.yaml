@@ -1,7 +1,7 @@
 name: khazanti_rep
 description: Khazanti representative application.
 publish_to: none
-version: 1.0.0+2
+version: 1.2.0+4
 resolution: workspace
 
 environment:

@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'account.dart';
+import 'demo.dart';
 import 'rep_controller.dart';
 
 String errorText(Strings s, Object error) => switch (error) {
@@ -48,15 +50,15 @@ mixin Busy<T extends StatefulWidget> on State<T> {
   }
 }
 
-class PairScreen extends StatefulWidget {
+class PairScreen extends ConsumerStatefulWidget {
   const PairScreen(this.controller, {super.key});
   final RepController controller;
 
   @override
-  State<PairScreen> createState() => _PairState();
+  ConsumerState<PairScreen> createState() => _PairState();
 }
 
-class _PairState extends State<PairScreen> with Busy {
+class _PairState extends ConsumerState<PairScreen> with Busy {
   final _code = TextEditingController();
 
   @override
@@ -113,6 +115,14 @@ class _PairState extends State<PairScreen> with Busy {
           decoration: InputDecoration(labelText: s.pasteCode)),
       ErrorText(error),
       OutlinedButton(onPressed: busy ? null : () => _pair(_code.text), child: Text(s.pair)),
+      const SizedBox(height: Space.s),
+      Text(s.demoLead, style: context.type.bodySmall, textAlign: TextAlign.center),
+      TextButton.icon(
+          onPressed: busy
+              ? null
+              : () => run(() => ref.read(demoProvider.notifier).start(arabic: s.locale.languageCode == 'ar')),
+          icon: const Icon(Icons.play_circle_outline),
+          label: Text(s.demoStart)),
     ]);
   }
 }

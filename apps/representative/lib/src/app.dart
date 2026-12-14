@@ -9,6 +9,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'demo.dart';
 import 'rep_controller.dart';
 import 'field/home.dart';
 import 'screens.dart';
@@ -81,7 +82,9 @@ class RepresentativeApp extends ConsumerWidget {
         theme: khazantiTheme(Brightness.light),
         darkTheme: khazantiTheme(Brightness.dark),
         themeMode: ref.watch(themeModeProvider),
-        home: ref.watch(controllerProvider).when(
+        home: switch (ref.watch(demoProvider)) {
+          final demo? => HomeScreen(demo.controller),
+          null => ref.watch(controllerProvider).when(
               loading: () => const Scaffold(
                   body: Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -104,5 +107,6 @@ class RepresentativeApp extends ConsumerWidget {
                 },
               ),
             ),
+        },
       );
 }

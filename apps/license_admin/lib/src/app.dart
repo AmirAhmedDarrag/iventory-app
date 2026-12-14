@@ -26,6 +26,8 @@ String errorText(Object error) => switch (error) {
           AdminError.badRequest => 'كود الجهاز غير صحيح. راجعه مع العميل.',
           AdminError.oldLicense => 'هذه الرخصة من إصدار قديم. استخدم «نقل لجهاز» مع كود الجهاز.',
           AdminError.invalid => 'راجع البيانات المدخلة.',
+          AdminError.badReset => 'كود الاسترجاع غير صحيح. يظهر للعميل عند «نسيت كلمة المرور».',
+          AdminError.unknownComputer => 'لا توجد رخصة صادرة من هنا لهذا الجهاز.',
           AdminError.notEmpty => 'لا يمكن الاسترجاع إلا على تطبيق فارغ.',
         },
       WrongPassphrase() => 'عبارة مفتاح التوقيع غير صحيحة.',
@@ -366,6 +368,10 @@ class _HomeState extends State<_HomePage> {
             tooltip: 'مفتاح التوقيع والنسخ',
             icon: const Icon(Icons.key),
             onPressed: () => _open(_KeyPage(widget.store))),
+        IconButton(
+            tooltip: 'استرجاع دخول عميل',
+            icon: const Icon(Icons.lock_reset),
+            onPressed: () => _open(_ResetPage(widget.store))),
         IconButton(tooltip: 'قفل', icon: const Icon(Icons.lock_outline), onPressed: widget.onLock),
       ]),
       floatingActionButton: FloatingActionButton.extended(
@@ -764,12 +770,12 @@ Future<void> _copy(BuildContext context, String text) async {
 
 /// A signed file, ready to reach the customer.
 class FilePage extends StatelessWidget {
-  const FilePage(this.file, {super.key});
-  final String file;
+  const FilePage(this.file, {super.key, this.name = 'khazanti-license.kzlic'});
+  final String file, name;
 
   Future<void> _share() => SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(utf8.encode(file), mimeType: 'text/plain')],
-      fileNameOverrides: const ['khazanti-license.kzlic']));
+      fileNameOverrides: [name]));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -792,6 +798,124 @@ class FilePage extends StatelessWidget {
               label: const Text('نسخ الكود')),
         ]),
       );
+}
+
+/// Answers a customer who forgot how to sign in on the desktop.
+class _ResetPage extends StatefulWidget {
+  const _ResetPage(this.store);
+  final AdminStore store;
+
+  @override
+  State<_ResetPage> createState() => _ResetPageState();
+}
+
+class _ResetPageState extends State<_ResetPage> with Fields {
+  late final _code = text(), _passphrase = text();
+  Customer? _customer;
+  String? _problem;
+  var _busy = false;
+
+  static bool _isResetCode(String text) {
+    try {
+      ResetCode.decode(text);
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  Future<void> _check() async {
+    final code = _code.text;
+    Customer? customer;
+    String? problem;
+    if (code.trim().isNotEmpty) {
+      try {
+        customer = await widget.store.resetCustomer(code);
+      } on AdminException catch (error) {
+        problem = errorText(error);
+      }
+    }
+    // A slower answer to earlier text must not replace a later one.
+    if (!mounted || code != _code.text) return;
+    setState(() {
+      _customer = customer;
+      _problem = problem;
+    });
+  }
+
+  Future<void> _scan() async {
+    final code = await Navigator.push<String>(
+        context, MaterialPageRoute(builder: (_) => const _ScanPage(accepts: _isResetCode)));
+    if (code == null || !mounted) return;
+    _code.text = code;
+    await _check();
+  }
+
+  Future<void> _sign() async {
+    setState(() => _busy = true);
+    String? file;
+    await attempt(context, () async {
+      file = await widget.store.signReset(code: _code.text, passphrase: _passphrase.text);
+    });
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (file != null) {
+      await Navigator.pushReplacement(
+          context, MaterialPageRoute<void>(builder: (_) => FilePage(file!, name: 'khazanti-reset.kzlic')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final customer = _customer;
+    return Scaffold(
+      appBar: AppBar(title: const Text('استرجاع دخول عميل')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.m),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Panel(
+            title: 'كود الاسترجاع',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('يظهر للعميل عند «نسيت اسم المستخدم أو كلمة المرور؟» في شاشة الدخول.'),
+              const SizedBox(height: Space.sm),
+              OutlinedButton.icon(
+                  onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: const Text('مسح QR')),
+              const SizedBox(height: Space.sm),
+              TextField(
+                  key: const ValueKey('reset-code'),
+                  controller: _code,
+                  minLines: 2,
+                  maxLines: 4,
+                  textDirection: TextDirection.ltr,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onChanged: (_) => _check(),
+                  decoration: InputDecoration(
+                      labelText: 'أو الصق كود الاسترجاع', alignLabelWithHint: true, errorText: _problem)),
+            ]),
+          ),
+          if (customer != null) ...[
+            const SizedBox(height: Space.m),
+            Panel(
+              title: 'الجهاز مسجّل باسم',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FactRow('العميل', customer.name),
+                if (customer.businessName?.isNotEmpty ?? false) FactRow('النشاط', customer.businessName!),
+                if (customer.phone?.isNotEmpty ?? false) FactRow('الهاتف', ltr(customer.phone!), last: true),
+                const SizedBox(height: Space.s),
+                const NoticeBar('كلّم صاحب النشاط على رقمه المسجل وتأكد أنه هو من طلب. من يستخدم الرد يدخل بصلاحيات المالك.',
+                    tone: StatusTone.warning),
+                const SizedBox(height: Space.s),
+                input(_passphrase, 'عبارة مفتاح التوقيع', secret: true, key: const ValueKey('passphrase')),
+              ]),
+            ),
+            const SizedBox(height: Space.m),
+            FilledButton(onPressed: _busy ? null : _sign, child: Text(_busy ? 'جارٍ التوقيع…' : 'توقيع الرد')),
+          ],
+        ]),
+      ),
+    );
+  }
 }
 
 class _LicensePage extends StatefulWidget {
@@ -1020,7 +1144,8 @@ bool _isDeviceCode(String text) {
 }
 
 class _ScanPage extends StatefulWidget {
-  const _ScanPage();
+  const _ScanPage({this.accepts = _isDeviceCode});
+  final bool Function(String text) accepts;
 
   @override
   State<_ScanPage> createState() => _ScanState();
@@ -1031,10 +1156,10 @@ class _ScanState extends State<_ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مسح كود الجهاز')),
+        appBar: AppBar(title: const Text('مسح الكود')),
         body: MobileScanner(onDetect: (capture) {
           final value = capture.barcodes.firstOrNull?.rawValue;
-          if (_done || value == null || !_isDeviceCode(value)) return;
+          if (_done || value == null || !widget.accepts(value)) return;
           _done = true;
           Navigator.pop(context, value);
         }),

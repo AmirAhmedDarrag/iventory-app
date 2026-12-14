@@ -4,13 +4,14 @@
 
 | Build | State |
 |---|---|
-| macOS desktop (Intel and Apple silicon) | built in release mode; starts; signed ad hoc only, not notarized |
-| Android representative 1.0.0 and admin 1.1.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
+| macOS desktop 1.2.0 (Intel and Apple silicon) | built in release mode with the owner's public key; 1.0.0 was seen to start, 1.2.0 was not started outside the tests; not yet activated with a licence from the owner's phone; signed ad hoc only, not notarized |
+| Android representative 1.2.0 and admin 1.2.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
+| Google Play bundle of the representative 1.2.0 (code 4) | built and signed with the representative key; target API 36, native code aligned for 16 KB pages; not uploaded. Everything for the listing is in [`store/google-play`](../store/google-play/README.txt) |
 | iOS representative and admin | compile in release mode without signing; no installable file |
 | Windows desktop | **not built**: needs a Windows PC or CI runner |
 
 ## Before the first real release
-1. **Licence key.** In the admin app create the signing key, back it up, and put the value of the `LICENSE_KEYS=...` line it shows in `ownerLicenseKeys` (`apps/desktop/lib/src/fingerprint.dart`). A desktop built without it cannot be activated.
+1. **Licence key: done on 2026-12-14**, the owner's public key is in the code. For a new key: In the admin app create the signing key, back it up, and put the value of the `LICENSE_KEYS=...` line it shows in `ownerLicenseKeys` (`apps/desktop/lib/src/fingerprint.dart`). A desktop built without it cannot be activated.
 2. **Android signing: done on 2026-12-14.** The keys are outside the repository; back them up. Certificates (SHA-256, public): representative `05f10cd3…8d93209f`, admin `7d5f3ebd…13a24e1`. On a new computer, copy the backed-up keys there (never create new ones: losing them means updates cannot be installed over the old application) and add `apps/<app>/android/key.properties`:
    ```
    storeFile=/absolute/path/to/release.jks
@@ -30,7 +31,8 @@ flutter build windows --release
 ```
 Phones:
 ```bash
-flutter build apk --release
+flutter build apk --release --target-platform android-arm,android-arm64
+flutter build appbundle --release   # representative, for Google Play
 flutter build ipa --release
 ```
 The admin application is for the owner only and is never given to customers.

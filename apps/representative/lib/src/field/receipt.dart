@@ -15,6 +15,15 @@ import 'common.dart';
 
 typedef _Sale = ({LocalInvoice invoice, List<LocalInvoiceItem> items, LocalCustomer customer, String unitNames});
 
+Future<Letterhead> _letterhead(RepController controller, Strings s) async {
+  final head = await controller.field.paperHead();
+  return Letterhead(
+      business: head.business ?? s.appName,
+      line: head.line,
+      place: head.warehouse.isEmpty ? '' : '${s.warehouse}: ${head.warehouse}',
+      logo: head.logo.isEmpty ? null : base64Decode(head.logo));
+}
+
 Future<File> receiptPdf(RenderRepaintBoundary boundary, String name) async {
   final folder = await getTemporaryDirectory();
   return File(p.join(folder.path, '$name.pdf')).writeAsBytes(await paperPdf(boundary));
@@ -72,13 +81,13 @@ class _DocumentState extends State<DocumentScreen> {
     final title = a.kind == 'return' ? s.returnReceipt : s.collectionReceipt;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Live<(List<ReturnedLine>, String?)>(widget.controller,
+      body: Live<(List<ReturnedLine>, Letterhead)>(widget.controller,
           load: () async => (
                 a.kind == 'return' ? await widget.controller.field.returnedLines(a.id) : <ReturnedLine>[],
-                await widget.controller.field.businessName(),
+                await _letterhead(widget.controller, s),
               ),
           builder: (context, data) => _PaperPage(title: title, paper: _paper, number: a.number, children: [
-                PaperHeading(business: data.$2 ?? s.appName, title: '$title ${ltr(a.number)}'),
+                PaperHeading(head: data.$2, title: '$title ${ltr(a.number)}'),
                 FactRow(s.date, dateTime(a.at)),
                 FactRow(s.representative, widget.controller.displayName),
                 FactRow(s.customerWord, a.customer),
@@ -118,22 +127,22 @@ class _ReceiptState extends State<ReceiptScreen> {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.receipt)),
-      body: Live<(_Sale, String?, String)>(widget.controller,
+      body: Live<(_Sale, Letterhead, String)>(widget.controller,
           load: () async {
             final field = widget.controller.field;
             final sale = await field.invoice(widget.invoiceId);
             final record = (await field.activity(customerId: sale.customer.id))
                 .where((a) => a.id == widget.invoiceId)
                 .firstOrNull;
-            return (sale, await field.businessName(), record?.state ?? '');
+            return (sale, await _letterhead(widget.controller, s), record?.state ?? '');
           },
           builder: (context, data) {
-            final (sale, business, state) = data;
+            final (sale, head, state) = data;
             final invoice = sale.invoice;
             final units = (jsonDecode(sale.unitNames) as Map<String, Object?>).cast<String, String>();
             return _PaperPage(title: s.receipt, paper: _boundary, number: invoice.number, children: [
               PaperHeading(
-                  business: business ?? s.appName, title: '${s.invoiceWord} ${ltr(invoice.number)}'),
+                  head: head, title: '${s.invoiceWord} ${ltr(invoice.number)}'),
               FactRow(s.date, dateTime(invoice.issuedAt)),
               FactRow(s.representative, widget.controller.displayName),
               FactRow(s.customerWord, sale.customer.name),

@@ -1,0 +1,19 @@
+بيانات التطبيق في Play Console
+==============================
+App name (ar)        : من text/ar/1-title.txt
+App name (en)        : من text/en/1-title.txt
+Default language     : العربية (ar)، ثم أضف English (en-US)
+App or game          : App
+Free or paid         : Free   (لا يمكن تحويله إلى مدفوع بعد النشر)
+Category             : Business
+Package name         : com.khazanti.rep   (لا يتغير أبدا بعد أول رفع)
+Version              : 1.2.0   (version code 4)
+Minimum Android      : 7.0 (API 24)
+Target Android       : 16 (API 36)
+
+تملؤها أنت
+----------
+Contact email        : [بريد الدعم، يظهر للناس في المتجر]
+Phone (اختياري)      : [ ]
+Website (اختياري)    : [ ]
+Privacy policy URL   : [رابط صفحة privacy-policy.html بعد رفعها على موقع]

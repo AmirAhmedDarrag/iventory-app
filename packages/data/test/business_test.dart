@@ -169,4 +169,80 @@ void main() {
     expect((list.single.customer.code, list.single.balance, list.single.address), ('CUS-000001', 15000, 'طنطا'));
     expect((await customers.statement(first)).single.type, 'opening');
   });
+
+  group('an invoice sold from the office', () {
+    late Finance finance;
+    late OfficeInvoices office;
+    late String shop, tea, pieces, cartons;
+
+    setUp(() async {
+      final audit = AuditTrail(db);
+      DateTime clock() => today;
+      finance = Finance(db, audit, clock: clock);
+      office = OfficeInvoices(db, audit,
+          distribution: Distribution(db, audit, inventory, clock: clock), finance: finance, clock: clock);
+      tea = await product('TEA');
+      final units = await catalog.unitsOf(tea);
+      pieces = units.first.unit.id;
+      cartons = units.last.unit.id;
+      await receive(tea, 50, 400);
+      shop = await customers.save(owner, const CustomerInput(name: 'محل', creditLimit: 10000));
+    });
+
+    Future<String> sell(List<OfficeLineInput> lines, int paid, {String method = 'cash', String? reference}) =>
+        office.sell(owner,
+            warehouseId: main_, customerId: shop, lines: lines, paid: paid, method: method, reference: reference);
+
+    test('takes the goods, fills the box and leaves the rest on the account', () async {
+      final id = await sell([
+        OfficeLineInput(productUnitId: cartons, quantity: 1),
+        OfficeLineInput(productUnitId: pieces, quantity: 2, discount: 100),
+      ], 5000);
+      // 130.00 and 2 x 6.00 less 1.00.
+      expect(await held(main_, tea), 50 - 26);
+      expect(await finance.balance('cash-main'), 5000);
+      expect(await finance.customerBalance(shop), 14100 - 5000);
+      final paper = await office.paper(id);
+      expect((paper.invoice.number, paper.invoice.total, paper.paid, paper.warehouse, paper.representative),
+          ('INV-000001', 14100, 5000, 'الرئيسي', null));
+      expect(paper.items.map((i) => (i.unit, i.item.unitQty)), [('كرتونة', 1), ('قطعة', 2)]);
+      final profit = await Reports(db).run(owner, ReportKind.profit,
+          from: today.subtract(const Duration(days: 1)), to: today.add(const Duration(days: 1)));
+      expect(profit.rows.single.sublist(1), [26, 14100, 26 * 400, 14100 - 26 * 400]);
+
+      await office.undo(owner, id, 'خطأ');
+      expect(await held(main_, tea), 50);
+      expect(await finance.balance('cash-main'), 0);
+      expect(await finance.customerBalance(shop), 0);
+      await expectLater(office.undo(owner, id, 'مرة أخرى'), fails(RecordError.inUse));
+    });
+
+    test('is refused whole: no stock, too much credit, too much paid, a transfer without its reference', () async {
+      await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 51)], 0),
+          fails(RecordError.insufficientStock));
+      Matcher field(String name) => throwsA(isA<RecordException>().having((e) => e.field, 'field', name));
+      await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 20)], 0), field('credit_limit'));
+      await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 601), field('paid'));
+      await expectLater(
+          sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 600, method: 'bank_transfer'), field('reference'));
+      expect(await held(main_, tea), 50);
+      expect(await finance.invoiceList(), isEmpty);
+      // The numbers of refused invoices are not lost.
+      await sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 600, method: 'bank_transfer', reference: '77');
+      expect((await finance.invoiceList()).single.invoice.number, 'INV-000001');
+      expect(await finance.balance(Finance.bankBoxId), 600);
+    });
+
+    test('a carton is not made up from two batches', () async {
+      final milk = await product('MILK', expiry: true);
+      await receive(milk, 20, 100, batch: 'A', expiry: '2026-07-01');
+      await receive(milk, 30, 100, batch: 'B', expiry: '2026-08-01');
+      final carton = (await catalog.unitsOf(milk)).last.unit.id;
+      await sell([OfficeLineInput(productUnitId: carton, quantity: 1)], 13000);
+      expect((await inventory.stock(main_)).where((r) => r.productId == milk).map((r) => (r.batchNo, r.quantity)).toSet(),
+          {('A', 20), ('B', 6)});
+      await expectLater(sell([OfficeLineInput(productUnitId: carton, quantity: 1)], 13000),
+          throwsA(isA<RecordException>().having((e) => e.field, 'field', 'whole_units')));
+    });
+  });
 }
