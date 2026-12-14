@@ -1,26 +1,31 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
-import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 
 import '../state.dart';
+import 'approvals_screen.dart';
 import 'common.dart';
 import 'customers_screen.dart';
 import 'dashboard_screen.dart';
 import 'devices_screen.dart';
 import 'distribution_screen.dart';
-import 'approvals_screen.dart';
 import 'finance_screen.dart';
-import 'language_button.dart';
 import 'license_screen.dart';
-import 'notices_button.dart';
-import 'reports_screen.dart';
 import 'other_screens.dart';
+import 'pages.dart';
 import 'products_screen.dart';
+import 'reports_screen.dart';
+import 'side_nav.dart';
 import 'stock_screen.dart';
 
+/// The signed-in application: navigation beside a stack of pages. A trip opened
+/// from the list lies on top of it, and the navigation stays in reach.
 class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
 
@@ -29,87 +34,108 @@ class Shell extends ConsumerStatefulWidget {
 }
 
 class _ShellState extends ConsumerState<Shell> {
-  var _index = 0;
+  final _pages = GlobalKey<NavigatorState>();
+  List<Notice> _notices = const [];
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Phones deliver work while the screens are open.
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _loadNotices());
+    _loadNotices();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadNotices() async {
+    final actor = ref.read(sessionProvider);
+    if (actor == null) return;
+    final notices = await ref.services.notices.load(actor);
+    if (mounted) setState(() => _notices = notices);
+  }
+
+  static Widget _page(DeskPlace place) => switch (place) {
+        DeskPlace.dashboard => const DashboardScreen(),
+        DeskPlace.approvals => const ApprovalsScreen(),
+        DeskPlace.distribution => const DistributionScreen(),
+        DeskPlace.stock => const StockScreen(),
+        DeskPlace.finance => const FinanceScreen(),
+        DeskPlace.products => const ProductsScreen(),
+        DeskPlace.customers => const CustomersScreen(),
+        DeskPlace.reports => const ReportsScreen(),
+        DeskPlace.devices => const DevicesScreen(),
+        DeskPlace.backup => const BackupScreen(),
+        DeskPlace.audit => const AuditScreen(),
+        DeskPlace.license => const LicenseScreen(),
+      };
+
+  Route<void> _route(DeskPlace place) =>
+      PageRouteBuilder(transitionDuration: Duration.zero, pageBuilder: (_, _, _) => _page(place));
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(placeProvider, (_, place) {
+      _pages.currentState?.pushAndRemoveUntil(_route(place), (_) => false);
+      _loadNotices();
+    });
+    final role = ref.watch(sessionProvider)?.role;
+    if (role == null) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final role = ref.watch(sessionProvider)!.role;
-    bool may(Permission p) => role.permissions.contains(p);
-    final pages = <(IconData, String, Widget)>[
-      (Icons.dashboard_outlined, s.navDashboard, const DashboardScreen()),
-      (Icons.inventory_2_outlined, s.navProducts, const ProductsScreen()),
-      (Icons.warehouse_outlined, s.navStock, const StockScreen()),
-      (Icons.storefront_outlined, s.navCustomers, const CustomersScreen()),
-      if (may(Permission.approvalsDecide))
-        (Icons.fact_check_outlined, s.navApprovals, const ApprovalsScreen()),
-      if (may(Permission.financeManage))
-        (Icons.account_balance_wallet_outlined, s.navFinance, const FinanceScreen()),
-      if (may(Permission.tripsManage))
-        (Icons.local_shipping_outlined, s.navDistribution, const DistributionScreen()),
-      if (may(Permission.reportsView)) (Icons.query_stats, s.navReports, const ReportsScreen()),
-      if (may(Permission.devicesManage)) (Icons.smartphone, s.navDevices, const DevicesScreen()),
-      if (may(Permission.backupRun)) (Icons.save_outlined, s.navBackup, const BackupScreen()),
-      if (may(Permission.auditView)) (Icons.history, s.navAudit, const AuditScreen()),
-      (Icons.verified_outlined, s.navLicense, const LicenseScreen()),
+    final places = DeskPlace.values.where((p) => p.openTo(role)).take(9).toList();
+    const digits = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
     ];
-    final index = _index < pages.length ? _index : 0;
-    return Scaffold(
-      appBar: AppBar(
-        leading: const Padding(padding: EdgeInsets.all(10), child: BrandMark(size: 32)),
-        title: Text(pages[index].$2),
-        actions: [
-          NoticesButton(
-              page: index,
-              onOpen: (kind) {
-                final icon = switch (kind) {
-                  NoticeKind.approvals || NoticeKind.conflicts => Icons.fact_check_outlined,
-                  NoticeKind.devices => Icons.smartphone,
-                  NoticeKind.lowStock || NoticeKind.expiring => Icons.dashboard_outlined,
-                  NoticeKind.noBackup => Icons.save_outlined,
-                };
-                final target = pages.indexWhere((p) => p.$1 == icon);
-                if (target >= 0) setState(() => _index = target);
-              }),
-          const AppearanceButton(),
-          const LanguageButton(),
-          BarButton(
-              icon: Icons.logout,
-              label: s.signOut,
-              onPressed: () => ref.read(sessionProvider.notifier).signOut()),
-          const SizedBox(width: Space.s),
-        ],
-      ),
-      body: Row(children: [
-        if (pages.length > 1)
-          NavigationRail(
-            scrollable: true,
-            selectedIndex: index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            labelType: NavigationRailLabelType.all,
-            destinations: [
-              for (final (icon, label, _) in pages)
-                NavigationRailDestination(
-                    icon: Icon(icon),
-                    label: SizedBox(width: 110, child: Text(label, textAlign: TextAlign.center)))
-            ],
-          ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: Column(children: [
-            ValueListenableBuilder<LicenseStatus>(
-              valueListenable: ref.services.license,
-              builder: (context, status, _) => status.state == LicenseState.valid
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.all(Space.s),
-                      child: StatusBadge(label: licenseStateText(s, status), tone: licenseTone(status.state)),
-                    ),
+    final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    return CallbackShortcuts(
+      bindings: {
+        for (final (i, place) in places.indexed)
+          SingleActivator(digits[i], meta: mac, control: !mac): () =>
+              ref.read(placeProvider.notifier).open(place),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: Row(children: [
+            SideNav(
+                narrow: MediaQuery.sizeOf(context).width < Breakpoints.wide,
+                notices: _notices,
+                onNoticesOpened: _loadNotices),
+            Expanded(
+              child: Column(children: [
+                ValueListenableBuilder<LicenseStatus>(
+                  valueListenable: ref.services.license,
+                  builder: (context, status, _) => status.state == LicenseState.valid
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(Space.l, Space.sm, Space.l, 0),
+                          child: NoticeBar(licenseStateText(s, status),
+                              tone: licenseTone(status.state),
+                              action: s.navLicense,
+                              onAction: () => ref.read(placeProvider.notifier).open(DeskPlace.license)),
+                        ),
+                ),
+                Expanded(
+                  child: Navigator(
+                      key: _pages, onGenerateRoute: (_) => _route(ref.read(placeProvider))),
+                ),
+              ]),
             ),
-            Expanded(child: pages[index].$3),
           ]),
         ),
-      ]),
+      ),
     );
   }
 }

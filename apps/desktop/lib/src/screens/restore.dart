@@ -86,6 +86,7 @@ class _RestoreState extends State<_RestoreDialog> {
         width: 420,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: Space.s),
             TextField(
                 key: const ValueKey('restore-path'),
                 controller: _path,
@@ -93,21 +94,27 @@ class _RestoreState extends State<_RestoreDialog> {
                 onChanged: (_) => _forget(),
                 decoration: InputDecoration(
                     labelText: s.restoreFile,
-                    suffixIcon: IconButton(onPressed: _browse, icon: const Icon(Icons.folder_open)))),
-            TextField(
+                    suffixIcon: IconButton(
+                        tooltip: s.licOpenFile, onPressed: _browse, icon: const Icon(Icons.folder_open)))),
+            const SizedBox(height: Space.m),
+            PasswordField(
                 key: const ValueKey('restore-passphrase'),
                 controller: _passphrase,
-                obscureText: true,
-                onChanged: (_) => _forget(),
-                decoration: InputDecoration(labelText: s.recoveryPassphrase)),
-            if (_error != null) StatusBadge(label: _error!, tone: StatusTone.danger),
+                label: s.recoveryPassphrase,
+                showTooltip: s.showPassword,
+                hideTooltip: s.hidePassword,
+                onChanged: (_) => _forget()),
+            const SizedBox(height: Space.m),
+            ErrorText(_error),
             if (contents != null) ...[
-              const SizedBox(height: Space.m),
-              if (contents.createdAt != null) Text('${s.restoreMadeAt}: ${formatTime(context, contents.createdAt!)}'),
-              Text('${s.navProducts}: ${contents.products} · ${s.navCustomers}: ${contents.customers} · '
-                  '${s.restoreInvoices}: ${contents.invoices} · ${s.restorePhotos}: ${contents.photos}'),
+              if (contents.createdAt != null)
+                FactRow(s.restoreMadeAt, formatTime(context, contents.createdAt!)),
+              FactRow(s.navProducts, '${contents.products}'),
+              FactRow(s.navCustomers, '${contents.customers}'),
+              FactRow(s.restoreInvoices, '${contents.invoices}'),
+              FactRow(s.restorePhotos, '${contents.photos}', last: true),
               const SizedBox(height: Space.s),
-              StatusBadge(label: s.restoreWarning, tone: StatusTone.warning),
+              NoticeBar(s.restoreWarning, tone: StatusTone.warning),
             ],
           ]),
         ),

@@ -13,6 +13,7 @@ import 'package:khazanti_desktop/src/state.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'package:khazanti_desktop/src/screens/side_nav.dart';
 import 'test_license.dart';
 
 class MemorySecrets implements SecretStore {
@@ -70,6 +71,7 @@ void main() {
         tester.enterText(find.widgetWithText(TextField, label), text);
     Future<void> tap(Finder finder) async {
       await tester.ensureVisible(finder.first);
+      await tester.pumpAndSettle();
       await tester.tap(finder.first);
       await tester.pumpAndSettle();
     }
@@ -88,7 +90,7 @@ void main() {
     await shot('home');
 
     // Activate through the screen, as a customer would.
-    await tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(s.navLicense)));
+    await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navLicense)));
     await waitFor(find.text(s.licNone));
     await shot('license-none');
     await tap(find.widgetWithText(OutlinedButton, s.licCreateRequest));
@@ -109,7 +111,7 @@ void main() {
     expect(services.license.value.state, LicenseState.valid);
     await shot('license-active');
 
-    await tap(find.text(s.navDevices));
+    await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navDevices)));
     await waitFor(find.text(s.noRepresentatives));
     await tap(find.text(s.addRepresentative));
     await type(s.displayName, 'محمود');
@@ -125,23 +127,48 @@ void main() {
     await shot('pairing');
     await tap(find.text(s.close));
 
-    await tap(find.text(s.navBackup));
+    // A storekeeper, who then sees only their own pages.
+    await tap(find.text(s.addStaff));
+    await type(s.displayName, 'سعاد');
+    await type(s.username, 'store1');
+    await type(s.password, 'test-password-3');
+    await shot('add-staff');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    // Only the saved row can be suspended; the name is still in the open form.
+    await waitFor(find.widgetWithText(TextButton, s.suspend));
+    await shot('team');
+    await tap(find.widgetWithText(TextButton, s.newPassword).last);
+    await type(s.newPassword, 'test-password-4');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await waitFor(find.text(s.passwordChanged));
+    final stored = await services.accounts.signIn('store1', 'test-password-4');
+    expect(stored.actor!.role, Role.storekeeper);
+
+    await tap(find.byTooltip(s.account));
+    await tap(find.text(s.changePassword));
+    await type(s.currentPassword, 'not my password');
+    await type(s.newPassword, 'test-password-5');
+    await tap(find.widgetWithText(FilledButton, s.save));
+    await waitFor(find.text(s.wrongPassword));
+    await tap(find.text(s.cancel));
+
+    await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navBackup)));
     await waitFor(find.text(s.backupNow));
     await tap(find.text(s.backupNow));
     await waitFor(find.text(s.backupDone));
     await shot('backup');
 
     // Switching language flips the layout direction.
-    await tap(find.byIcon(Icons.language));
+    await tap(find.byTooltip(s.account));
+    await tap(find.text(s.language));
     await waitFor(find.text(const Strings(Locale('en')).navDevices));
     await shot('english');
 
     const en = Strings(Locale('en'));
     for (final (choice, name) in [(en.themeLight, 'light'), (en.themeDark, 'dark')]) {
-      await tap(find.byTooltip(en.appearance));
+      await tap(find.byTooltip(en.account));
       await tap(find.text(choice));
-      await tap(find.text(en.navDevices));
-      await waitFor(find.text(en.representatives));
+      await waitFor(find.text(en.backupNow));
       await shot(name);
     }
     expect(await services.settings.read('theme'), 'dark');

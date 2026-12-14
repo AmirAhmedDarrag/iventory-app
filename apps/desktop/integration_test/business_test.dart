@@ -17,6 +17,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'package:khazanti_desktop/src/screens/reports_screen.dart';
+import 'package:khazanti_desktop/src/screens/side_nav.dart';
 import 'test_license.dart';
 
 class MemorySecrets implements SecretStore {
@@ -77,7 +78,7 @@ void main() {
 
     // The dashboard repeats these words, so look in the side rail only.
     Future<void> nav(String text) =>
-        tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(text)));
+        tap(find.descendant(of: find.byType(SideNav), matching: find.text(text)));
 
     Future<void> type(String label, String text) async {
       final finder = find.widgetWithText(TextField, label);
@@ -169,11 +170,9 @@ void main() {
 
     await nav(s.navDashboard);
     // 47 pieces at 25.00, below the minimum of 100.
-    await waitFor(find.text('\u20661175.00\u2069'));
+    await waitFor(find.text('\u20661,175.00\u2069'));
     await shot('dashboard');
-    // The warning lists sit below the figures and are built when scrolled to.
-    await tester.scrollUntilVisible(find.text('\u206647 / 100\u2069'), 200,
-        scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('\u206647 / 100\u2069'));
     await shot('dashboard-alerts');
 
     // Distribution: a route, a trip, a scanned load, handover and return.
@@ -211,14 +210,14 @@ void main() {
     // Two of three were loaded, so the shortfall has to be explained.
     await type(s.shortageNote, 'كرتونة ناقصة');
     await save();
-    await waitFor(find.text(s.tripInProgress));
+    await waitFor(find.widgetWithText(StatusBadge, s.tripInProgress));
     await shot('on-road');
 
     await tap(button(s.markReturned));
     await tap(find.widgetWithText(OutlinedButton, s.takeBack));
     await save();
     await tap(find.widgetWithText(TextButton, s.closeTrip));
-    await waitFor(find.text(s.tripClosed));
+    await waitFor(find.widgetWithText(StatusBadge, s.tripClosed));
 
     // Everything went out and came back: 47 pieces, all in the warehouse.
     final warehouse = (await services.inventory.warehouses()).single.id;
@@ -299,7 +298,7 @@ void main() {
     }
     await shot('settlement');
     await tap(button(s.settleAndClose));
-    await waitFor(find.text(s.tripClosed));
+    await waitFor(find.widgetWithText(StatusBadge, s.tripClosed));
     await tap(find.byType(BackButton));
 
     await nav(s.navFinance);
@@ -353,10 +352,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await nav(s.navReports);
-    await tap(find.widgetWithText(ChoiceChip, ReportKind.sales.ar));
+    await tap(find.descendant(of: find.byType(ReportsScreen), matching: find.text(ReportKind.sales.ar)));
     await shot('report-sales');
-    await tap(find.widgetWithText(ChoiceChip, ReportKind.inventory.ar));
-    await waitFor(find.byType(DataTable));
+    await tap(find.descendant(of: find.byType(ReportsScreen), matching: find.text(ReportKind.inventory.ar)));
+    await waitFor(find.text('شاي ٢٥٠ جم'));
     await shot('report-inventory');
 
     // A page of the PDF, drawn with the fonts of this computer, kept to look at.

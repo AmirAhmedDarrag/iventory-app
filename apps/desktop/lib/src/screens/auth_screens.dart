@@ -6,17 +6,11 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../services.dart';
 import '../state.dart';
+import 'common.dart';
 import 'language_button.dart';
 import 'restore.dart';
 
 const minPassphraseLength = 12;
-
-String accountErrorText(Strings s, Object error) => switch (error) {
-      AccountException(error: AccountError.usernameTaken) => s.usernameTaken,
-      AccountException(error: AccountError.codeTaken) => s.codeTaken,
-      AccountException(error: AccountError.weakPassword) => s.passwordTooShort,
-      _ => s.unexpectedError,
-    };
 
 class FirstRunScreen extends ConsumerStatefulWidget {
   const FirstRunScreen({super.key});
@@ -66,7 +60,7 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
       ref.read(sessionProvider.notifier).signIn(actor);
     } catch (e, stack) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
-      if (mounted) setState(() => _error = accountErrorText(s, e));
+      if (mounted) setState(() => _error = recordErrorText(s, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,25 +69,40 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    Widget field(TextEditingController c, String label, {bool secret = false}) => TextField(
-        controller: c, obscureText: secret, decoration: InputDecoration(labelText: label));
-    return FormPage(title: s.firstRunTitle, actions: const [AppearanceButton(), LanguageButton()], children: [
-      field(_business, s.businessName),
-      field(_name, s.displayName),
-      field(_username, s.username),
-      field(_password, s.password, secret: true),
-      field(_passphrase, s.recoveryPassphrase, secret: true),
-      Text(s.recoveryWarning),
-      CheckboxListTile(
-          value: _written,
-          onChanged: (v) => setState(() => _written = v ?? false),
-          title: Text(s.recoveryConfirm),
-          controlAffinity: ListTileControlAffinity.leading),
-      ErrorText(_error),
-      FilledButton(onPressed: _written && !_busy ? _create : null, child: Text(s.create)),
-      // Moving to a new computer: bring the data instead of starting again.
-      TextButton(onPressed: _busy ? null : () => askToRestore(context), child: Text(s.restoreTitle)),
-    ]);
+    Widget field(TextEditingController c, String label) =>
+        TextField(controller: c, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: label));
+    Widget secret(TextEditingController c, String label, {String? helper}) => PasswordField(
+        controller: c,
+        label: label,
+        helper: helper,
+        showTooltip: s.showPassword,
+        hideTooltip: s.hidePassword,
+        textInputAction: TextInputAction.next);
+    return FormPage(
+        title: s.firstRunTitle,
+        tagline: s.tagline,
+        actions: const [AppearanceButton(), LanguageButton()],
+        children: [
+          field(_business, s.businessName),
+          Row(children: [
+            Expanded(child: field(_name, s.displayName)),
+            const SizedBox(width: Space.sm),
+            Expanded(child: field(_username, s.username)),
+          ]),
+          secret(_password, s.password),
+          secret(_passphrase, s.recoveryPassphrase),
+          NoticeBar(s.recoveryWarning, tone: StatusTone.warning),
+          CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _written,
+              onChanged: (v) => setState(() => _written = v ?? false),
+              title: Text(s.recoveryConfirm),
+              controlAffinity: ListTileControlAffinity.leading),
+          ErrorText(_error),
+          FilledButton(onPressed: _written && !_busy ? _create : null, child: Text(s.create)),
+          // Moving to a new computer: bring the data instead of starting again.
+          TextButton(onPressed: _busy ? null : () => askToRestore(context), child: Text(s.restoreTitle)),
+        ]);
   }
 }
 
@@ -144,15 +153,24 @@ class _SignInState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return FormPage(title: s.appName, actions: const [AppearanceButton(), LanguageButton()], children: [
-      TextField(controller: _username, autofocus: true, decoration: InputDecoration(labelText: s.username)),
-      TextField(
-          controller: _password,
-          obscureText: true,
-          onSubmitted: (_) => _signIn(),
-          decoration: InputDecoration(labelText: s.password)),
-      ErrorText(_error),
-      FilledButton(onPressed: _busy ? null : _signIn, child: Text(s.signIn)),
-    ]);
+    return FormPage(
+        title: s.signIn,
+        tagline: s.tagline,
+        actions: const [AppearanceButton(), LanguageButton()],
+        children: [
+          TextField(
+              controller: _username,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: s.username)),
+          PasswordField(
+              controller: _password,
+              label: s.password,
+              showTooltip: s.showPassword,
+              hideTooltip: s.hidePassword,
+              onSubmitted: (_) => _signIn()),
+          ErrorText(_error),
+          FilledButton(onPressed: _busy ? null : _signIn, child: Text(s.signIn)),
+        ]);
   }
 }

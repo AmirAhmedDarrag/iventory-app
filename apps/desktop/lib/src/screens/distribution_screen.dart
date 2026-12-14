@@ -13,25 +13,27 @@ class DistributionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return DefaultTabController(
-      length: 2,
-      child: Column(children: [
-        TabBar(tabs: [Tab(text: s.trips), Tab(text: s.routes)]),
-        const Expanded(child: TabBarView(children: [_Trips(), _Routes()])),
-      ]),
-    );
+    return TabbedPage(
+        title: s.navDistribution, tabs: [(s.trips, const _Trips()), (s.routes, const _Routes())]);
   }
 }
 
-class _Trips extends ConsumerWidget {
+class _Trips extends ConsumerStatefulWidget {
   const _Trips();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Trips> createState() => _TripsState();
+}
+
+class _TripsState extends ConsumerState<_Trips> {
+  var _all = false;
+
+  @override
+  Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Loaded<List<TripSummary>>(
       load: () => ref.services.distribution.trips(),
-      builder: (context, trips, reload) {
+      builder: (context, every, reload) {
         Future<void> create() async {
           final representatives = await ref.services.accounts.representatives();
           final warehouses = await ref.services.inventory.warehouses();
@@ -44,26 +46,49 @@ class _Trips extends ConsumerWidget {
           if (await showForm(context, dialog)) reload();
         }
 
-        return ListView(padding: const EdgeInsets.all(Space.l), children: [
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.icon(onPressed: create, icon: const Icon(Icons.add), label: Text(s.newTrip))),
-          const SizedBox(height: Space.m),
-          if (trips.isEmpty) EmptyState(icon: Icons.local_shipping_outlined, message: s.noTrips),
-          for (final t in trips)
-            Card(
-              child: ListTile(
-                title: Text('${t.representative} · \u2066${t.trip.number}\u2069'),
-                subtitle: Text(['\u2066${t.trip.scheduledDate}\u2069', t.warehouse, ?t.route].join(' · ')),
-                trailing: tripBadge(s, TripStatus.parse(t.trip.status)),
-                onTap: () async {
+        bool done(TripSummary t) =>
+            const [TripStatus.closed, TripStatus.cancelled].contains(TripStatus.parse(t.trip.status));
+        final trips = [for (final t in every) if (_all || !done(t)) t];
+        final add = FilledButton.icon(onPressed: create, icon: const Icon(Icons.add), label: Text(s.newTrip));
+        return Padding(
+          padding: pagePadding,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                  child: Segments<bool>(
+                      value: _all,
+                      options: {false: s.openTrips, true: s.allTrips},
+                      onChanged: (v) => setState(() => _all = v))),
+              add,
+            ]),
+            const SizedBox(height: Space.m),
+            Expanded(
+              child: LedgerTable<TripSummary>(
+                rows: trips,
+                empty: every.isEmpty
+                    ? EmptyState(icon: Icons.local_shipping_outlined, message: s.noTrips, hint: s.noTripsHint)
+                    : EmptyState(icon: Icons.local_shipping_outlined, message: s.noActiveTrips),
+                onTap: (t) async {
                   await Navigator.push(
                       context, MaterialPageRoute<void>(builder: (_) => TripPage(tripId: t.trip.id)));
                   reload();
                 },
+                columns: [
+                  Col(s.representative,
+                      (context, t) => Text(t.representative, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      width: 170, flex: 2, sortBy: (t) => t.representative),
+                  Col.text(s.number, (t) => code(t.trip.number), width: 130, sortBy: (t) => t.trip.number),
+                  Col.text(s.date, (t) => code(t.trip.scheduledDate),
+                      width: 120, sortBy: (t) => t.trip.scheduledDate),
+                  Col.text(s.route, (t) => t.route ?? '', flex: 2, muted: true),
+                  Col.text(s.warehouse, (t) => t.warehouse, muted: true),
+                  Col(s.condition, (_, t) => tripBadge(s, TripStatus.parse(t.trip.status)),
+                      width: 140, sortBy: (t) => TripStatus.parse(t.trip.status).index),
+                ],
               ),
             ),
-        ]);
+          ]),
+        );
       },
     );
   }
@@ -98,6 +123,8 @@ class _TripDialogState extends ConsumerState<_TripDialog> {
             representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route);
       },
       children: [
+        if (widget.representatives.isEmpty || widget.warehouses.isEmpty)
+          NoticeBar(s.needRepAndWarehouse, tone: StatusTone.warning),
         Choice<String>(
             label: s.representative,
             value: _representative,
@@ -166,21 +193,28 @@ class _Routes extends ConsumerWidget {
           if (await showForm(context, dialog)) reload();
         }
 
-        return ListView(padding: const EdgeInsets.all(Space.l), children: [
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.icon(onPressed: edit, icon: const Icon(Icons.add), label: Text(s.addRoute))),
-          const SizedBox(height: Space.m),
-          if (routes.isEmpty) EmptyState(icon: Icons.route_outlined, message: s.noRoutes),
-          for (final r in routes)
-            Card(
-              child: ListTile(
-                title: Text(r.$1.name),
-                subtitle: Text('${r.$2.length} ${s.customersCount}'),
-                onTap: () => edit(r),
+        final add = FilledButton.icon(onPressed: edit, icon: const Icon(Icons.add), label: Text(s.addRoute));
+        return Padding(
+          padding: pagePadding,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Align(alignment: AlignmentDirectional.centerEnd, child: add),
+            const SizedBox(height: Space.m),
+            Expanded(
+              child: LedgerTable<(SalesRoute, List<Customer>)>(
+                rows: routes,
+                empty: EmptyState(icon: Icons.route_outlined, message: s.noRoutes),
+                onTap: edit,
+                columns: [
+                  Col(s.route, (context, r) => Text(r.$1.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      width: 180, flex: 2, sortBy: (r) => r.$1.name),
+                  Col.text(s.navCustomers, (r) => '${r.$2.length}',
+                      width: 90, flex: 0, numeric: true, sortBy: (r) => r.$2.length),
+                  Col.text(s.visitOrder, (r) => r.$2.map((c) => c.name).join('، '), width: 260, flex: 5, muted: true),
+                ],
               ),
             ),
-        ]);
+          ]),
+        );
       },
     );
   }
@@ -218,7 +252,7 @@ class _RouteDialogState extends ConsumerState<_RouteDialog> {
           .saveRoute(ref.actor, name: _name.text, customerIds: _order, id: widget.route?.id),
       children: [
         field(_name, s.name),
-        Text(s.visitOrder, style: Theme.of(context).textTheme.titleMedium),
+        Text(s.visitOrder, style: context.type.titleSmall),
         for (final (i, id) in _order.indexed)
           Row(key: ValueKey(id), children: [
             Expanded(child: Text('${i + 1}. ${widget.customers[id]}')),

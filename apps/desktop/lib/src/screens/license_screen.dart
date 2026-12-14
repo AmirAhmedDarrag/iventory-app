@@ -117,71 +117,99 @@ class _LicenseState extends ConsumerState<LicenseScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
     final mayChange = ref.may(Permission.settingsManage);
-    return ValueListenableBuilder<LicenseStatus>(
-      valueListenable: ref.services.license,
-      builder: (context, status, _) {
-        final license = status.license;
-        return ListView(key: const ValueKey('license-page'), padding: const EdgeInsets.all(Space.l), children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: StatusBadge(label: licenseStateText(s, status), tone: licenseTone(status.state)),
-          ),
-          if (status.clockBehind) StatusBadge(label: s.licClock, tone: StatusTone.danger),
-          if (!status.allowsWork) Text(s.licBlockedHint),
-          if (ref.services.licensing.trustedKeys.isEmpty) Text(s.licNoKey),
-          if (license != null) ...[
-            const SizedBox(height: Space.m),
-            Text(license.customerName, style: theme.textTheme.titleLarge),
-            Text('${s.licType}: ${license.type.name}'),
-            Text('${s.licEnds}: ${license.expiresAt == null ? s.licNever : formatTime(context, license.expiresAt!)}'),
-            Text('${s.licPhones}: ${license.maxRepDevices}'),
-          ],
-          if (mayChange) ...[
-            const Divider(height: Space.xl),
-            Text(s.licRequestTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: Space.s),
-            field(_business, s.licBusinessName),
-            const SizedBox(height: Space.s),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton(onPressed: _createRequest, child: Text(s.licCreateRequest)),
-            ),
-            if (_request != null) ...[
-              const SizedBox(height: Space.s),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.all(Space.s),
-                  child: QrImageView(data: _request!, size: 260),
-                ),
-              ),
-              SelectableText(_request!,
-                  key: const ValueKey('license-request'), maxLines: 3, textDirection: TextDirection.ltr),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(onPressed: _saveRequest, child: Text(s.licSaveRequest)),
-              ),
+    Widget narrow(Widget child) => Padding(
+        padding: const EdgeInsets.only(bottom: Space.m),
+        child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: Sizes.reading), child: child)));
+    return DeskPage(
+      title: s.navLicense,
+      child: ValueListenableBuilder<LicenseStatus>(
+        valueListenable: ref.services.license,
+        builder: (context, status, _) {
+          final license = status.license;
+          return ListView(key: const ValueKey('license-page'), padding: pagePadding, children: [
+            narrow(Panel(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (license != null) ...[
+                  Text(license.customerName, style: context.type.titleLarge),
+                  const SizedBox(height: Space.xs),
+                ],
+                StatusBadge(label: licenseStateText(s, status), tone: licenseTone(status.state)),
+                if (license != null) ...[
+                  const SizedBox(height: Space.s),
+                  FactRow(s.licType, s.licenseType(license.type.name)),
+                  FactRow(s.licEnds,
+                      license.expiresAt == null ? s.licNever : formatTime(context, license.expiresAt!)),
+                  FactRow(s.licPhones, '${license.maxRepDevices}', last: true),
+                ],
+                for (final (shown, text, tone) in [
+                  (status.clockBehind, s.licClock, StatusTone.danger),
+                  (!status.allowsWork, s.licBlockedHint, StatusTone.warning),
+                  (ref.services.licensing.trustedKeys.isEmpty, s.licNoKey, StatusTone.warning),
+                ])
+                  if (shown)
+                    Padding(padding: const EdgeInsets.only(top: Space.s), child: NoticeBar(text, tone: tone)),
+              ]),
+            )),
+            if (mayChange) ...[
+              narrow(Panel(
+                title: s.licRequestTitle,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: field(_business, s.licBusinessName)),
+                    const SizedBox(width: Space.sm),
+                    OutlinedButton(onPressed: _createRequest, child: Text(s.licCreateRequest)),
+                  ]),
+                  if (_request != null) ...[
+                    const SizedBox(height: Space.m),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        color: Palette.paper,
+                        padding: const EdgeInsets.all(Space.s),
+                        child: QrImageView(data: _request!, size: 220),
+                      ),
+                      const SizedBox(width: Space.m),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          SelectableText(_request!,
+                              key: const ValueKey('license-request'),
+                              maxLines: 8,
+                              style: context.type.bodySmall,
+                              textDirection: TextDirection.ltr),
+                          const SizedBox(height: Space.s),
+                          TextButton.icon(
+                              onPressed: _saveRequest,
+                              icon: const Icon(Icons.save_outlined),
+                              label: Text(s.licSaveRequest)),
+                        ]),
+                      ),
+                    ]),
+                  ],
+                ]),
+              )),
+              narrow(Panel(
+                title: s.licImportTitle,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  TextField(
+                      key: const ValueKey('license-code'),
+                      controller: _code,
+                      maxLines: 3,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(labelText: s.licPaste, alignLabelWithHint: true)),
+                  const SizedBox(height: Space.sm),
+                  Wrap(spacing: Space.s, children: [
+                    FilledButton(onPressed: _import, child: Text(s.licImport)),
+                    OutlinedButton.icon(
+                        onPressed: _openFile, icon: const Icon(Icons.folder_open), label: Text(s.licOpenFile)),
+                  ]),
+                ]),
+              )),
             ],
-            const Divider(height: Space.xl),
-            Text(s.licImportTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: Space.s),
-            TextField(
-                key: const ValueKey('license-code'),
-                controller: _code,
-                maxLines: 3,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(labelText: s.licPaste)),
-            const SizedBox(height: Space.s),
-            Wrap(spacing: Space.s, children: [
-              FilledButton(onPressed: _import, child: Text(s.licImport)),
-              OutlinedButton(onPressed: _openFile, child: Text(s.licOpenFile)),
-            ]),
-          ],
-        ]);
-      },
+          ]);
+        },
+      ),
     );
   }
 }

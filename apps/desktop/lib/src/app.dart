@@ -61,11 +61,11 @@ class _Root extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context).restoreFailed)));
       }
     });
-    if (ref.watch(restoringProvider)) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (ref.watch(restoringProvider)) return const _Opening();
     return ref.watch(servicesProvider).when(
           // Reopening after a restore must not show the old data.
           skipLoadingOnRefresh: false,
-          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () => const _Opening(),
           error: (error, _) => FormPage(
               title: Strings.of(context).startupFailed,
               children: [SelectableText(error is DatabaseOpenException ? error.reason : '$error')]),
@@ -73,9 +73,23 @@ class _Root extends ConsumerWidget {
             if (ref.watch(sessionProvider) != null) return const Shell();
             return ref.watch(hasUsersProvider).maybeWhen(
                   data: (hasUsers) => hasUsers ? const SignInScreen() : const FirstRunScreen(),
-                  orElse: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+                  orElse: () => const _Opening(),
                 );
           },
         );
   }
+}
+
+/// While the data opens: the mark, so starting looks like one movement.
+class _Opening extends StatelessWidget {
+  const _Opening();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+          body: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+        BrandMark(size: 96),
+        SizedBox(height: Space.l),
+        Waiting(),
+      ])));
 }

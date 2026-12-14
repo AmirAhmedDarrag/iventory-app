@@ -38,6 +38,9 @@ String operationTitle(Strings s, IncomingOperation op) => [
       if (op.payload['name'] != null) '${op.payload['name']}',
     ].join(' · ');
 
+int? operationAmount(Map<String, Object?> payload) =>
+    (payload['total'] ?? payload['amount'] ?? payload['credit_total']) as int?;
+
 class IncomingScreen extends ConsumerStatefulWidget {
   const IncomingScreen({super.key});
 
@@ -46,45 +49,40 @@ class IncomingScreen extends ConsumerStatefulWidget {
 }
 
 class _IncomingState extends ConsumerState<IncomingScreen> {
-  var _round = 0;
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    int? amount(Map<String, Object?> payload) =>
-        (payload['total'] ?? payload['amount'] ?? payload['credit_total']) as int?;
-
     return Loaded<List<IncomingOperation>>(
-      key: ValueKey(_round),
       load: () => ref.services.inbox.incoming(),
-      builder: (context, operations, _) => ListView(padding: const EdgeInsets.all(Space.l), children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton.icon(
-              onPressed: () => setState(() => _round++),
-              icon: const Icon(Icons.refresh),
-              label: Text(s.refreshData)),
-        ),
-        const SizedBox(height: Space.m),
-        if (operations.isEmpty) EmptyState(icon: Icons.move_to_inbox_outlined, message: s.noIncoming),
-        for (final op in operations)
-          Card(
-            child: ListTile(
-              title: Text(operationTitle(s, op)),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text([
-                  formatTime(context, op.operation.receivedAt),
-                  '\u2066${op.deviceCode}\u2069',
-                  if (op.attachments > 0) '${s.photosArrived}: ${op.attachmentsComplete}/${op.attachments}',
-                ].join(' · ')),
-                operationBadge(s, op.operation.state),
-              ]),
-              trailing: amount(op.payload) == null
-                  ? null
-                  : Text(money(amount(op.payload)!), style: Theme.of(context).textTheme.titleMedium),
+      builder: (context, operations, reload) => Padding(
+        padding: pagePadding,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: OutlinedButton.icon(
+                onPressed: reload, icon: const Icon(Icons.refresh), label: Text(s.refreshData)),
+          ),
+          const SizedBox(height: Space.m),
+          Expanded(
+            child: LedgerTable<IncomingOperation>(
+              rows: operations,
+              empty: EmptyState(icon: Icons.move_to_inbox_outlined, message: s.noIncoming),
+              columns: [
+                Col.text(s.auditWhat, (op) => operationTitle(s, op), width: 300, flex: 4),
+                Col.text(s.auditWhen, (op) => formatTime(context, op.operation.receivedAt),
+                    width: 180, muted: true, sortBy: (op) => op.operation.receivedAt),
+                Col.text(s.deviceCode, (op) => code(op.deviceCode), width: 110, muted: true),
+                Col.text(s.photos, (op) => op.attachments == 0 ? '—' : '${op.attachmentsComplete}/${op.attachments}',
+                    width: 80, flex: 0),
+                Col.text(s.amount,
+                    (op) => operationAmount(op.payload) == null ? '—' : money(operationAmount(op.payload)!),
+                    width: 110, numeric: true),
+                Col(s.condition, (_, op) => operationBadge(s, op.operation.state), width: 190),
+              ],
             ),
           ),
-      ]),
+        ]),
+      ),
     );
   }
 }

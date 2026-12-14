@@ -26,6 +26,7 @@ class StockScreen extends ConsumerStatefulWidget {
 class _StockState extends ConsumerState<StockScreen> {
   String? _warehouse;
   var _version = 0;
+  var _search = '';
 
   void _reload() => setState(() => _version++);
 
@@ -93,83 +94,113 @@ class _StockState extends ConsumerState<StockScreen> {
       load: _load,
       builder: (context, data, _) {
         final warehouses = {for (final w in data.warehouses) w.id: w.name};
+        final words = _search.toLowerCase().split(' ').where((w) => w.isNotEmpty);
+        final stock = [
+          for (final r in data.stock)
+            if (words.every('${r.productName} ${r.sku} ${r.batchNo}'.toLowerCase().contains)) r
+        ];
         // Leave out the batch columns when nothing here has them, so quantities fit.
         final batches = data.stock.any((r) => r.batchNo != Catalog.defaultBatch);
-        return ListView(padding: const EdgeInsets.all(Space.l), children: [
-          Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (warehouses.isNotEmpty)
-              SizedBox(
-                  width: 260,
-                  child: Choice<String>(
-                      label: s.warehouse,
-                      value: _warehouse,
-                      options: warehouses,
-                      onChanged: (v) => setState(() => _warehouse = v))),
-            if (may) ...[
-              OutlinedButton.icon(
-                  onPressed: _addWarehouse, icon: const Icon(Icons.add_business), label: Text(s.addWarehouse)),
-              if (_warehouse != null) ...[
-                FilledButton.icon(
-                    onPressed: () => _open(_ReceiveDialog(warehouseId: _warehouse!)),
-                    icon: const Icon(Icons.local_shipping_outlined),
-                    label: Text(s.receive)),
-                if (data.waiting)
-                  StatusBadge(label: s.countWaiting, tone: StatusTone.warning)
-                else
-                  OutlinedButton.icon(
-                      onPressed: () => _count(data.count),
-                    icon: const Icon(Icons.fact_check_outlined),
-                    label: Text(data.count == null ? s.startCount : s.continueCount)),
-              ],
-            ],
-          ]),
-          const SizedBox(height: Space.m),
-          if (warehouses.isEmpty)
-            EmptyState(icon: Icons.warehouse_outlined, message: s.noWarehouses)
-          else if (data.stock.isEmpty)
-            EmptyState(icon: Icons.inventory_2_outlined, message: s.noStock)
-          else
-            DataGrid(columns: [
-              '',
-              s.product,
-              if (batches) ...[s.batchNumber, s.expiryDate],
-              s.condition,
-              s.quantity,
-              s.reserved,
-            ], rows: [
-              for (final row in data.stock)
-                [
-                  if (may)
-                    PopupMenuButton<String>(
-                      onSelected: (action) => _open(
-                          switch (action) {
-                            'transfer' => _TransferDialog(row: row, from: _warehouse!, warehouses: warehouses),
-                            _ => _AdjustDialog(row: row, warehouseId: _warehouse!, writeOff: action == 'writeOff'),
-                          },
-                          adjusts: true),
-                      itemBuilder: (context) => [
-                        if (row.bucket == Bucket.sellable && warehouses.length > 1)
-                          PopupMenuItem(value: 'transfer', child: Text(s.transfer)),
-                        if (row.bucket == Bucket.sellable) PopupMenuItem(value: 'setAside', child: Text(s.setAside)),
-                        PopupMenuItem(value: 'writeOff', child: Text(s.writeOff)),
-                      ],
-                    )
+        final addWarehouse = OutlinedButton.icon(
+            onPressed: _addWarehouse, icon: const Icon(Icons.add_business_outlined), label: Text(s.addWarehouse));
+        return DeskPage(
+          title: s.navStock,
+          actions: !may || warehouses.isEmpty
+              ? const []
+              : [
+                  addWarehouse,
+                  if (data.waiting)
+                    StatusBadge(label: s.countWaiting, tone: StatusTone.warning)
                   else
-                    const SizedBox.shrink(),
-                  Text(row.productName),
-                  if (batches) ...[
-                    Text(row.batchNo == Catalog.defaultBatch ? '' : '\u2066${row.batchNo}\u2069'),
-                    Text('\u2066${row.expiryDate ?? ''}\u2069'),
-                  ],
-                  Text(bucketText(s, row.bucket)),
-                  Text('${row.quantity}'),
-                  Text('${row.reserved}'),
+                    OutlinedButton.icon(
+                        onPressed: () => _count(data.count),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: Text(data.count == null ? s.startCount : s.continueCount)),
+                  FilledButton.icon(
+                      onPressed: () => _open(_ReceiveDialog(warehouseId: _warehouse!)),
+                      icon: const Icon(Icons.move_to_inbox_outlined),
+                      label: Text(s.receive)),
                 ],
-            ]),
-        ]);
+          toolbar: warehouses.isEmpty
+              ? null
+              : Row(children: [
+                  SizedBox(
+                      width: 240,
+                      child: Choice<String>(
+                          label: s.warehouse,
+                          value: _warehouse,
+                          options: warehouses,
+                          onChanged: (v) => setState(() => _warehouse = v))),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                      child: SearchField(
+                          label: s.searchShort,
+                          clearTooltip: s.clearSearch,
+                          onChanged: (v) => setState(() => _search = v))),
+                ]),
+          child: Padding(
+            padding: pagePadding,
+            child: warehouses.isEmpty
+                ? EmptyState(
+                    icon: Icons.warehouse_outlined, message: s.noWarehouses, action: may ? addWarehouse : null)
+                : LedgerTable<StockRow>(
+                    rows: stock,
+                    empty: data.stock.isEmpty
+                        ? EmptyState(icon: Icons.inventory_2_outlined, message: s.noStock)
+                        : EmptyState(icon: Icons.search_off, message: s.noMatches, hint: s.noMatchesHint),
+                    columns: [
+                      Col(
+                          s.product,
+                          (context, r) => Text(r.productName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w500)),
+                          width: 220,
+                          flex: 3,
+                          sortBy: (r) => r.productName),
+                      Col.text(s.sku, (r) => code(r.sku), width: 110, muted: true, sortBy: (r) => r.sku),
+                      if (batches) ...[
+                        Col.text(s.batchNumber, (r) => r.batchNo == Catalog.defaultBatch ? '' : code(r.batchNo),
+                            width: 110),
+                        Col.text(s.expiryDate, (r) => code(r.expiryDate ?? ''),
+                            width: 120, sortBy: (r) => r.expiryDate ?? '9999'),
+                      ],
+                      Col(
+                          s.condition,
+                          (context, r) => r.bucket == Bucket.sellable
+                              ? Text(bucketText(s, r.bucket), style: TextStyle(color: context.k.muted))
+                              : StatusBadge(
+                                  label: bucketText(s, r.bucket),
+                                  tone: r.bucket == Bucket.quarantine ? StatusTone.warning : StatusTone.danger),
+                          width: 140),
+                      Col.text(s.quantity, (r) => '${r.quantity}',
+                          width: 90, numeric: true, sortBy: (r) => r.quantity),
+                      Col.text(s.reserved, (r) => r.reserved == 0 ? '—' : '${r.reserved}', width: 90, numeric: true),
+                      if (may)
+                        Col('', (context, r) => _actions(s, r, warehouses), width: 64, flex: 0, numeric: true),
+                    ],
+                  ),
+          ),
+        );
       },
     );
   }
+
+  Widget _actions(Strings s, StockRow row, Map<String, String> warehouses) => PopupMenuButton<String>(
+        tooltip: s.more,
+        onSelected: (action) => _open(
+            switch (action) {
+              'transfer' => _TransferDialog(row: row, from: _warehouse!, warehouses: warehouses),
+              _ => _AdjustDialog(row: row, warehouseId: _warehouse!, writeOff: action == 'writeOff'),
+            },
+            adjusts: true),
+        itemBuilder: (context) => [
+          if (row.bucket == Bucket.sellable && warehouses.length > 1)
+            PopupMenuItem(value: 'transfer', child: Text(s.transfer)),
+          if (row.bucket == Bucket.sellable) PopupMenuItem(value: 'setAside', child: Text(s.setAside)),
+          PopupMenuItem(value: 'writeOff', child: Text(s.writeOff)),
+        ],
+      );
 }
 
 class _TransferDialog extends ConsumerStatefulWidget {
@@ -185,6 +216,12 @@ class _TransferDialog extends ConsumerStatefulWidget {
 class _TransferState extends ConsumerState<_TransferDialog> {
   final _quantity = TextEditingController();
   String? _to;
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +242,8 @@ class _TransferState extends ConsumerState<_TransferDialog> {
             value: _to,
             options: {...widget.warehouses}..remove(widget.from),
             onChanged: (v) => _to = v),
-        field(_quantity, s.quantityBase, number: true),
+        field(_quantity, s.quantityBase,
+            number: true, helper: '${s.available}: ${widget.row.quantity - widget.row.reserved}'),
       ],
     );
   }
@@ -225,6 +263,13 @@ class _AdjustState extends ConsumerState<_AdjustDialog> {
   final _quantity = TextEditingController();
   final _reason = TextEditingController();
   var _to = Bucket.damaged;
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _reason.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +306,7 @@ class _AdjustState extends ConsumerState<_AdjustDialog> {
                 for (final b in [Bucket.damaged, Bucket.expired, Bucket.quarantine]) b: bucketText(s, b)
               },
               onChanged: (v) => _to = v ?? _to),
-        field(_quantity, s.quantityBase, number: true),
+        field(_quantity, s.quantityBase, number: true, helper: '${s.available}: ${row.quantity - row.reserved}'),
         field(_reason, s.reason),
       ],
     );
@@ -503,8 +548,9 @@ class _CountState extends ConsumerState<_CountDialog> {
           ]),
         TextButton(
           onPressed: () async {
-            await ref.services.inventory.cancelCount(ref.actor, widget.countId);
-            if (context.mounted) Navigator.pop(context, false);
+            final done = await attempt(
+                context, () => ref.services.inventory.cancelCount(ref.actor, widget.countId));
+            if (done && context.mounted) Navigator.pop(context, false);
           },
           child: Text(s.cancelCount),
         ),

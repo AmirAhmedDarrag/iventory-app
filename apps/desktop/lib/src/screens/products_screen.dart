@@ -30,6 +30,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
 
   Future<void> _movements(Product product) async {
     final s = Strings.of(context);
+    final arabic = isArabic(context);
     final rows = await ref.services.inventory.history(productId: product.id);
     if (!mounted) return;
     await showDialog<void>(
@@ -37,17 +38,15 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
       builder: (context) => AlertDialog(
         title: Text('${s.movements} · ${product.nameAr}'),
         content: SizedBox(
-          width: 420,
+          width: 620,
+          height: rows.isEmpty ? null : 420,
           child: rows.isEmpty
               ? Text(s.noMovements)
-              : ListView(shrinkWrap: true, children: [
-                  for (final m in rows)
-                    ListTile(
-                      dense: true,
-                      title: Text('\u2066${m.sourceId} · ${m.type}\u2069'),
-                      subtitle: Text(formatTime(context, m.postedAt)),
-                      trailing: Text('${m.qty}'),
-                    ),
+              : LedgerTable<InventoryMovement>(rows: rows, columns: [
+                  Col.text(s.auditWhen, (m) => formatTime(context, m.postedAt), width: 170, flex: 0),
+                  Col.text(s.auditWhat, (m) => reportWord(m.type, arabic)),
+                  Col.text(s.number, (m) => _document(m.sourceId), muted: true),
+                  Col.text(s.quantity, (m) => '${m.qty}', width: 90, flex: 0, numeric: true),
                 ]),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close))],
@@ -55,63 +54,104 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
     );
   }
 
+  /// A document number is worth reading; an internal id is not.
+  static String _document(String source) => source.length > 24 ? '' : code(source);
+
+  Future<void> _archive(Product product) async {
+    final s = Strings.of(context);
+    final archived = product.status == 'archived';
+    if (!archived &&
+        !await confirm(context,
+            title: '${s.archive} · ${product.nameAr}', body: s.archiveConfirm, action: s.archive)) {
+      return;
+    }
+    if (!mounted) return;
+    if (await attempt(
+        context, () => ref.services.catalog.setArchived(ref.actor, product.id, archived: !archived))) {
+      _reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final may = ref.may(Permission.catalogManage);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.all(Space.m),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.search),
-              onChanged: (value) => setState(() => _search = value),
-            ),
-          ),
-          const SizedBox(width: Space.m),
-          FilterChip(
-              label: Text(s.showArchived),
-              selected: _archived,
-              onSelected: (value) => setState(() => _archived = value)),
-          const SizedBox(width: Space.m),
-          if (may) FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: Text(s.addProduct)),
-        ]),
-      ),
-      Expanded(
-        child: Loaded<List<Product>>(
+    final add = FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: Text(s.addProduct));
+    return DeskPage(
+      title: s.navProducts,
+      actions: [if (may) add],
+      toolbar: Row(children: [
+        Expanded(
+            child: SearchField(
+                label: s.search,
+                clearTooltip: s.clearSearch,
+                onChanged: (value) => setState(() => _search = value))),
+        const SizedBox(width: Space.sm),
+        FilterChip(
+            label: Text(s.showArchived),
+            selected: _archived,
+            onSelected: (value) => setState(() => _archived = value)),
+      ]),
+      child: Padding(
+        padding: pagePadding,
+        child: Loaded<List<ProductSummary>>(
           key: ValueKey((_search, _archived, _version)),
-          load: () => ref.services.catalog.products(search: _search, includeArchived: _archived),
-          builder: (context, products, _) => products.isEmpty
-              ? EmptyState(icon: Icons.inventory_2_outlined, message: s.noProducts)
-              : ListView.builder(
-                  itemCount: products.length,
-                  itemBuilder: (context, i) {
-                    final p = products[i];
-                    final archived = p.status == 'archived';
-                    return ListTile(
-                      title: Text(p.nameAr),
-                      subtitle: Text('\u2066${p.sku}\u2069'),
-                      onTap: may ? () => _edit(p) : null,
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          load: () => ref.services.catalog.list(search: _search, includeArchived: _archived),
+          builder: (context, products, _) => LedgerTable<ProductSummary>(
+            rows: products,
+            onTap: may ? (r) => _edit(r.product) : null,
+            empty: _search.isNotEmpty
+                ? EmptyState(icon: Icons.search_off, message: s.noMatches, hint: s.noMatchesHint)
+                : EmptyState(icon: Icons.inventory_2_outlined, message: s.noProducts, hint: s.noProductsHint),
+            columns: [
+              Col(s.product,
+                  (context, r) => Row(children: [
+                        Flexible(
+                            child: Text(r.product.nameAr,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w500))),
+                        if (r.product.status == 'archived') ...[
+                          const SizedBox(width: Space.s),
+                          StatusBadge(label: s.archived, tone: StatusTone.neutral),
+                        ],
+                      ]),
+                  width: 180,
+                  flex: 3,
+                  sortBy: (r) => r.product.nameAr),
+              Col.text(s.sku, (r) => code(r.product.sku),
+                  width: 110, muted: true, sortBy: (r) => r.product.sku),
+              Col.text(s.category, (r) => r.category ?? '', width: 110, muted: true, sortBy: (r) => r.category ?? ''),
+              Col.text(s.salePrice, (r) => r.price == null ? '' : money(r.price!),
+                  width: 110, numeric: true, sortBy: (r) => r.price ?? -1),
+              Col(s.available, (context, r) {
+                final text = '${r.available} ${r.unit}';
+                return r.product.minStock > r.available
+                    ? StatusBadge(label: text, tone: r.available <= 0 ? StatusTone.danger : StatusTone.warning)
+                    : Text(text);
+              }, width: 130, numeric: true, sortBy: (r) => r.available),
+              Col('',
+                  (context, r) => Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(
-                            tooltip: s.movements, onPressed: () => _movements(p), icon: const Icon(Icons.history)),
+                            tooltip: s.movements,
+                            onPressed: () => _movements(r.product),
+                            icon: const Icon(Icons.history)),
                         if (may)
                           IconButton(
-                            tooltip: archived ? s.restoreItem : s.archive,
-                            icon: Icon(archived ? Icons.unarchive_outlined : Icons.archive_outlined),
-                            onPressed: () async {
-                              await ref.services.catalog.setArchived(ref.actor, p.id, archived: !archived);
-                              _reload();
-                            },
-                          ),
+                              tooltip: r.product.status == 'archived' ? s.restoreItem : s.archive,
+                              onPressed: () => _archive(r.product),
+                              icon: Icon(r.product.status == 'archived'
+                                  ? Icons.unarchive_outlined
+                                  : Icons.archive_outlined)),
                       ]),
-                    );
-                  },
-                ),
+                  width: 108,
+                  flex: 0,
+                  numeric: true),
+            ],
+          ),
         ),
       ),
-    ]);
+    );
   }
 }
 
@@ -298,11 +338,9 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
             title: Text(s.tracksExpiry),
             value: _expiry,
             onChanged: (v) => setState(() => _expiry = v)),
-        Text(s.units, style: Theme.of(context).textTheme.titleMedium),
+        Text(s.units, style: context.type.titleMedium),
         for (final (i, row) in _rows.indexed)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(Space.m),
+          Panel(
               child: Column(children: [
                 Row(children: [
                   Expanded(
@@ -330,9 +368,7 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                   const SizedBox(width: Space.s),
                   Expanded(child: field(row.minimum, s.minSalePrice, number: true)),
                 ]),
-              ]),
-            ),
-          ),
+              ])),
         TextButton.icon(
             onPressed: () => setState(() => _rows.add(_UnitRow(factor: 12))),
             icon: const Icon(Icons.add),

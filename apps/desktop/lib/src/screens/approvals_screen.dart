@@ -14,19 +14,17 @@ import 'settlement_page.dart';
 import 'stock_screen.dart' show bucketText;
 
 /// The Approval Center.
-class ApprovalsScreen extends ConsumerWidget {
+class ApprovalsScreen extends StatelessWidget {
   const ApprovalsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return DefaultTabController(
-      length: 3,
-      child: Column(children: [
-        TabBar(tabs: [Tab(text: s.tabPending), Tab(text: s.tabExceptions), Tab(text: s.navIncoming)]),
-        const Expanded(child: TabBarView(children: [_Queue(), _Exceptions(), IncomingScreen()])),
-      ]),
-    );
+    return TabbedPage(title: s.navApprovals, tabs: [
+      (s.tabPending, const _Queue()),
+      (s.tabExceptions, const _Exceptions()),
+      (s.navIncoming, const IncomingScreen()),
+    ]);
   }
 }
 
@@ -109,48 +107,72 @@ class _QueueState extends ConsumerState<_Queue> {
   List<Widget> _details(Strings s, ApprovalItem item) {
     final payload = item.incoming.payload;
     final lines = (payload['items'] as List? ?? const []).whereType<Map<String, Object?>>();
-    Text row(String label, Object? value) => Text('$label: $value');
-    String cash(Object? value) => value is int ? money(value) : '-';
-    return [
-      if (item.trip != null) row(s.tripWord, '\u2066${item.trip}\u2069'),
-      if (item.customer != null) row(s.customerWord, item.customer),
-      if (item.related.isNotEmpty) row(s.relatedOps, '\u2066${item.related.join('  ')}\u2069'),
-      if (payload['actualCash'] != null) row(s.cashToHandOver, cash(payload['actualCash'])),
-      for (final line in lines.where((l) => l['qty'] != null))
-        Text('${item.productNames[line['product_id']] ?? ''}  × ${line['qty']}'),
-      for (final line in lines.where((l) => l['qty'] == null))
-        Row(children: [
-          Expanded(
-            child: Text([
-              line['product_name_snapshot'] ?? item.productNames[line['product_id']] ?? '',
-              '× ${line['unit_qty'] ?? line['base_qty']}',
-              if (line['unit_price'] != null) cash(line['unit_price']),
-              if ((line['discount'] as int? ?? 0) > 0) '${s.discountWord} ${cash(line['discount'])}',
-              if (line['reason'] != null) '${line['reason']}',
-            ].join('  ')),
-          ),
-          Text(cash(line['line_total'] ?? line['credit'])),
-          if (line['declared_condition'] != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: Space.m),
-              child: DropdownButton<String>(
-                value: _conditions[line['id']] ?? line['declared_condition']! as String,
-                items: [
-                  DropdownMenuItem(value: 'sellable', child: Text(s.conditionSellable)),
-                  DropdownMenuItem(value: 'damaged', child: Text(s.conditionDamaged)),
-                  DropdownMenuItem(value: 'expired', child: Text(s.conditionExpired)),
-                ],
-                onChanged: (v) => setState(() => _conditions[line['id']! as String] = v!),
-              ),
-            ),
-        ]),
-      if (payload['paid'] != null) row(s.paidNow, cash(payload['paid'])),
+    String cash(Object? value) => value is int ? money(value) : '—';
+    final facts = <(String, String)>[
+      if (item.trip != null) (s.tripWord, code(item.trip!)),
+      if (item.customer != null) (s.customerWord, item.customer!),
+      if (item.related.isNotEmpty) (s.relatedOps, code(item.related.join('  '))),
+      if (payload['actualCash'] != null) (s.cashToHandOver, cash(payload['actualCash'])),
       if (payload['method'] != null)
-        Text(payload['method'] == 'cash' ? s.methodCash : '${s.methodBank} ${payload['bank_reference'] ?? ''}'),
-      for (final key in ['description', 'note', 'phone', 'address'])
-        if (payload[key] != null) Text('${payload[key]}'),
-      for (final entry in item.history) Text(_past(s, entry)),
-      if (item.incoming.problem != null) Text('\u2066${item.incoming.problem}\u2069'),
+        (
+          s.method,
+          payload['method'] == 'cash' ? s.methodCash : '${s.methodBank} ${code(payload['bank_reference'] ?? '')}'
+        ),
+      if (payload['phone'] != null) (s.phone, code(payload['phone']!)),
+      if (payload['address'] != null) (s.address, '${payload['address']}'),
+      if (payload['description'] != null) (s.description, '${payload['description']}'),
+      if (payload['note'] != null) (s.note, '${payload['note']}'),
+      if (payload['paid'] != null) (s.paidNow, cash(payload['paid'])),
+    ];
+    Widget line(Widget text, List<Widget> end) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.k.rule))),
+          child: Row(children: [Expanded(child: text), ...end]),
+        );
+    return [
+      if (facts.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.s),
+          child: Wrap(spacing: Space.l, runSpacing: Space.xs, children: [
+            for (final (label, value) in facts)
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '$label  ', style: TextStyle(color: context.k.muted)),
+                TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w500)),
+              ])),
+          ]),
+        ),
+      for (final l in lines.where((l) => l['qty'] != null))
+        line(Text(item.productNames[l['product_id']] ?? ''), [Text('× ${l['qty']}')]),
+      for (final l in lines.where((l) => l['qty'] == null))
+        line(
+            Text([
+              l['product_name_snapshot'] ?? item.productNames[l['product_id']] ?? '',
+              '× ${l['unit_qty'] ?? l['base_qty']}',
+              if (l['unit_price'] != null) cash(l['unit_price']),
+              if ((l['discount'] as int? ?? 0) > 0) '${s.discountWord} ${cash(l['discount'])}',
+              if (l['reason'] != null) '${l['reason']}',
+            ].join('  ')),
+            [
+              if (l['declared_condition'] != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: Space.m),
+                  child: DropdownButton<String>(
+                    isDense: true,
+                    value: _conditions[l['id']] ?? l['declared_condition']! as String,
+                    items: [
+                      DropdownMenuItem(value: 'sellable', child: Text(s.conditionSellable)),
+                      DropdownMenuItem(value: 'damaged', child: Text(s.conditionDamaged)),
+                      DropdownMenuItem(value: 'expired', child: Text(s.conditionExpired)),
+                    ],
+                    onChanged: (v) => setState(() => _conditions[l['id']! as String] = v!),
+                  ),
+                ),
+              Text(cash(l['line_total'] ?? l['credit']), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ]),
+      for (final entry in item.history)
+        Padding(padding: const EdgeInsets.only(top: Space.xs), child: Text(_past(s, entry))),
+      if (item.incoming.problem != null)
+        Text(code(item.incoming.problem!), style: TextStyle(color: context.k.bad.ink)),
     ];
   }
 
@@ -164,25 +186,44 @@ class _QueueState extends ConsumerState<_Queue> {
         await _waitingCounts(),
         await ref.services.inventory.pendingAdjustments(),
       ),
-      builder: (context, data, _) => ListView(padding: const EdgeInsets.all(Space.l), children: [
-        Row(children: [
-          OutlinedButton.icon(
-              onPressed: () {
-                _message = null;
-                _reload();
-              },
-              icon: const Icon(Icons.refresh),
-              label: Text(s.refreshData)),
-          const SizedBox(width: Space.m),
-          if (_message != null) Flexible(child: StatusBadge(label: _message!, tone: StatusTone.danger)),
-        ]),
-        const SizedBox(height: Space.m),
-        if (data.$1.isEmpty && data.$2.isEmpty && data.$3.isEmpty)
-          EmptyState(icon: Icons.fact_check_outlined, message: s.nothingPending),
-        for (final count in data.$2) _countCard(context, s, count),
-        for (final adjustment in data.$3) _adjustmentCard(context, s, adjustment),
-        for (final item in data.$1) _card(context, s, item),
-      ]),
+      builder: (context, data, _) {
+        final waiting = data.$1.length + data.$2.length + data.$3.length;
+        final cards = [
+          for (final count in data.$2) _countCard(context, s, count),
+          for (final adjustment in data.$3) _adjustmentCard(context, s, adjustment),
+          for (final item in data.$1) _card(context, s, item),
+        ];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
+            child: Row(children: [
+              Expanded(
+                  child: _message != null
+                      ? ErrorText(_message)
+                      : waiting == 0
+                          ? const SizedBox.shrink()
+                          : Text('${s.tabPending}: $waiting', style: context.type.titleSmall)),
+              const SizedBox(width: Space.m),
+              OutlinedButton.icon(
+                  onPressed: () {
+                    _message = null;
+                    _reload();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: Text(s.refreshData)),
+            ]),
+          ),
+          Expanded(
+            child: waiting == 0
+                ? EmptyState(icon: Icons.task_alt, message: s.nothingPending, hint: s.nothingPendingHint)
+                : ListView.separated(
+                    padding: pagePadding,
+                    itemCount: cards.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+                    itemBuilder: (_, i) => cards[i]),
+          ),
+        ]);
+      },
     );
   }
 
@@ -200,32 +241,39 @@ class _QueueState extends ConsumerState<_Queue> {
     ];
   }
 
-  Widget _countCard(BuildContext context, Strings s, _Count count) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.m),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${s.stockCountWord} · \u2066${count.count.number}\u2069 · ${count.warehouse}',
-                style: Theme.of(context).textTheme.titleMedium),
-            for (final line in count.lines)
-              if (line.item.countedQty != line.item.expectedQty)
-                Text('${line.productName}: ${s.expectedWord} ${line.item.expectedQty}، '
-                    '${s.countedWord} ${line.item.countedQty}'),
-            const SizedBox(height: Space.s),
-            Wrap(spacing: Space.s, children: [
-              FilledButton(
-                  onPressed: () => _run(() async {
-                        await ref.services.inventory.approveCount(ref.actor, count.count.id);
-                        return null;
-                      }),
-                  child: Text(s.approve)),
-              OutlinedButton(
-                  onPressed: () => _decide(
-                      s.reject, (r) => ref.services.inventory.rejectCount(ref.actor, count.count.id, r)),
-                  child: Text(s.reject)),
-            ]),
+  Widget _countCard(BuildContext context, Strings s, _Count count) {
+    final different = [for (final l in count.lines) if (l.item.countedQty != l.item.expectedQty) l];
+    return _ApprovalCard(
+      title: '${s.stockCountWord} · ${code(count.count.number)} · ${count.warehouse}',
+      body: [
+        if (different.isNotEmpty)
+          LedgerTable<CountLine>(shrink: true, framed: false, rows: different, columns: [
+            Col.text(s.product, (l) => l.productName, width: 180, flex: 3),
+            Col.text(s.expectedWord, (l) => '${l.item.expectedQty}', width: 90, numeric: true),
+            Col.text(s.countedWord, (l) => '${l.item.countedQty}', width: 90, numeric: true),
+            Col(
+                s.differenceWord,
+                (context, l) => StatusBadge(
+                    label: code((l.item.countedQty ?? 0) - l.item.expectedQty),
+                    tone: (l.item.countedQty ?? 0) < l.item.expectedQty ? StatusTone.danger : StatusTone.warning),
+                width: 100,
+                numeric: true),
           ]),
-        ),
-      );
+      ],
+      actions: [
+        FilledButton(
+            onPressed: () => _run(() async {
+                  await ref.services.inventory.approveCount(ref.actor, count.count.id);
+                  return null;
+                }),
+            child: Text(s.approve)),
+        OutlinedButton(
+            onPressed: () =>
+                _decide(s.reject, (r) => ref.services.inventory.rejectCount(ref.actor, count.count.id, r)),
+            child: Text(s.reject)),
+      ],
+    );
+  }
 
   Widget _adjustmentCard(BuildContext context, Strings s, PendingAdjustment a) {
     final what = switch (a.kind) {
@@ -233,120 +281,167 @@ class _QueueState extends ConsumerState<_Queue> {
       'write_off' => s.writeOff,
       _ => s.setAside,
     };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.m),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$what · \u2066${a.number}\u2069 · ${a.warehouse}${a.target == null ? '' : ' ← ${a.target}'}',
-              style: Theme.of(context).textTheme.titleMedium),
-          Text([
-            '${a.product} × ${a.quantity}',
-            if (a.toBucket != null) bucketText(s, Bucket.values.byName(a.toBucket!)),
-            if (a.reason.isNotEmpty) a.reason,
-          ].join(' · ')),
-          const SizedBox(height: Space.s),
-          Wrap(spacing: Space.s, children: [
-            FilledButton(
-                onPressed: () => _run(() async {
-                      await ref.services.inventory.approveAdjustment(ref.actor, a.id);
-                      return null;
-                    }),
-                child: Text(s.approve)),
-            OutlinedButton(
-                onPressed: () =>
-                    _decide(s.reject, (r) => ref.services.inventory.rejectAdjustment(ref.actor, a.id, r)),
-                child: Text(s.reject)),
-          ]),
-        ]),
-      ),
+    return _ApprovalCard(
+      title: '$what · ${code(a.number)}',
+      subtitle: [a.warehouse, if (a.target != null) '${s.toWarehouse} ${a.target}'].join(' · '),
+      body: [
+        Text([
+          '${a.product} × ${a.quantity}',
+          if (a.toBucket != null) bucketText(s, Bucket.values.byName(a.toBucket!)),
+          if (a.reason.isNotEmpty) a.reason,
+        ].join(' · ')),
+      ],
+      actions: [
+        FilledButton(
+            onPressed: () => _run(() async {
+                  await ref.services.inventory.approveAdjustment(ref.actor, a.id);
+                  return null;
+                }),
+            child: Text(s.approve)),
+        OutlinedButton(
+            onPressed: () =>
+                _decide(s.reject, (r) => ref.services.inventory.rejectAdjustment(ref.actor, a.id, r)),
+            child: Text(s.reject)),
+      ],
     );
   }
 
   Widget _card(BuildContext context, Strings s, ApprovalItem item) {
     final op = item.incoming.operation;
-    final payload = item.incoming.payload;
-    final total = (payload['total'] ?? payload['amount'] ?? payload['credit_total']) as int?;
+    final total = operationAmount(item.incoming.payload);
     final reviewable = op.state == 'received' || op.state == 'under_review';
     final held = op.state == 'flagged' || op.state == 'clarification';
-    return Card(
+    return _ApprovalCard(
       key: ValueKey(op.opId),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.m),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-                child: Text(operationTitle(s, item.incoming), style: Theme.of(context).textTheme.titleMedium)),
-            if (total != null) Text(money(total), style: Theme.of(context).textTheme.titleLarge),
-          ]),
-          Text('${formatTime(context, op.deviceCreatedAt)} · \u2066${item.incoming.deviceCode}\u2069'),
-          Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
-            operationBadge(s, op.state),
-            for (final w in item.warnings) StatusBadge(label: _warning(s, w), tone: StatusTone.warning),
-          ]),
-          ..._details(s, item),
-          if (item.incoming.attachments > 0)
-            FutureBuilder<List<File>>(
+      title: operationTitle(s, item.incoming),
+      subtitle: '${formatTime(context, op.deviceCreatedAt)} · ${code(item.incoming.deviceCode)}',
+      amount: total,
+      badges: [
+        operationBadge(s, op.state),
+        for (final w in item.warnings) StatusBadge(label: _warning(s, w), tone: StatusTone.warning),
+      ],
+      body: [
+        ..._details(s, item),
+        if (item.incoming.attachments > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s),
+            child: FutureBuilder<List<File>>(
               future: ref.services.inbox.photos(op.opId),
-              builder: (context, photos) => Wrap(spacing: Space.s, children: [
+              builder: (context, photos) => Wrap(spacing: Space.s, runSpacing: Space.s, children: [
                 for (final file in photos.data ?? const <File>[])
-                  InkWell(
-                    onTap: () => showDialog<void>(
-                        context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(file)))),
-                    child: Image.file(file,
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.small),
+                    child: InkWell(
+                      onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(file)))),
+                      child: Image.file(file,
+                          width: 80,
+                          height: 80,
+                          cacheWidth: 240,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
+                    ),
                   ),
               ]),
             ),
-          const SizedBox(height: Space.s),
-          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-            if (reviewable && op.type == 'settlement' && ref.may(Permission.financeManage) && op.tripId != null)
-              FilledButton(
-                  onPressed: () async {
-                    await Navigator.push(
-                        context, MaterialPageRoute<bool>(builder: (_) => SettlementPage(tripId: op.tripId!)));
-                    if (mounted) _reload();
-                  },
-                  child: Text(s.openSettlement))
-            else if (reviewable && op.type != 'settlement')
-              FilledButton(
-                  onPressed: () => _run(() async {
-                        await _approvals.approve(ref.actor, op.opId, conditions: _conditions);
-                        return null;
-                      }),
-                  child: Text(s.approve)),
-            if (op.state == 'conflict')
-              FilledButton(
-                  onPressed: () => _run(() async =>
-                      await _approvals.retryConflict(ref.actor, op.opId) == null ? null : s.warnConflict),
-                  child: Text(s.retryRecord)),
-            OutlinedButton(
-                onPressed: () => _decide(s.reject, (r) => _approvals.reject(ref.actor, op.opId, r)),
-                child: Text(s.reject)),
-            if (reviewable) ...[
-              TextButton(
-                  onPressed: () => _decide(
-                      s.askClarification, (r) => _approvals.hold(ref.actor, op.opId, flag: false, reason: r)),
-                  child: Text(s.askClarification)),
-              TextButton(
-                  onPressed: () =>
-                      _decide(s.flagIt, (r) => _approvals.hold(ref.actor, op.opId, flag: true, reason: r)),
-                  child: Text(s.flagIt)),
-            ],
-            if (held)
-              TextButton(
-                  onPressed: () => _run(() async {
-                        await _approvals.release(ref.actor, op.opId);
-                        return null;
-                      }),
-                  child: Text(s.backToReview)),
-          ]),
-        ]),
-      ),
+          ),
+      ],
+      actions: [
+        if (reviewable && op.type == 'settlement' && ref.may(Permission.financeManage) && op.tripId != null)
+          FilledButton(
+              onPressed: () async {
+                await Navigator.push(
+                    context, MaterialPageRoute<bool>(builder: (_) => SettlementPage(tripId: op.tripId!)));
+                if (mounted) _reload();
+              },
+              child: Text(s.openSettlement))
+        else if (reviewable && op.type != 'settlement')
+          FilledButton(
+              onPressed: () => _run(() async {
+                    await _approvals.approve(ref.actor, op.opId, conditions: _conditions);
+                    return null;
+                  }),
+              child: Text(s.approve)),
+        if (op.state == 'conflict')
+          FilledButton(
+              onPressed: () => _run(() async =>
+                  await _approvals.retryConflict(ref.actor, op.opId) == null ? null : s.warnConflict),
+              child: Text(s.retryRecord)),
+        if (held)
+          FilledButton(
+              onPressed: () => _run(() async {
+                    await _approvals.release(ref.actor, op.opId);
+                    return null;
+                  }),
+              child: Text(s.backToReview)),
+        OutlinedButton(
+            onPressed: () => _decide(s.reject, (r) => _approvals.reject(ref.actor, op.opId, r)),
+            child: Text(s.reject)),
+        if (reviewable) ...[
+          TextButton(
+              onPressed: () =>
+                  _decide(s.askClarification, (r) => _approvals.hold(ref.actor, op.opId, flag: false, reason: r)),
+              child: Text(s.askClarification)),
+          TextButton(
+              onPressed: () => _decide(s.flagIt, (r) => _approvals.hold(ref.actor, op.opId, flag: true, reason: r)),
+              child: Text(s.flagIt)),
+        ],
+      ],
     );
   }
+}
+
+/// One thing to decide: what it is, its amount, what is unusual, then the answers.
+class _ApprovalCard extends StatelessWidget {
+  const _ApprovalCard(
+      {super.key,
+      required this.title,
+      this.subtitle,
+      this.amount,
+      this.badges = const [],
+      required this.body,
+      required this.actions});
+  final String title;
+  final String? subtitle;
+  final int? amount;
+  final List<Widget> badges, body, actions;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.m),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: context.type.titleMedium),
+                    if (subtitle != null) Text(subtitle!, style: context.type.bodySmall),
+                  ]),
+                ),
+                if (amount != null) ...[
+                  const SizedBox(width: Space.m),
+                  Text(money(amount!), style: context.type.headlineSmall),
+                ],
+              ]),
+              if (badges.isNotEmpty) ...[
+                const SizedBox(height: Space.s),
+                Wrap(spacing: 6, runSpacing: 6, children: badges),
+              ],
+              if (body.isNotEmpty) const SizedBox(height: Space.sm),
+              ...body,
+            ]),
+          ),
+          ColoredBox(
+            color: context.k.sunken,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+              child: Wrap(spacing: Space.s, runSpacing: Space.s, children: actions),
+            ),
+          ),
+        ]),
+      );
 }
 
 class _Exceptions extends ConsumerWidget {
@@ -358,36 +453,36 @@ class _Exceptions extends ConsumerWidget {
     return Loaded<List<ExceptionInvoice>>(
       load: ref.services.approvals.exceptions,
       builder: (context, items, reload) => items.isEmpty
-          ? EmptyState(icon: Icons.check_circle_outline, message: s.noExceptions)
-          : ListView(padding: const EdgeInsets.all(Space.l), children: [
-              Text(s.rejectedInvoiceGoods, style: Theme.of(context).textTheme.titleMedium),
-              for (final item in items)
-                Card(
-                  child: ListTile(
-                    title: Text(
-                        '\u2066${item.invoice.number}\u2069 · ${item.customer} · ${item.representative}'),
-                    subtitle: Wrap(spacing: Space.s, children: [
-                      for (final (how, label) in [
-                        (ExceptionResolution.recover, s.recoverGoods),
-                        (ExceptionResolution.chargeRepresentative, s.chargeRep),
-                        (ExceptionResolution.writeOff, s.writeOffGoods),
-                      ])
-                        TextButton(
-                            onPressed: () async {
-                              if (await askReason(
-                                  context,
-                                  label,
-                                  (r) => ref.services.approvals
-                                      .resolveException(ref.actor, item.invoice.id, how, r))) {
-                                reload();
-                              }
-                            },
-                            child: Text(label)),
-                    ]),
-                    trailing: Text(money(item.invoice.total)),
-                  ),
-                ),
-            ]),
+          ? EmptyState(icon: Icons.task_alt, message: s.noExceptions)
+          : ListView.separated(
+              padding: pagePadding,
+              itemCount: items.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+              itemBuilder: (context, i) {
+                if (i == 0) return NoticeBar(s.rejectedInvoiceGoods, tone: StatusTone.warning);
+                final item = items[i - 1];
+                return _ApprovalCard(
+                  title: '${s.invoiceWord} ${code(item.invoice.number)}',
+                  subtitle: '${item.customer} · ${item.representative}',
+                  amount: item.invoice.total,
+                  body: const [],
+                  actions: [
+                    for (final (how, label) in [
+                      (ExceptionResolution.recover, s.recoverGoods),
+                      (ExceptionResolution.chargeRepresentative, s.chargeRep),
+                      (ExceptionResolution.writeOff, s.writeOffGoods),
+                    ])
+                      OutlinedButton(
+                          onPressed: () async {
+                            if (await askReason(context, label,
+                                (r) => ref.services.approvals.resolveException(ref.actor, item.invoice.id, how, r))) {
+                              reload();
+                            }
+                          },
+                          child: Text(label)),
+                  ],
+                );
+              }),
     );
   }
 }

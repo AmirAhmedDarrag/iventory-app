@@ -17,6 +17,7 @@ class CustomersScreen extends ConsumerStatefulWidget {
 
 class _CustomersState extends ConsumerState<CustomersScreen> {
   var _search = '';
+  var _archived = false;
   var _version = 0;
 
   void _reload() => setState(() => _version++);
@@ -43,32 +44,55 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
     if (saved) _reload();
   }
 
-  Future<void> _statement(Customer customer) async {
+  Future<void> _statement(CustomerSummary summary) async {
     final s = Strings.of(context);
-    final rows = await ref.services.customers.statement(customer.id);
+    final rows = await ref.services.customers.statement(summary.customer.id);
     if (!mounted) return;
     var running = 0;
+    final lines = [for (final t in rows) (entry: t, balance: running += t.amount)];
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${s.statement} · ${customer.name}'),
+        title: Text('${s.statement} · ${summary.customer.name}'),
         content: SizedBox(
-          width: 420,
+          width: 620,
+          height: rows.isEmpty ? null : 420,
           child: rows.isEmpty
               ? Text(s.noTransactions)
-              : ListView(shrinkWrap: true, children: [
-                  for (final t in rows)
-                    ListTile(
-                      dense: true,
-                      title: Text(t.type == 'opening' ? s.openingBalance : '\u2066${t.type}\u2069'),
-                      subtitle: Text(formatTime(context, t.postedAt)),
-                      trailing: Text('${money(t.amount)}  →  ${money(running += t.amount)}'),
-                    ),
-                ]),
+              : LedgerTable<({CustomerAccountTransaction entry, int balance})>(
+                  rows: lines,
+                  totals: [s.balance, '', '', money(running)],
+                  columns: [
+                    Col.text(s.auditWhen, (l) => formatTime(context, l.entry.postedAt), width: 170, flex: 0),
+                    Col.text(s.auditWhat, (l) => _entryText(s, l.entry.type)),
+                    Col.text(s.amount, (l) => money(l.entry.amount), width: 110, flex: 0, numeric: true),
+                    Col.text(s.balance, (l) => money(l.balance), width: 120, flex: 0, numeric: true),
+                  ],
+                ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close))],
       ),
     );
+  }
+
+  static String _entryText(Strings s, String type) => switch (type) {
+        'opening' => s.openingBalance,
+        'invoice' => s.invoiceWord,
+        'collection' => s.collection,
+        'return_credit' => s.returnWord,
+        'reversal' => s.reversed,
+        _ => code(type),
+      };
+
+  Future<void> _setStatus(Customer customer, String status) async {
+    final s = Strings.of(context);
+    if (status == 'archived' &&
+        !await confirm(context,
+            title: '${s.archive} · ${customer.name}', body: s.archiveConfirm, action: s.archive)) {
+      return;
+    }
+    if (!mounted) return;
+    if (await attempt(context, () => ref.services.customers.setStatus(ref.actor, customer.id, status))) _reload();
   }
 
   @override
@@ -76,71 +100,103 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
     final s = Strings.of(context);
     final may = ref.may(Permission.customersManage);
     final finance = ref.may(Permission.financeManage);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.all(Space.m),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.searchCustomers),
-              onChanged: (value) => setState(() => _search = value),
-            ),
-          ),
-          const SizedBox(width: Space.m),
-          if (may) FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.person_add), label: Text(s.addCustomer)),
-        ]),
-      ),
-      Expanded(
+    return DeskPage(
+      title: s.navCustomers,
+      actions: [
+        if (may) FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: Text(s.addCustomer))
+      ],
+      toolbar: Row(children: [
+        Expanded(
+            child: SearchField(
+                label: s.searchCustomers,
+                clearTooltip: s.clearSearch,
+                onChanged: (value) => setState(() => _search = value))),
+        const SizedBox(width: Space.sm),
+        FilterChip(
+            label: Text(s.showArchived),
+            selected: _archived,
+            onSelected: (value) => setState(() => _archived = value)),
+      ]),
+      child: Padding(
+        padding: pagePadding,
         child: Loaded<List<CustomerSummary>>(
-          key: ValueKey((_search, _version)),
-          load: () => ref.services.customers.list(search: _search),
-          builder: (context, customers, _) => customers.isEmpty
-              ? EmptyState(icon: Icons.storefront_outlined, message: s.noCustomers)
-              : ListView.builder(
-                  itemCount: customers.length,
-                  itemBuilder: (context, i) {
-                    final c = customers[i];
-                    final blocked = c.customer.status == 'blocked';
-                    return ListTile(
-                      title: Text(c.customer.name),
-                      subtitle: Text([
-                        '\u2066${c.customer.code}\u2069',
-                        if (c.customer.phone != null) '\u2066${c.customer.phone}\u2069',
-                        ?c.address,
-                        if (blocked) s.blocked,
-                      ].join(' · ')),
-                      onTap: may ? () => _edit(c) : null,
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${s.balance}: ${money(c.balance)}'),
-                        PopupMenuButton<String>(
-                          onSelected: (action) async {
-                            switch (action) {
-                              case 'statement':
-                                await _statement(c.customer);
-                              case 'opening':
-                                await _openingBalance(c.customer.id);
-                              default:
-                                await ref.services.customers.setStatus(ref.actor, c.customer.id, action);
-                                _reload();
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem(value: 'statement', child: Text(s.statement)),
-                            if (finance) PopupMenuItem(value: 'opening', child: Text(s.openingBalance)),
-                            if (may)
-                              PopupMenuItem(
-                                  value: blocked ? 'active' : 'blocked', child: Text(blocked ? s.unblock : s.block)),
-                            if (may) PopupMenuItem(value: 'archived', child: Text(s.archive)),
-                          ],
-                        ),
+          key: ValueKey((_search, _archived, _version)),
+          load: () => ref.services.customers.list(search: _search, includeArchived: _archived),
+          builder: (context, customers, _) => LedgerTable<CustomerSummary>(
+            rows: customers,
+            onTap: may ? _edit : _statement,
+            empty: _search.isNotEmpty
+                ? EmptyState(icon: Icons.search_off, message: s.noMatches, hint: s.noMatchesHint)
+                : EmptyState(icon: Icons.storefront_outlined, message: s.noCustomers, hint: s.noCustomersHint),
+            columns: [
+              Col(s.name,
+                  (context, c) => Row(children: [
+                        Flexible(
+                            child: Text(c.customer.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w500))),
+                        if (_badge(s, c.customer.status) case final badge?) ...[
+                          const SizedBox(width: Space.s),
+                          badge,
+                        ],
                       ]),
-                    );
-                  },
-                ),
+                  width: 220,
+                  flex: 3,
+                  sortBy: (c) => c.customer.name),
+              Col.text(s.customerCode, (c) => code(c.customer.code), width: 110, muted: true),
+              Col.text(s.phone, (c) => c.customer.phone == null ? '' : code(c.customer.phone!), width: 130, muted: true),
+              Col.text(s.address, (c) => c.address ?? '', width: 130, flex: 2, muted: true),
+              Col(s.balance,
+                  (context, c) => Text(money(c.balance),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          // Over the limit agreed with them.
+                          color: c.customer.creditLimit > 0 && c.balance > c.customer.creditLimit
+                              ? context.k.bad.ink
+                              : null)),
+                  width: 120,
+                  numeric: true,
+                  sortBy: (c) => c.balance),
+              Col(
+                  '',
+                  (context, c) => PopupMenuButton<String>(
+                        tooltip: s.more,
+                        onSelected: (action) => switch (action) {
+                          'statement' => _statement(c),
+                          'opening' => _openingBalance(c.customer.id),
+                          _ => _setStatus(c.customer, action),
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(value: 'statement', child: Text(s.statement)),
+                          if (finance) PopupMenuItem(value: 'opening', child: Text(s.openingBalance)),
+                          if (may)
+                            if (c.customer.status == 'archived')
+                              PopupMenuItem(value: 'active', child: Text(s.restoreItem))
+                            else ...[
+                              c.customer.status == 'blocked'
+                                  ? PopupMenuItem(value: 'active', child: Text(s.unblock))
+                                  : PopupMenuItem(value: 'blocked', child: Text(s.block)),
+                              PopupMenuItem(value: 'archived', child: Text(s.archive)),
+                            ],
+                        ],
+                      ),
+                  width: 64,
+                  flex: 0,
+                  numeric: true),
+            ],
+          ),
         ),
       ),
-    ]);
+    );
   }
+
+  static Widget? _badge(Strings s, String status) => switch (status) {
+        'blocked' => StatusBadge(label: s.blocked, tone: StatusTone.danger),
+        'archived' => StatusBadge(label: s.archived, tone: StatusTone.neutral),
+        'active' => null,
+        _ => StatusBadge(label: s.awaitingApproval, tone: StatusTone.warning),
+      };
 }
 
 class _CustomerDialog extends ConsumerStatefulWidget {

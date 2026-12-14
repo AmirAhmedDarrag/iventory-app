@@ -99,21 +99,6 @@ class _TripPageState extends ConsumerState<TripPage> {
     }
   }
 
-  Future<bool> _ask(String question) async {
-    final s = Strings.of(context);
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            content: Text(question),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.cancel)),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(s.confirm)),
-            ],
-          ),
-        ) ??
-        false;
-  }
-
   Future<void> _open(Widget dialog) async {
     if (!await showForm(context, dialog)) return;
     // The last scan's message no longer describes what is on screen.
@@ -129,177 +114,333 @@ class _TripPageState extends ConsumerState<TripPage> {
     await _do(() => _distribution.scan(ref.actor, orderId: orderId, barcode: code));
   }
 
+  /// A change that answers with nothing but the new state.
+  Future<void> _change(Future<void> Function() action) => _do(() async {
+        await action();
+        return null;
+      });
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final data = _data;
-    if (data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (data == null) return const DeskPage(title: '', child: Waiting());
     final trip = data.summary.trip;
     final status = TripStatus.parse(trip.status);
     final mayLoad = status == TripStatus.planned || status == TripStatus.loading || status == TripStatus.inProgress;
-    final order = data.order;
-    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: Text('${data.summary.representative} · \u2066${trip.number}\u2069')),
-      body: ListView(padding: const EdgeInsets.all(Space.l), children: [
-        Wrap(spacing: Space.m, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          tripBadge(s, status),
-          Text(['\u2066${trip.scheduledDate}\u2069', data.summary.warehouse, ?data.summary.route].join(' · ')),
-          if (status == TripStatus.planned || status == TripStatus.loading)
-            TextButton(
-                onPressed: () async {
-                  if (await _ask(s.cancelTripConfirm)) {
-                    await _do(() async {
-                      await _distribution.cancelTrip(ref.actor, trip.id);
-                      return null;
-                    });
-                  }
-                },
-                child: Text(s.cancelTrip)),
-          if (status == TripStatus.inProgress)
-            FilledButton(
-                onPressed: () => _do(() async {
-                      await _distribution.markReturned(ref.actor, trip.id);
-                      return null;
-                    }),
-                child: Text(s.markReturned)),
-          if (status == TripStatus.returned) ...[
-            if (ref.may(Permission.financeManage))
-              FilledButton(
-                  onPressed: () async {
-                    await Navigator.push(
-                        context, MaterialPageRoute<bool>(builder: (_) => SettlementPage(tripId: trip.id)));
-                    _message = null;
-                    await _load();
-                  },
-                  child: Text(s.settlement)),
-            TextButton(
-                onPressed: () => _do(() async {
-                      await _distribution.closeTrip(ref.actor, trip.id);
-                      return null;
-                    }),
-                child: Text(s.closeTrip)),
-          ],
-        ]),
-        if (_message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s),
-            child: StatusBadge(label: _message!, tone: _failed ? StatusTone.danger : StatusTone.success),
-          ),
-        if (data.customers.isNotEmpty)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text('${s.visitOrder} (${data.customers.length})'),
-            children: [
-              for (final (i, c) in data.customers.indexed)
-                ListTile(dense: true, title: Text('${i + 1}. ${c.name}')),
-            ],
-          ),
-        const SizedBox(height: Space.m),
-        if (mayLoad) ...[
-          Wrap(spacing: Space.m, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text(order == null ? s.loadOrder : '${s.loadOrder} \u2066${order.number}\u2069',
-                style: theme.textTheme.titleLarge),
-            OutlinedButton.icon(
-                onPressed: () => _open(_LoadDialog(tripId: trip.id)),
-                icon: const Icon(Icons.add),
-                label: Text(s.addToLoad)),
+    final goods = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (mayLoad) ...[_loadPanel(s, data), const SizedBox(height: Space.m)],
+      _custody(s, data, status),
+    ]);
+    final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (data.customers.isNotEmpty)
+        Panel(
+          title: '${s.visitOrder} (${data.customers.length})',
+          child: Column(children: [
+            for (final (i, c) in data.customers.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  SizedBox(width: 28, child: Text('${i + 1}', style: context.type.labelMedium)),
+                  Expanded(child: Text(c.name)),
+                ]),
+              ),
           ]),
-          if (order != null && data.lines.isNotEmpty) ...[
-            const SizedBox(height: Space.s),
-            TextField(
-              controller: _scan,
-              focusNode: _scanFocus,
-              autofocus: true,
-              textDirection: TextDirection.ltr,
-              decoration:
-                  InputDecoration(prefixIcon: const Icon(Icons.qr_code_scanner), labelText: s.scanBarcode),
-              onSubmitted: (code) => _onScan(order.id, code),
-            ),
-            DataGrid(columns: [
-              s.product,
-              s.requested,
-              s.loaded,
-              ''
-            ], rows: [
-              for (final line in data.lines)
-                [
-                  Text(line.productName),
-                  Text('${line.requested}'),
-                  Text('${line.loaded}'),
-                  Row(children: [
-                    IconButton(
-                        tooltip: s.setLoaded,
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _open(_LoadedDialog(orderId: order.id, line: line))),
-                    IconButton(
-                        tooltip: s.remove,
-                        icon: const Icon(Icons.close),
-                        onPressed: () => _do(() async {
-                              await _distribution.requestLoad(ref.actor,
-                                  tripId: trip.id, productId: line.productId, quantity: 0);
-                              return null;
-                            })),
-                  ]),
-                ],
-            ]),
-            const SizedBox(height: Space.s),
-            Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-              OutlinedButton(
-                  onPressed: () => _do(() async {
-                        for (final line in data.lines) {
-                          await _distribution.load(ref.actor,
-                              orderId: order.id, productId: line.productId, quantity: line.requested - line.loaded);
-                        }
-                        return null;
-                      }),
-                  child: Text(s.loadAll)),
-              FilledButton.icon(
-                  onPressed: () => _open(_HandoverDialog(
-                      orderId: order.id, short: data.lines.any((l) => l.loaded < l.requested))),
-                  icon: const Icon(Icons.how_to_reg),
-                  label: Text(s.handOver)),
-            ]),
-          ],
-          const Divider(height: Space.xl),
+        ),
+      if (data.handovers.isNotEmpty || data.confirmations.isNotEmpty) ...[
+        if (data.customers.isNotEmpty) const SizedBox(height: Space.m),
+        Panel(
+          title: s.tripLog,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final h in data.handovers)
+              _Event(
+                  icon: Icons.how_to_reg_outlined,
+                  title: '${s.handedOver} ${code(h.number)}',
+                  details: [
+                    formatTime(context, h.handover.handedAt),
+                    h.handover.confirmation == Confirmation.paperSignature.code
+                        ? s.paperSignature
+                        : s.adminOverride,
+                    ?h.handover.confirmationNote,
+                  ].join(' · ')),
+            for (final c in data.confirmations)
+              _Event(
+                  icon: Icons.phone_iphone,
+                  title: '${s.confirmedOnPhone} ${code('${c.payload['number']}')}',
+                  details: '${c.payload['note'] ?? ''}'),
+          ]),
+        ),
+      ],
+    ]);
+
+    return DeskPage(
+      title: data.summary.representative,
+      badge: tripBadge(s, status),
+      note: [code(trip.number), code(trip.scheduledDate), data.summary.warehouse, ?data.summary.route].join(' · '),
+      actions: [
+        if (status == TripStatus.planned || status == TripStatus.loading)
+          TextButton(
+              onPressed: () async {
+                if (await confirm(context,
+                    title: s.cancelTrip, body: s.cancelTripConfirm, action: s.confirm)) {
+                  await _change(() => _distribution.cancelTrip(ref.actor, trip.id));
+                }
+              },
+              child: Text(s.cancelTrip)),
+        if (status == TripStatus.inProgress)
+          FilledButton(
+              onPressed: () => _change(() => _distribution.markReturned(ref.actor, trip.id)),
+              child: Text(s.markReturned)),
+        if (status == TripStatus.returned) ...[
+          TextButton(
+              onPressed: () => _change(() => _distribution.closeTrip(ref.actor, trip.id)),
+              child: Text(s.closeTrip)),
+          if (ref.may(Permission.financeManage))
+            FilledButton(
+                onPressed: () async {
+                  await Navigator.push(
+                      context, MaterialPageRoute<bool>(builder: (_) => SettlementPage(tripId: trip.id)));
+                  _message = null;
+                  await _load();
+                },
+                child: Text(s.settlement)),
         ],
-        for (final h in data.handovers)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.how_to_reg_outlined),
-            title: Text('${s.handedOver} \u2066${h.number}\u2069'),
-            subtitle: Text([
-              formatTime(context, h.handover.handedAt),
-              h.handover.confirmation == Confirmation.paperSignature.code ? s.paperSignature : s.adminOverride,
-              ?h.handover.confirmationNote,
-            ].join(' · ')),
+      ],
+      child: SingleChildScrollView(
+        padding: pagePadding,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (status != TripStatus.cancelled) ...[_Stages(status), const SizedBox(height: Space.m)],
+          if (_message != null) ...[
+            NoticeBar(_message!, tone: _failed ? StatusTone.danger : StatusTone.success),
+            const SizedBox(height: Space.m),
+          ],
+          LayoutBuilder(
+            builder: (context, box) => box.maxWidth < 820
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    goods,
+                    const SizedBox(height: Space.m),
+                    side,
+                  ])
+                : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 5, child: goods),
+                    const SizedBox(width: Space.m),
+                    Expanded(flex: 2, child: side),
+                  ]),
           ),
-        for (final c in data.confirmations)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.phone_iphone),
-            title: Text('${s.confirmedOnPhone} \u2066${c.payload['number']}\u2069'),
-            subtitle: c.payload['note'] == null ? null : Text('${c.payload['note']}'),
-          ),
-        Text(s.withRepresentative, style: theme.textTheme.titleLarge),
-        if (data.custody.isEmpty) Padding(padding: const EdgeInsets.all(Space.m), child: Text(s.nothingHere)),
-        for (final row in data.custody)
-          ListTile(
-            title: Text(row.productName),
-            subtitle: row.expiryDate == null ? null : Text('\u2066${row.batchNo} · ${row.expiryDate}\u2069'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('${row.quantity}', style: theme.textTheme.titleMedium),
-              if (status == TripStatus.returned) ...[
-                const SizedBox(width: Space.m),
-                OutlinedButton(
-                    onPressed: () => _open(_TakeBackDialog(tripId: trip.id, row: row)), child: Text(s.takeBack)),
-              ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _loadPanel(Strings s, _Data data) {
+    final order = data.order;
+    final trip = data.summary.trip;
+    final requested = data.lines.fold(0, (sum, l) => sum + l.requested);
+    final loaded = data.lines.fold(0, (sum, l) => sum + l.loaded);
+    return Panel(
+      title: order == null ? s.loadOrder : '${s.loadOrder} ${code(order.number)}',
+      trailing: OutlinedButton.icon(
+          onPressed: () => _open(_LoadDialog(tripId: trip.id)),
+          icon: const Icon(Icons.add),
+          label: Text(s.addToLoad)),
+      padding: EdgeInsets.zero,
+      child: order == null || data.lines.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(Space.m),
+              child: Text(s.noLoad, style: TextStyle(color: context.k.muted)))
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.all(Space.m),
+                child: TextField(
+                  controller: _scan,
+                  focusNode: _scanFocus,
+                  autofocus: true,
+                  textDirection: TextDirection.ltr,
+                  decoration:
+                      InputDecoration(prefixIcon: const Icon(Icons.qr_code_scanner), labelText: s.scanBarcode),
+                  onSubmitted: (code) => _onScan(order.id, code),
+                ),
+              ),
+              LedgerTable<LoadLine>(
+                shrink: true,
+                framed: false,
+                rows: data.lines,
+                columns: [
+                  Col.text(s.product, (l) => l.productName, width: 180, flex: 4),
+                  Col.text(s.requested, (l) => '${l.requested}', width: 90, numeric: true),
+                  Col(
+                      s.loaded,
+                      (context, l) => Row(mainAxisSize: MainAxisSize.min, children: [
+                            if (l.loaded >= l.requested) ...[
+                              Icon(Icons.check_circle, size: IconSize.small, color: context.k.good.ink),
+                              const SizedBox(width: 6),
+                            ],
+                            Text('${l.loaded}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ]),
+                      width: 100,
+                      numeric: true),
+                  Col(
+                      '',
+                      (context, l) => Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+                                tooltip: s.setLoaded,
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => _open(_LoadedDialog(orderId: order.id, line: l))),
+                            IconButton(
+                                tooltip: s.remove,
+                                icon: const Icon(Icons.close),
+                                onPressed: () => _change(() => _distribution.requestLoad(ref.actor,
+                                    tripId: trip.id, productId: l.productId, quantity: 0))),
+                          ]),
+                      width: 108,
+                      flex: 0,
+                      numeric: true),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(Space.m),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${s.loadedOf}: ${code('$loaded / $requested')}', style: context.type.labelMedium),
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(
+                          value: requested == 0 ? 0 : loaded / requested,
+                          color: loaded >= requested ? context.k.good.ink : context.k.action),
+                    ]),
+                  ),
+                  const SizedBox(width: Space.l),
+                  OutlinedButton(
+                      onPressed: () => _change(() async {
+                            for (final line in data.lines) {
+                              await _distribution.load(ref.actor,
+                                  orderId: order.id,
+                                  productId: line.productId,
+                                  quantity: line.requested - line.loaded);
+                            }
+                          }),
+                      child: Text(s.loadAll)),
+                  const SizedBox(width: Space.s),
+                  FilledButton.icon(
+                      onPressed: () => _open(_HandoverDialog(
+                          orderId: order.id, short: data.lines.any((l) => l.loaded < l.requested))),
+                      icon: const Icon(Icons.how_to_reg_outlined),
+                      label: Text(s.handOver)),
+                ]),
+              ),
+            ]),
+    );
+  }
+
+  Widget _custody(Strings s, _Data data, TripStatus status) => Panel(
+        title: s.withRepresentative,
+        padding: EdgeInsets.zero,
+        child: data.custody.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(Space.m),
+                child: Text(s.noCustody, style: TextStyle(color: context.k.muted)))
+            : LedgerTable<StockRow>(
+                shrink: true,
+                framed: false,
+                rows: data.custody,
+                columns: [
+                  Col(
+                      s.product,
+                      (context, r) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(r.productName),
+                            if (r.expiryDate != null)
+                              Text(code('${r.batchNo} · ${r.expiryDate}'), style: context.type.bodySmall),
+                          ]),
+                      width: 200,
+                      flex: 4),
+                  Col.text(s.quantity, (r) => '${r.quantity}', width: 90, numeric: true),
+                  if (status == TripStatus.returned)
+                    Col(
+                        '',
+                        (context, r) => OutlinedButton(
+                            onPressed: () => _open(_TakeBackDialog(tripId: data.summary.trip.id, row: r)),
+                            child: Text(s.takeBack)),
+                        width: 170,
+                        flex: 0,
+                        numeric: true),
+                ],
+              ),
+      );
+}
+
+/// How far the trip has come.
+class _Stages extends StatelessWidget {
+  const _Stages(this.status);
+  final TripStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final k = context.k;
+    const stages = [
+      TripStatus.planned,
+      TripStatus.loading,
+      TripStatus.inProgress,
+      TripStatus.returned,
+      TripStatus.closed
+    ];
+    final at = stages.indexOf(status);
+    String name(TripStatus stage) => switch (stage) {
+          TripStatus.planned => s.tripPlanned,
+          TripStatus.loading => s.tripLoading,
+          TripStatus.inProgress => s.tripInProgress,
+          TripStatus.returned => s.tripReturned,
+          _ => s.tripClosed,
+        };
+    return ExcludeSemantics(
+      child: Row(children: [
+        for (final (i, stage) in stages.indexed) ...[
+          if (i > 0) const SizedBox(width: Space.xs),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              AnimatedContainer(
+                duration: Motion.of(context),
+                height: 6,
+                decoration: BoxDecoration(
+                    color: i < at || status == TripStatus.closed
+                        ? k.action
+                        : i == at
+                            ? Palette.mango
+                            : k.rule,
+                    borderRadius: BorderRadius.circular(Radii.small / 2)),
+              ),
+              const SizedBox(height: 6),
+              Text(name(stage),
+                  style: context.type.labelSmall!.copyWith(
+                      color: i == at ? k.text : k.muted, fontWeight: i == at ? FontWeight.w700 : null)),
             ]),
           ),
+        ],
       ]),
     );
   }
+}
+
+class _Event extends StatelessWidget {
+  const _Event({required this.icon, required this.title, required this.details});
+  final IconData icon;
+  final String title, details;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: IconSize.normal, color: context.k.muted),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: context.type.titleSmall),
+              if (details.isNotEmpty) Text(details, style: context.type.bodySmall),
+            ]),
+          ),
+        ]),
+      );
 }
 
 /// Chooses a product, unit and quantity; the load is kept in base units.
