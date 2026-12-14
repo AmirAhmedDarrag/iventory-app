@@ -409,7 +409,7 @@ void main() {
       await finance.pay(boss, categoryId: category, amount: 1000);
       final receipt = (await finance.collections()).single.id;
       // The box no longer holds it all.
-      await expectLater(finance.reverseCollection(boss, receipt, 'غلط'), refused('amount'));
+      await expectLater(finance.reverseCollection(boss, receipt, 'غلط'), refused('balance'));
       await finance.reverseExpense(boss, (await finance.expenses()).single.id, 'اتسجل مرتين');
       await finance.reverseCollection(boss, receipt, 'غلط');
       expect(await finance.balance(Finance.mainBoxId), 0);

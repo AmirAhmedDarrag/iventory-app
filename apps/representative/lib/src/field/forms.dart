@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../rep_controller.dart';
@@ -42,15 +44,20 @@ class _CustomerFormState extends _FieldForm<CustomerForm> {
       title: s.newCustomer,
       onSave: () => widget.controller.field
           .requestCustomer(name: _name.text, phone: _phone.text, address: _address.text),
-      children: (_, _) => [input(_name, s.name), input(_phone, s.phone), input(_address, s.address)],
+      children: (_, _) => [
+        NoticeBar(s.newCustomerHint),
+        input(_name, s.name, autofocus: true),
+        input(_phone, s.phone, phone: true),
+        input(_address, s.address),
+      ],
     );
   }
 }
 
 class CollectForm extends StatefulWidget {
-  const CollectForm(this.controller, this.customerId, {super.key});
+  const CollectForm(this.controller, this.customer, {super.key});
   final RepController controller;
-  final String customerId;
+  final FieldCustomer customer;
   @override
   State<CollectForm> createState() => _CollectFormState();
 }
@@ -62,16 +69,25 @@ class _CollectFormState extends _FieldForm<CollectForm> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final balance = widget.customer.balance;
     return FormScreen(
       title: s.collect,
+      subtitle: widget.customer.customer.name,
       onSave: () => widget.controller.field.collect(
-          customerId: widget.customerId,
+          customerId: widget.customer.customer.id,
           amount: parseMoney(_amount) ?? 0,
           method: _method,
           reference: _reference.text),
       children: (_, setState) => [
-        input(_amount, s.amount, number: true),
-        dropdown(s.method, _method, {'cash': s.cash, 'bank_transfer': s.bankTransfer},
+        FactRow(balance < 0 ? s.customerCredit : s.balance, money(balance.abs()), strong: true, last: true),
+        input(_amount, s.amount, number: true, autofocus: true),
+        if (balance > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+                onPressed: () => _amount.text = formatHundredths(balance), child: Text(s.collectAll)),
+          ),
+        dropdown(context, s.method, _method, {'cash': s.cash, 'bank_transfer': s.bankTransfer},
             (v) => setState(() => _method = v ?? _method)),
         if (_method == 'bank_transfer') input(_reference, s.bankReference),
       ],
@@ -114,7 +130,7 @@ class _ExpenseFormState extends _FieldForm<ExpenseForm> {
             photos: _photos);
       },
       children: (_, setForm) => [
-        dropdown(s.category, _category, _categories, (v) => _category = v),
+        dropdown(context, s.category, _category, _categories, (v) => _category = v),
         input(_amount, s.amount, number: true),
         input(_description, s.description),
         PhotoPicker(_photos, onChanged: () => setForm(() {})),
@@ -144,7 +160,7 @@ class _CheckOutState extends _FieldForm<CheckOutForm> {
       onSave: () => widget.controller.field.checkOut(widget.visitId,
           outcome: _outcome, reason: _reason.text, note: _note.text, photos: _photos),
       children: (_, setForm) => [
-        dropdown(
+        dropdown(context,
             s.outcome,
             _outcome,
             {
@@ -226,9 +242,14 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
     final s = Strings.of(context);
     return FormScreen(
       title: s.returnGoods,
+      unsaved: _lines.isNotEmpty,
       onSave: () {
         // A line typed but not added still counts.
         final lines = [..._lines, ?_current];
+        // Something typed that does not make a line must not be lost silently.
+        if (_current == null && (lines.isEmpty || _quantity.text.trim().isNotEmpty)) {
+          throw const FieldException(FieldError.required, 'line');
+        }
         return widget.controller.field.takeReturn(
             customerId: widget.customerId,
             invoiceId: _invoice.isEmpty ? null : _invoice,
@@ -236,9 +257,10 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
             photos: _photos);
       },
       children: (_, setForm) => [
-        dropdown(s.fromInvoice, _invoice, {'': s.withoutInvoice, ..._invoices}, (v) => _choose(v ?? '')),
+        dropdown(context, s.fromInvoice, _invoice, {'': s.withoutInvoice, ..._invoices}, (v) => _choose(v ?? '')),
         for (final (i, line) in _lines.indexed)
           ListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(_all[line.productId] ?? ''),
             subtitle: Text(line.reason),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -249,9 +271,9 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
                   icon: const Icon(Icons.close)),
             ]),
           ),
-        dropdown(s.product, _product, _products, (v) => _product = v),
+        dropdown(context, s.product, _product, _products, (v) => _product = v),
         input(_quantity, s.quantityBase, number: true),
-        dropdown(
+        dropdown(context,
             s.goodsCondition,
             _condition,
             {'sellable': s.conditionGood, 'damaged': s.bucketDamaged, 'expired': s.bucketExpired},
@@ -260,7 +282,13 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
         OutlinedButton.icon(
             onPressed: () {
               final line = _current;
-              if (line == null || line.reason.trim().isEmpty) return;
+              if (line == null || line.reason.trim().isEmpty) {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                      SnackBar(content: Text(line == null ? s.incompleteLine : '${s.reason}: ${s.errRequired}')));
+                return;
+              }
               setForm(() {
                 _lines.add(line);
                 _product = null;
@@ -291,12 +319,13 @@ class _ConfirmLoadState extends _FieldForm<ConfirmLoadForm> {
     final s = Strings.of(context);
     final items = (jsonDecode(widget.load.itemsJson) as List).cast<Map<String, Object?>>();
     return FormScreen(
-      title: '${s.confirmLoad} ${ltr(widget.load.number)}',
+      title: s.confirmLoad,
+      subtitle: ltr(widget.load.number),
       saveLabel: s.confirm,
       onSave: () => widget.controller.field.confirmLoad(widget.load.id, note: _note.text),
       children: (_, _) => [
         for (final item in items)
-          ListTile(title: Text(item['name']! as String), trailing: Text('${item['quantity']}')),
+          FactRow(item['name']! as String, '${item['quantity']}'),
         input(_note, s.differenceNote),
       ],
     );
@@ -326,13 +355,14 @@ class _SettlementFormState extends _FieldForm<SettlementForm> {
       future: _data,
       builder: (context, snapshot) {
         final data = snapshot.data;
-        if (data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (data == null) return const Scaffold(body: Waiting());
         final (lines, expected) = data;
         return FormScreen(
           title: s.sendSettlement,
           saveLabel: s.confirm,
           onSave: () {
-            final cash = parseMoney(_cash);
+            // An empty field is a question not answered, not a zero.
+            final cash = parseHundredths(_cash.text);
             if (cash == null) throw const FieldException(FieldError.required, 'cash');
             return widget.controller.field.submitSettlement(
                 actualCash: cash,
@@ -343,11 +373,13 @@ class _SettlementFormState extends _FieldForm<SettlementForm> {
                 note: _note.text);
           },
           children: (_, _) => [
+            Text(s.fillCounts, style: TextStyle(color: context.k.muted)),
             for (final line in lines)
               input(_counts.putIfAbsent(line.batchId, text),
                   '${line.name}${line.batchNo == '-' ? '' : ' (${line.batchNo})'}', number: true),
+            const Divider(),
+            FactRow(s.byYourPhone, money(expected), last: true),
             input(_cash, s.cashToHandOver, number: true),
-            Text('${s.byYourPhone}: ${money(expected)}'),
             input(_note, s.note),
           ],
         );
@@ -375,8 +407,8 @@ class _ReplyFormState extends _FieldForm<ReplyForm> {
       saveLabel: s.confirm,
       onSave: () => widget.controller.field.replyClarification(widget.activity.opId, _text.text),
       children: (_, _) => [
-        Text('${s.officeAsks}: ${widget.activity.reason ?? ''}'),
-        input(_text, s.yourReply),
+        NoticeBar('${s.officeAsks}: ${widget.activity.reason ?? ''}', tone: StatusTone.warning),
+        input(_text, s.yourReply, autofocus: true),
       ],
     );
   }

@@ -6,8 +6,8 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import '../rep_controller.dart';
 import 'common.dart';
 import 'forms.dart';
-import 'home.dart';
 import 'receipt.dart';
+import 'records.dart';
 import 'sale.dart';
 
 class CustomersTab extends StatefulWidget {
@@ -19,55 +19,87 @@ class CustomersTab extends StatefulWidget {
 }
 
 class _CustomersState extends State<CustomersTab> {
-  final _list = GlobalKey<State>();
   var _search = '';
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = widget.controller;
+    Future<void> add() async {
+      if (await push<Object>(context, CustomerForm(c)) != null) c.changed();
+    }
+
     return Column(children: [
       Padding(
         padding: const EdgeInsets.all(Space.m),
         child: Row(children: [
           Expanded(
-            child: TextField(
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.searchCustomers),
-              onChanged: (v) => setState(() => _search = v),
-            ),
+            child: SearchField(
+                label: s.searchCustomers,
+                clearTooltip: s.clearSearch,
+                onChanged: (v) => setState(() => _search = v)),
           ),
           const SizedBox(width: Space.s),
-          IconButton.filled(
-              tooltip: s.newCustomer,
-              onPressed: () async {
-                if (await push<Object>(context, CustomerForm(c)) != null) c.changed();
-              },
-              icon: const Icon(Icons.person_add_alt)),
+          IconButton.filledTonal(
+              tooltip: s.newCustomer, onPressed: add, icon: const Icon(Icons.person_add_alt)),
         ]),
       ),
       Expanded(
-        key: _list,
         child: Live<List<FieldCustomer>>(c, key: ValueKey(_search),
             load: () => c.field.customers(search: _search),
             builder: (context, customers) => customers.isEmpty
-                ? EmptyState(icon: Icons.storefront_outlined, message: s.noCustomers)
-                : ListView(children: [
-                    for (final row in customers)
-                      ListTile(
-                        leading: CircleAvatar(
-                            child: row.visited
-                                ? const Icon(Icons.check)
-                                : Text(row.visitOrder == null ? '–' : '${row.visitOrder}')),
-                        title: Text(row.customer.name),
-                        subtitle: row.customer.status == 'pending_approval'
-                            ? Text(s.awaitingApproval)
-                            : (row.customer.address == null ? null : Text(row.customer.address!)),
-                        trailing: row.balance == 0 ? null : Text('${s.owes} ${money(row.balance)}'),
-                        onTap: () => push<void>(context, CustomerPage(c, row.customer.id)),
-                      ),
-                  ])),
+                ? _search.isEmpty
+                    ? EmptyState(
+                        icon: Icons.storefront_outlined,
+                        message: s.noCustomers,
+                        action: FilledButton(onPressed: add, child: Text(s.newCustomer)))
+                    : EmptyState(icon: Icons.search_off, message: s.noMatches, hint: s.noMatchesHint)
+                : Material(
+                    color: context.k.surface,
+                    child: ListView.separated(
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        itemCount: customers.length,
+                        separatorBuilder: (_, _) => const Divider(),
+                        itemBuilder: (context, i) {
+                          final row = customers[i];
+                          return FigureRow(
+                            leading: _Stop(row),
+                            title: row.customer.name,
+                            subtitle: row.customer.status == 'pending_approval'
+                                ? Text(s.awaitingApproval, style: TextStyle(color: context.k.warn.ink))
+                                : (row.customer.address == null ? null : Text(row.customer.address!)),
+                            // A payment ahead is money the business owes back, not a debt below zero.
+                            label: row.balance < 0 ? s.inCredit : s.owes,
+                            figure: row.balance == 0 ? null : money(row.balance.abs()),
+                            onTap: () => push<void>(context, CustomerPage(c, row.customer.id)),
+                          );
+                        }),
+                  )),
       ),
     ]);
+  }
+}
+
+/// The customer's place on today's round, or a tick once visited.
+class _Stop extends StatelessWidget {
+  const _Stop(this.row);
+  final FieldCustomer row;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final (:ink, :ground) = row.visited ? k.good : (ink: k.text, ground: k.sunken);
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: ground, borderRadius: bowlRadius(14)),
+      child: row.visited
+          ? Icon(Icons.check, color: ink, semanticLabel: Strings.of(context).visited)
+          : row.visitOrder == null
+              ? Icon(Icons.storefront_outlined, size: IconSize.normal, color: k.muted)
+              : Text('${row.visitOrder}', style: context.type.titleSmall),
+    );
   }
 }
 
@@ -105,75 +137,105 @@ class CustomerPage extends StatelessWidget {
           _ => type,
         };
 
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: Live<_Data>(controller, load: _load, builder: (context, data) {
-          final customer = data.row.customer;
-          final visiting = data.visit?.customerId == customerId;
-          return ListView(padding: const EdgeInsets.all(Space.m), children: [
-            Text(customer.name, style: Theme.of(context).textTheme.headlineSmall),
-            if (customer.phone != null) Text(ltr(customer.phone!)),
-            if (customer.address != null) Text(customer.address!),
-            const SizedBox(height: Space.s),
-            Text('${s.balance}: ${money(data.row.balance)}', style: Theme.of(context).textTheme.titleLarge),
-            Text('${s.creditLimit}: ${money(customer.creditLimit)}'),
-            if (customer.status == 'pending_approval')
-              StatusBadge(label: s.awaitingApproval, tone: StatusTone.warning),
-            if (data.row.visited) StatusBadge(label: s.visited, tone: StatusTone.success),
-            const SizedBox(height: Space.m),
-            if (visiting)
-              OutlinedButton.icon(
-                  onPressed: () => open(CheckOutForm(controller, data.visit!.id)),
-                  icon: const Icon(Icons.logout),
-                  label: Text(s.checkOut))
-            else
-              OutlinedButton.icon(
-                  onPressed: data.visit != null
-                      ? null
-                      : () async {
-                          await controller.field.checkIn(customerId);
-                          controller.changed();
-                        },
-                  icon: const Icon(Icons.login),
-                  label: Text(s.checkIn)),
-            const SizedBox(height: Space.s),
-            FilledButton.icon(
-                onPressed: () async {
-                  final id = await push<Object>(context, SaleScreen(controller, customer));
-                  if (id is! String) return;
-                  controller.changed();
-                  if (context.mounted) await push<void>(context, ReceiptScreen(controller, id));
-                },
-                icon: const Icon(Icons.point_of_sale),
-                label: Text(s.sell)),
-            const SizedBox(height: Space.s),
-            Row(children: [
-              Expanded(
-                  child: OutlinedButton.icon(
-                      onPressed: () => open(CollectForm(controller, customerId)),
-                      icon: const Icon(Icons.payments_outlined),
-                      label: Text(s.collect))),
-              const SizedBox(width: Space.s),
-              Expanded(
-                  child: OutlinedButton.icon(
-                      onPressed: () => open(ReturnForm(controller, customerId)),
-                      icon: const Icon(Icons.assignment_return_outlined),
-                      label: Text(s.returnGoods))),
+    return Live<_Data>(controller, load: _load, builder: (context, data) {
+      final customer = data.row.customer;
+      final visiting = data.visit?.customerId == customerId;
+      final k = context.k;
+      return Scaffold(
+        appBar: AppBar(title: Text(customer.name)),
+        body: ListView(padding: const EdgeInsets.all(Space.m), children: [
+          InkPanel(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Figure(
+                  label: data.row.balance < 0 ? s.customerCredit : s.balance,
+                  value: money(data.row.balance.abs()),
+                  large: true),
+              const SizedBox(height: Space.s),
+              Text('${s.creditLimit}: ${money(customer.creditLimit)}',
+                  style: context.type.bodyMedium!.copyWith(color: k.onPanelMuted)),
             ]),
-            const SizedBox(height: Space.l),
-            Text(s.history, style: Theme.of(context).textTheme.titleMedium),
-            if (data.activity.isEmpty && data.history.isEmpty) Text(s.noRecords),
-            for (final record in data.activity) ActivityTile(controller, record),
-            for (final row in data.history)
-              ListTile(
-                title: Text(kind(row.kind)),
-                subtitle: Text(dateTime(row.occurredAt)),
-                trailing: Text(money(row.amount)),
-              ),
-          ]);
-        }),
-      ),
-    );
+          ),
+          const SizedBox(height: Space.sm),
+          if (customer.status == 'pending_approval') ...[
+            NoticeBar('${s.awaitingApproval}. ${s.newCustomerHint}', tone: StatusTone.warning),
+            const SizedBox(height: Space.sm),
+          ],
+          if (customer.phone != null) FactRow(s.phone, ltr(customer.phone!)),
+          if (customer.address != null) FactRow(s.address, customer.address!),
+          const SizedBox(height: Space.sm),
+          if (visiting)
+            OutlinedButton.icon(
+                onPressed: () => open(CheckOutForm(controller, data.visit!.id)),
+                icon: const Icon(Icons.logout),
+                label: Text(s.checkOut))
+          else ...[
+            OutlinedButton.icon(
+                onPressed: data.visit != null
+                    ? null
+                    : () async {
+                        await controller.field.checkIn(customerId);
+                        controller.changed();
+                      },
+                icon: const Icon(Icons.login),
+                label: Text(s.checkIn)),
+            if (data.visit != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(s.visitElsewhere, style: context.type.bodySmall)),
+          ],
+          if (data.row.visited) ...[
+            const SizedBox(height: Space.s),
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: StatusBadge(label: s.visited, tone: StatusTone.success)),
+          ],
+          const SizedBox(height: Space.l),
+          Text(s.history, style: context.type.titleMedium),
+          const SizedBox(height: Space.s),
+          if (data.activity.isEmpty && data.history.isEmpty)
+            Text(s.noRecords, style: TextStyle(color: k.muted))
+          else
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                for (final (i, entry) in <Widget>[
+                  for (final record in data.activity) ActivityTile(controller, record),
+                  for (final row in data.history)
+                    ListTile(
+                      title: Text(kind(row.kind)),
+                      subtitle: Text(dateTime(row.occurredAt)),
+                      trailing: Text(money(row.amount), style: context.type.titleSmall),
+                    ),
+                ].indexed) ...[if (i > 0) const Divider(), entry],
+              ]),
+            ),
+        ]),
+        bottomNavigationBar: ActionBar(children: [
+          FilledButton.icon(
+              onPressed: () async {
+                final id = await push<Object>(context, SaleScreen(controller, customer));
+                if (id is! String) return;
+                controller.changed();
+                if (context.mounted) await push<void>(context, ReceiptScreen(controller, id));
+              },
+              icon: const Icon(Icons.point_of_sale),
+              label: Text(s.sell)),
+          const SizedBox(height: Space.s),
+          Row(children: [
+            Expanded(
+                child: OutlinedButton.icon(
+                    onPressed: () => open(CollectForm(controller, data.row)),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: Text(s.collect))),
+            const SizedBox(width: Space.s),
+            Expanded(
+                child: OutlinedButton.icon(
+                    onPressed: () => open(ReturnForm(controller, customerId)),
+                    icon: const Icon(Icons.assignment_return_outlined),
+                    label: Text(s.returnGoods))),
+          ]),
+        ]),
+      );
+    });
   }
 }

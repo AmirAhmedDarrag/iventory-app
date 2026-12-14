@@ -64,7 +64,15 @@ class _SaleState extends State<SaleScreen> {
     await _find(code);
     final product = _found.length == 1 ? _found.single : null;
     final unit = product?.units.where((u) => u.barcode == code).firstOrNull;
-    if (product != null && unit != null) await _add(product, unitId: unit.id);
+    if (product != null && unit != null) {
+      await _add(product, unitId: unit.id);
+    } else if (_found.isEmpty && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(Strings.of(context).barcodeNotFound)));
+      _search.clear();
+      await _find('');
+    }
   }
 
   @override
@@ -73,9 +81,24 @@ class _SaleState extends State<SaleScreen> {
     final totals = InvoiceTotals(_cart.map((l) => l.priced.amounts));
     final paid = _partial ?? totals.total;
     return FormScreen(
-      title: '${s.newSale} · ${widget.customer.name}',
-      saveLabel: '${s.saveInvoice} · ${money(totals.total)}',
+      title: s.newSale,
+      subtitle: widget.customer.name,
+      unsaved: _cart.isNotEmpty,
+      saveLabel: s.saveInvoice,
+      summary: _cart.isEmpty
+          ? null
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Expanded(child: Text(s.total, style: context.type.titleMedium)),
+                Text(money(totals.total), style: context.type.headlineSmall),
+              ]),
+              if (paid < totals.total)
+                Text('${s.remaining}: ${money(totals.total - paid)}',
+                    textAlign: TextAlign.end,
+                    style: context.type.bodyMedium!.copyWith(color: context.k.warn.ink)),
+            ]),
       onSave: () {
+        if (_cart.isEmpty) throw const FieldException(FieldError.required, 'line');
         if (_paid.text.trim().isNotEmpty && _partial == null) {
           throw const FieldException(FieldError.invalid);
         }
@@ -83,56 +106,75 @@ class _SaleState extends State<SaleScreen> {
             .sell(customerId: widget.customer.id, lines: [for (final l in _cart) l.line], paid: paid);
       },
       children: (context, setForm) => [
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _search,
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.findProduct),
-              onChanged: _find,
-            ),
-          ),
-          const SizedBox(width: Space.s),
-          IconButton.filled(tooltip: s.scanCode, onPressed: _scan, icon: const Icon(Icons.qr_code_scanner)),
-        ]),
-        // Enough to pick from; typing narrows it down.
-        for (final product in _found.take(_search.text.isEmpty ? 5 : 20))
-          ListTile(
-            dense: true,
-            title: Text(product.name),
-            subtitle: Text('${ltr(product.sku)} · ${s.available} ${product.available}'),
-            trailing: const Icon(Icons.add_circle_outline),
-            onTap: () => _add(product),
-          ),
-        const Divider(),
-        if (_cart.isEmpty) Text(s.cartEmpty),
-        for (final (i, item) in _cart.indexed)
-          Card(
-            child: ListTile(
-              title: Text(item.priced.product.name),
-              subtitle: Text('${item.line.quantity} ${item.priced.unit.name} × ${money(item.priced.unitPrice)}'),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(money(item.priced.amounts.total)),
-                IconButton(
-                    tooltip: s.remove,
-                    onPressed: () => setState(() => _cart.removeAt(i)),
-                    icon: const Icon(Icons.close)),
-              ]),
-            ),
-          ),
         if (_cart.isNotEmpty) ...[
-          Text('${s.subtotal}: ${money(totals.subtotal)}'),
-          if (totals.discount > 0) Text('${s.discount}: ${money(totals.discount)}'),
-          if (totals.tax > 0) Text('${s.tax}: ${money(totals.tax)}'),
-          Text('${s.total}: ${money(totals.total)}', style: Theme.of(context).textTheme.titleLarge),
+          Text('${s.cartWord} (${_cart.length})', style: context.type.titleSmall),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              for (final (i, item) in _cart.indexed) ...[
+                if (i > 0) const Divider(),
+                ListTile(
+                  contentPadding: const EdgeInsetsDirectional.only(start: Space.m, end: Space.xs),
+                  title: Text(item.priced.product.name),
+                  subtitle: Text([
+                    '${item.line.quantity} ${item.priced.unit.name} × ${money(item.priced.unitPrice)}',
+                    if (item.line.discount > 0) '${s.discount} ${money(item.line.discount)}',
+                  ].join(' · ')),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(money(item.priced.amounts.total), style: context.type.titleSmall),
+                    IconButton(
+                        tooltip: s.remove,
+                        onPressed: () => setState(() => _cart.removeAt(i)),
+                        icon: const Icon(Icons.close)),
+                  ]),
+                ),
+              ],
+            ]),
+          ),
           TextField(
             controller: _paid,
-            textDirection: TextDirection.ltr,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: s.paidNow, hintText: s.payAll),
+            decoration: InputDecoration(
+                labelText: s.paidNow,
+                hintText: s.payAll,
+                helperText: _paid.text.trim().isEmpty ? '${s.payAll}: ${money(totals.total)}' : null),
             onChanged: (_) => setState(() {}),
           ),
-          if (paid < totals.total) Text('${s.remaining}: ${money(totals.total - paid)}'),
+          if (totals.discount > 0 || totals.tax > 0)
+            Column(children: [
+              FactRow(s.subtotal, money(totals.subtotal)),
+              if (totals.discount > 0) FactRow(s.discount, money(totals.discount)),
+              if (totals.tax > 0) FactRow(s.tax, money(totals.tax), last: true),
+            ]),
         ],
+        Row(children: [
+          Expanded(
+            child: SearchField(
+                label: s.findProduct, clearTooltip: s.clearSearch, controller: _search, onChanged: _find),
+          ),
+          const SizedBox(width: Space.s),
+          IconButton.filled(
+              // The theme's icon colour is for icons on paper, not on a filled button.
+              style: IconButton.styleFrom(foregroundColor: context.k.onAction),
+              tooltip: s.scanCode,
+              onPressed: _scan,
+              icon: const Icon(Icons.qr_code_scanner)),
+        ]),
+        if (_found.isEmpty)
+          Text(_search.text.isEmpty ? s.noStock : s.noMatches, style: TextStyle(color: context.k.muted)),
+        // Enough to pick from; typing narrows it down.
+        Column(children: [
+          for (final (i, product) in _found.take(_search.text.isEmpty ? 8 : 20).indexed) ...[
+            if (i > 0) const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(product.name),
+              subtitle: Text('${ltr(product.sku)} · ${s.available} ${product.available}'),
+              trailing: Icon(Icons.add_circle_outline, color: context.k.action),
+              onTap: () => _add(product),
+            ),
+          ],
+        ]),
       ],
     );
   }
@@ -157,10 +199,17 @@ class _LineFormState extends State<_LineForm> {
       (widget.product.units.where((u) => u.isDefault).firstOrNull ?? widget.product.units.first).id;
   int? _list;
 
+  /// What the office allows this representative.
+  LocalUserData? _terms;
+
   @override
   void initState() {
     super.initState();
     _quote();
+    final db = widget.controller.field.db;
+    db.select(db.localUser).getSingleOrNull().then((user) {
+      if (mounted) setState(() => _terms = user);
+    });
   }
 
   @override
@@ -202,16 +251,42 @@ class _LineFormState extends State<_LineForm> {
         return (line: line, priced: await widget.controller.field.price(widget.customerId, line));
       },
       children: (_, _) => [
-        dropdown(s.unit, _unit, {for (final u in widget.product.units) u.id: u.name}, (v) {
-          _unit = v ?? _unit;
-          _quote();
-        }),
-        input(_quantity, s.quantity, number: true, onChanged: (_) => _quote()),
-        Text(_list == null ? s.errNoPrice : '${s.price}: ${money(_list!)}'),
-        Text('${s.available}: ${widget.product.available}'),
-        input(_discount, s.discount, number: true),
-        input(_price, s.price, number: true),
+        FactRow(s.available, '${widget.product.available}'),
+        if (widget.product.units.length > 1)
+          Segments<String>(
+              value: _unit,
+              options: {for (final u in widget.product.units) u.id: u.name},
+              onChanged: (v) {
+                setState(() => _unit = v);
+                _quote();
+              }),
+        Row(children: [
+          IconButton.outlined(
+              tooltip: s.fewer, onPressed: () => _step(-1), icon: const Icon(Icons.remove)),
+          const SizedBox(width: Space.s),
+          Expanded(child: input(_quantity, s.quantity, number: true, onChanged: (_) => _quote())),
+          const SizedBox(width: Space.s),
+          IconButton.outlined(tooltip: s.increase, onPressed: () => _step(1), icon: const Icon(Icons.add)),
+        ]),
+        if (_list == null)
+          NoticeBar(s.errNoPrice, tone: StatusTone.warning)
+        else
+          FactRow('${s.price} · ${_name(_unit)}', money(_list!), strong: true, last: true),
+        input(_discount, s.discount,
+            number: true,
+            helper: _terms == null ? null : '${s.maxDiscount} ${formatHundredths(_terms!.maxDiscountBp)}'),
+        // Shown only to those the office lets change it.
+        if (_terms?.mayOverridePrice == 1) input(_price, s.otherPrice, number: true),
       ],
     );
+  }
+
+  String _name(String unitId) => widget.product.units.firstWhere((u) => u.id == unitId).name;
+
+  void _step(int by) {
+    final next = (parseCount(_quantity) ?? 0) + by;
+    if (next < 1) return;
+    _quantity.text = '$next';
+    _quote();
   }
 }

@@ -87,9 +87,13 @@ void main() {
     await tap(find.text('شاي ٢٥٠ جم'));
     await tester.enterText(field(s.quantity), '6');
     await tap(find.widgetWithText(FilledButton, s.addToCart));
-    await waitFor(find.byType(Card));
+    await waitFor(find.textContaining(s.cartWord));
+    // Going back with products on the invoice asks first.
+    await tap(find.byType(BackButton));
+    await waitFor(find.text(s.discardTitle));
+    await tap(find.text(s.stay));
     await shot('sale');
-    await tap(find.textContaining(s.saveInvoice));
+    await tap(find.widgetWithText(FilledButton, s.saveInvoice));
     await waitFor(find.text(s.sharePdf));
     await shot('receipt');
 
@@ -99,6 +103,8 @@ void main() {
         .first);
     final pdf = await tester.runAsync(() => receiptPdf(paper, 'test-receipt'));
     expect(pdf!.readAsBytesSync().take(4), '%PDF'.codeUnits);
+    // Theirs at the top, not ours.
+    expect(find.text('شركة النور للتوزيع'), findsOneWidget);
     await tap(find.byType(BackButton));
 
     await tap(find.text(s.collect));
@@ -131,7 +137,7 @@ void main() {
     await waitFor(find.text('\u206675.00\u2069'));
     await shot('today');
 
-    await tap(find.widgetWithText(FilledButton, s.syncNow));
+    await tap(find.widgetWithText(OutlinedButton, s.syncNow));
     await waitFor(find.text(s.synced));
     expect(find.textContaining(s.pendingSync), findsNothing);
     await shot('synced');
@@ -168,20 +174,68 @@ void main() {
     await tap(find.text(s.sendSettlement));
     await waitFor(field(s.cashToHandOver));
     await tester.enterText(field('شاي ٢٥٠ جم'), '35');
+    // No cash written is a question not answered, not a zero.
+    await tap(find.widgetWithText(FilledButton, s.confirm));
+    await waitFor(find.text(s.enterCash));
     await tester.enterText(field(s.cashToHandOver), '100');
     await shot('settlement');
     await tap(find.widgetWithText(FilledButton, s.confirm));
     await waitFor(find.text(s.settlementSent));
-    await tap(find.widgetWithText(FilledButton, s.syncNow));
+    await tap(find.widgetWithText(OutlinedButton, s.syncNow));
     await waitFor(find.text(s.synced));
     expect(find.textContaining(s.pendingSync), findsNothing);
 
     for (final (choice, name) in [(s.themeLight, 'light'), (s.themeDark, 'dark')]) {
-      await tester.tap(find.byTooltip(s.appearance));
+      await tester.tap(find.byTooltip(s.account));
       await tester.pumpAndSettle();
+      if (name == 'light') await shot('account');
       await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(100, 100));
       await tester.pumpAndSettle();
       await shot(name);
     }
+
+    // English, with the phone's text half as large again: an overflow fails.
+    await tester.tap(find.byTooltip(s.account));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    if (find.text('Appearance').evaluate().isNotEmpty) {
+      await tester.tapAt(const Offset(100, 100));
+      await tester.pumpAndSettle();
+    }
+    const en = Strings(Locale('en'));
+    expect(find.text(en.synced), findsOneWidget, reason: 'the message follows the language');
+    for (final scale in [1.0, 1.5]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpAndSettle();
+      final size = scale == 1 ? 'en' : 'large';
+      for (final (tab, name) in [
+        (en.navCustomers, 'customers'),
+        (en.navMyStock, 'stock'),
+        (en.navRecords, 'records'),
+        (en.navToday, 'today')
+      ]) {
+        await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+        await tester.pumpAndSettle();
+        await shot('$size-$name');
+      }
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(en.navCustomers)));
+      await tester.pumpAndSettle();
+      await tap(find.text('بقالة النور'));
+      expect(find.text(en.customerCredit), findsOneWidget);
+      await shot('$size-customer');
+      for (final (button, name) in [(en.sell, 'sale'), (en.collect, 'collect'), (en.returnGoods, 'return')]) {
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        await shot('$size-$name');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
   });
 }

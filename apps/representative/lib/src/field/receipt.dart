@@ -38,17 +38,17 @@ class _PaperPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        Expanded(child: SingleChildScrollView(child: Paper(boundary: paper, children: children))),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.m),
-            child: FilledButton.icon(
-                onPressed: () => sharePaper(context, paper, number),
-                icon: const Icon(Icons.share),
-                label: Text(Strings.of(context).sharePdf)),
-          ),
-        ),
+        Expanded(
+            child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: Space.m),
+                child: Paper(boundary: paper, children: children))),
+        ActionBar(children: [
+          Builder(
+              builder: (context) => FilledButton.icon(
+                  onPressed: () => sharePaper(context, paper, number),
+                  icon: const Icon(Icons.share),
+                  label: Text(Strings.of(context).sharePdf))),
+        ]),
       ]);
 }
 
@@ -72,25 +72,34 @@ class _DocumentState extends State<DocumentScreen> {
     final title = a.kind == 'return' ? s.returnReceipt : s.collectionReceipt;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Live<List<ReturnedLine>>(widget.controller,
-          load: () async => a.kind == 'return' ? widget.controller.field.returnedLines(a.id) : [],
-          builder: (context, lines) => _PaperPage(title: title, paper: _paper, number: a.number, children: [
-                Center(child: Text(s.appName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
-                Text('$title ${ltr(a.number)}'),
-                Text(dateTime(a.at)),
-                Text('${s.representative}: ${widget.controller.displayName}'),
-                Text(a.customer),
-                const Divider(),
-                for (final line in lines)
-                  Text('${line.name} × ${line.quantity} — ${money(line.credit)} (${line.reason})'),
-                Text('${s.total}: ${money(a.amount)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                const SizedBox(height: Space.s),
-                Text(s.awaitingReview, textAlign: TextAlign.center),
+      body: Live<(List<ReturnedLine>, String?)>(widget.controller,
+          load: () async => (
+                a.kind == 'return' ? await widget.controller.field.returnedLines(a.id) : <ReturnedLine>[],
+                await widget.controller.field.businessName(),
+              ),
+          builder: (context, data) => _PaperPage(title: title, paper: _paper, number: a.number, children: [
+                PaperHeading(business: data.$2 ?? s.appName, title: '$title ${ltr(a.number)}'),
+                FactRow(s.date, dateTime(a.at)),
+                FactRow(s.representative, widget.controller.displayName),
+                FactRow(s.customerWord, a.customer),
+                for (final line in data.$1)
+                  FactRow('${line.name} × ${line.quantity} (${line.reason})', money(line.credit)),
+                FactRow(s.total, money(a.amount), strong: true, last: true),
+                ..._paperState(s, a.state),
               ])),
     );
   }
 }
+
+/// Says on the paper itself when it does not count, or not yet.
+List<Widget> _paperState(Strings s, String state) => switch (state) {
+      'approved' => const [],
+      'rejected' => [PaperStamp(s.rejected)],
+      _ => [
+          const SizedBox(height: Space.s),
+          Text(s.awaitingReview, textAlign: TextAlign.center),
+        ],
+    };
 
 class ReceiptScreen extends StatefulWidget {
   const ReceiptScreen(this.controller, this.invoiceId, {super.key});
@@ -109,39 +118,39 @@ class _ReceiptState extends State<ReceiptScreen> {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.receipt)),
-      body: Live<_Sale>(widget.controller, load: () => widget.controller.field.invoice(widget.invoiceId),
-          builder: (context, sale) {
-        final invoice = sale.invoice;
-        final units = (jsonDecode(sale.unitNames) as Map<String, Object?>).cast<String, String>();
-        Widget row(String label, int amount, {bool strong = false}) => Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(label, style: strong ? const TextStyle(fontWeight: FontWeight.bold, fontSize: 18) : null),
-                Text(money(amount),
-                    style: strong ? const TextStyle(fontWeight: FontWeight.bold, fontSize: 18) : null),
-              ],
-            );
-        return _PaperPage(title: s.receipt, paper: _boundary, number: invoice.number, children: [
-          Center(child: Text(s.appName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
-          Text('${s.invoiceWord} ${ltr(invoice.number)}'),
-          Text(dateTime(invoice.issuedAt)),
-          Text('${s.representative}: ${widget.controller.displayName}'),
-          Text(sale.customer.name),
-          const Divider(),
-          for (final item in sale.items) ...[
-            Text(item.productNameSnapshot),
-            row('${item.unitQty} ${units[item.unitId] ?? ''} × ${money(item.unitPrice)}', item.lineTotal),
-          ],
-          const Divider(),
-          if (invoice.discountTotal > 0) row(s.discount, invoice.discountTotal),
-          if (invoice.taxTotal > 0) row(s.tax, invoice.taxTotal),
-          row(s.total, invoice.total, strong: true),
-          row(s.paidNow, invoice.paid),
-          if (invoice.total > invoice.paid) row(s.remaining, invoice.total - invoice.paid),
-          const SizedBox(height: Space.s),
-          Text(s.awaitingReview, textAlign: TextAlign.center),
-        ]);
-      }),
+      body: Live<(_Sale, String?, String)>(widget.controller,
+          load: () async {
+            final field = widget.controller.field;
+            final sale = await field.invoice(widget.invoiceId);
+            final record = (await field.activity(customerId: sale.customer.id))
+                .where((a) => a.id == widget.invoiceId)
+                .firstOrNull;
+            return (sale, await field.businessName(), record?.state ?? '');
+          },
+          builder: (context, data) {
+            final (sale, business, state) = data;
+            final invoice = sale.invoice;
+            final units = (jsonDecode(sale.unitNames) as Map<String, Object?>).cast<String, String>();
+            return _PaperPage(title: s.receipt, paper: _boundary, number: invoice.number, children: [
+              PaperHeading(
+                  business: business ?? s.appName, title: '${s.invoiceWord} ${ltr(invoice.number)}'),
+              FactRow(s.date, dateTime(invoice.issuedAt)),
+              FactRow(s.representative, widget.controller.displayName),
+              FactRow(s.customerWord, sale.customer.name),
+              const SizedBox(height: Space.s),
+              for (final item in sale.items)
+                FactRow(
+                    '${item.productNameSnapshot}\n${item.unitQty} ${units[item.unitId] ?? ''} × ${money(item.unitPrice)}',
+                    money(item.lineTotal)),
+              if (invoice.discountTotal > 0) FactRow(s.discount, money(invoice.discountTotal)),
+              if (invoice.taxTotal > 0) FactRow(s.tax, money(invoice.taxTotal)),
+              FactRow(s.total, money(invoice.total), strong: true),
+              FactRow(s.paidNow, money(invoice.paid), last: invoice.total == invoice.paid),
+              if (invoice.total > invoice.paid)
+                FactRow(s.remaining, money(invoice.total - invoice.paid), last: true),
+              ..._paperState(s, state),
+            ]);
+          }),
     );
   }
 }

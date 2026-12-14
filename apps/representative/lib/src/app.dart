@@ -82,10 +82,18 @@ class RepresentativeApp extends ConsumerWidget {
         darkTheme: khazantiTheme(Brightness.dark),
         themeMode: ref.watch(themeModeProvider),
         home: ref.watch(controllerProvider).when(
-              loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+              loading: () => const Scaffold(
+                  body: Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                BrandMark(size: 96, tile: BrandTile.representative),
+                SizedBox(height: Space.l),
+                Waiting(),
+              ]))),
               error: (error, _) => Builder(
                   builder: (context) => FormPage(
-                      title: Strings.of(context).startupFailed, children: [SelectableText('$error')])),
+                      title: Strings.of(context).startupFailed,
+                      tile: BrandTile.representative,
+                      children: [SelectableText('$error', textDirection: TextDirection.ltr)])),
               data: (controller) => ListenableBuilder(
                 listenable: controller,
                 builder: (context, _) => switch (controller.stage) {
