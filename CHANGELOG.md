@@ -2,6 +2,8 @@
 
 ## Unreleased
 ### Added
+- New identity and design system; every screen of the three applications rebuilt ([report](docs/FINAL_REPORT.md)).
+- Office staff accounts, password resets and changing one's own password; invoice list and detail; audit search; licences near their end.
 - Phase 10 (partial): tests for malformed and oversized requests and damaged backups and databases, Android release signing from a key kept outside the repository, and a release guide.
 - Phase 9: sixteen reports with Excel and PDF export, a sales chart, the restore screen, photos inside backups, a fallback when the backup folder is missing, and notifications.
 - Phase 8 licensing: activation request, Ed25519-signed licences and revocations, offline enforcement on the desktop (device binding, expiry with grace, clock rollback, phone limit) and the License Administration app.

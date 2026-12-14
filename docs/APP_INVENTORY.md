@@ -1,0 +1,83 @@
+# Application inventory
+
+What exists, where it is, and how far it was checked in the redesign of December 2026.
+
+**Checks:** **R** an automated run of the real application (macOS window or iPhone simulator) opened the screen and did its main work there, not necessarily every action · **S** its screenshot was looked at · **U** its rules have unit tests · **–** not exercised on a running application.
+
+## Structure
+| Part | What it is |
+|---|---|
+| `apps/desktop` | Windows and macOS, the office and warehouse (Riverpod) |
+| `apps/representative` | Android and iOS, the field, works offline |
+| `apps/license_admin` | Android and iOS, the product owner only, Arabic |
+| `packages/domain` | roles, money, units, invoice arithmetic |
+| `packages/data` | encrypted SQLite for both sides and every business rule |
+| `packages/protocol`, `packages/server` | signed messages and the local HTTPS server |
+| `packages/license_format` | signed licence files |
+| `packages/design_system`, `packages/l10n` | identity and components; every string |
+
+There is no cloud service, analytics, advertising or push messaging. Data stays on the customer's computers and phones.
+
+## Desktop
+Pages open by role: owner all; manager all but users and settings; accountant approvals, finance, customers, reports; storekeeper products, stock, distribution, reports.
+
+| Place | What can be done | Checks |
+|---|---|---|
+| First run | business name, owner, recovery passphrase; or restore a backup | R S U |
+| Sign-in | growing lock after wrong passwords | R S U |
+| Dashboard | today's money, what waits, trips on the road, sales chart, best sellers, low stock, expiring | R S U |
+| Approvals · Pending | warnings, history, photos, approve, reject, ask, flag | R S U |
+| Approvals · Exceptions | resolve goods on rejected invoices | R S U |
+| Approvals · Incoming | all that phones sent; retry a conflict | R S U |
+| Distribution · Trips | create, stages, load by barcode, hand over, take back, custody, log | R S U |
+| Distribution · Routes | customers in visiting order | R S U |
+| Settlement | explain every difference, close the trip | R S U |
+| Stock | balances, receive, transfer, set aside, write off, count, movements, batches | R S U |
+| Finance · Cashboxes | balances and custody | R S U |
+| Finance · Invoices | search, detail, reverse | R S U |
+| Finance · Vouchers | receipt and payment, print, reverse | R S U |
+| Finance · Settlements | closed days | R S U |
+| Products | units, prices, barcode, batches, archive and restore | R S U |
+| Customers | credit limit, statement, opening balance, block, archive and restore | R S U |
+| Reports | sixteen, with range, Excel and PDF | R S U |
+| Team and phones | representatives, selling terms, pairing, suspend and revoke, office staff, new passwords | R S U |
+| Backup | make, choose folder, restore | R S U |
+| Audit log | search, integrity check | R S U |
+| Licence | request, import, state | R S U |
+| Account menu | language, appearance, own password, sign out | R U |
+| Notifications | in the side navigation, each opens where it is dealt with | R S U |
+
+## Representative
+| Screen | What can be done | Checks |
+|---|---|---|
+| Pairing | scan or paste; compare fingerprint | R S U (camera –) |
+| Waiting, sign-in | offline sign-in after the first | R U |
+| Today | trip progress, next customer, sync, totals, targets, load to confirm | R S U |
+| Customers | search, visiting order, balance | R S U |
+| Customer | check in and out, sell, collect, return, history | R S U |
+| New customer | held for the office's approval, cash sales only until then | U |
+| Sale | search, scan, units, discount, price if allowed, part payment | R S U (camera –) |
+| Collection, return, expense | photos, notes | R S U (camera –) |
+| My stock | what is carried, movements | R S U |
+| Records | what the office decided, answering its questions | R S U |
+| Receipts | on screen, PDF, share | R S U (share sheet –) |
+| End of day | count and cash handed over | R S U |
+| Account | language, appearance, sign out | R S |
+
+## License Administration
+| Screen | What can be done | Checks |
+|---|---|---|
+| Set-up, sign-in | owner account; restore from a backup | R S U (restore from its screen –) |
+| Customers | search, add, edit, licences near their end | R S U (the near-end list: U) |
+| Customer, licence | issue, renew, modify, transfer, revoke, history | R S U |
+| Signed file | QR, copy, share | R S (share sheet –) |
+| Signing key | create, build value, backup | R S U |
+
+## Platforms
+| Platform | State |
+|---|---|
+| macOS | release build made; all desktop tests run in the real window |
+| iOS | both applications run on the iPhone 17 Pro simulator, iOS 26.5 |
+| Android | debug builds of both applications made; **not run** on a device or emulator |
+| Windows | **never built or run**; there is no Windows machine. The window code was edited and is unverified |
+| Real phones, tablets, printers, scanners, Wi-Fi discovery | not tried |

@@ -28,4 +28,5 @@ Test commands are in [Testing](docs/TESTING.md).
 - [Sync protocol](docs/SYNC_PROTOCOL.md) · [API](docs/API_DOCUMENTATION.md)
 - [Security](docs/SECURITY.md) · [Licensing](docs/LICENSING.md)
 - [Backup and restore](docs/BACKUP_AND_RESTORE.md) · [Testing](docs/TESTING.md) · [Installation](docs/INSTALLATION_GUIDE.md)
-- [Brand guidelines](docs/BRAND_GUIDELINES.md)
+- [Brand identity](docs/BRAND_IDENTITY.md) · [Design system](docs/DESIGN_SYSTEM.md)
+- Redesign: [report](docs/FINAL_REPORT.md) · [inventory](docs/APP_INVENTORY.md) · [audit](docs/APP_AUDIT.md) · [plan](docs/IMPROVEMENT_PLAN.md) · [log](docs/IMPLEMENTATION_LOG.md)

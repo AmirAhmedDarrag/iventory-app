@@ -3,7 +3,11 @@
 ## Current state
 **Phase 10 (release): started, not complete.** Test builds exist for macOS and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
 
+**Redesign (December 2026):** on `redesign/brand-v2`. See the [report](docs/FINAL_REPORT.md), which also holds the latest test counts.
+
 ### Done
+- [x] Office staff accounts by role, new passwords, changing one's own password
+- [x] New identity and design system; every screen of the three applications rebuilt
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
 - [x] Desktop core: products, warehouses, receiving, ledger, counts, customers, dashboard (Phase 3)
 - [x] Distribution: routes, trips, loading with barcode, handover, returns to warehouse (Phase 4)
