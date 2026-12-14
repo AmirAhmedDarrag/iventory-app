@@ -46,6 +46,10 @@ class ProductInput {
 
 typedef ProductUnitDetail = ({ProductUnit unit, Unit kind, int? salePrice, int? minSalePrice});
 
+/// A product as a list shows it: [price] is for one [unit], and [available] is
+/// what every warehouse together may sell, in base units.
+typedef ProductSummary = ({Product product, String? category, String unit, int? price, int available});
+
 class Catalog extends Repository {
   Catalog(super.db, super.audit, {super.clock});
 
@@ -226,6 +230,34 @@ class Catalog extends Repository {
             ..where((u) => u.productId.equalsExp(p.id) & u.barcode.equals(text))));
     }
     return query.get();
+  }
+
+  /// [products] with their price and stock.
+  Future<List<ProductSummary>> list({String search = '', bool includeArchived = false}) async {
+    final found = await products(search: search, includeArchived: includeArchived);
+    final details = {
+      for (final r in await db.customSelect('''
+SELECT p.id, c.name_ar AS category, ifnull(n.name_ar, '') AS unit, x.amount AS price,
+  ifnull((SELECT sum(s.physical_qty - s.reserved_qty) FROM warehouse_stock s
+          WHERE s.product_id = p.id AND s.bucket = 'sellable'), 0) AS available
+FROM products p
+LEFT JOIN categories c ON c.id = p.category_id
+LEFT JOIN product_units u ON u.product_id = p.id AND u.factor = 1 AND u.archived_at IS NULL
+LEFT JOIN units n ON n.id = u.unit_id
+LEFT JOIN product_prices x ON x.product_unit_id = u.id AND x.kind = 'sale' AND x.valid_to IS NULL''').get())
+        r.read<String>('id'): r
+    };
+    return [
+      for (final p in found)
+        if (details[p.id] case final r?)
+          (
+            product: p,
+            category: r.read<String?>('category'),
+            unit: r.read<String>('unit'),
+            price: r.read<int?>('price'),
+            available: r.read<int>('available'),
+          )
+    ];
   }
 
   /// Base unit first, then by size.

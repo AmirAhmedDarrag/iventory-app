@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'desktop_database.dart';
+import 'settings.dart';
 
 /// Everything one representative's phone needs to work without the desktop.
 /// Keys of each row are the column names of the phone's tables.
@@ -53,6 +54,8 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
 
         return {
           'takenAt': now,
+          // Printed at the top of receipts.
+          'business': await AppSettings(db).read(AppSettings.businessNameKey),
           // With what the office last wrote about each one.
           'operations': await rows(
               'SELECT o.op_id, o.state, (SELECT a.reason FROM approval_actions a '

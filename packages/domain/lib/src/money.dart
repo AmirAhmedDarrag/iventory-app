@@ -25,3 +25,8 @@ int? parseHundredths(String text) {
 /// The reverse of [parseHundredths], always with two decimals.
 String formatHundredths(int value) =>
     '${value < 0 ? '-' : ''}${value.abs() ~/ 100}.${(value.abs() % 100).toString().padLeft(2, '0')}';
+
+/// For reading, not for editing: 84,890.40. A field shows [formatHundredths],
+/// where a comma is typed as the decimal point.
+String formatMoney(int value) =>
+    formatHundredths(value).replaceAllMapped(RegExp(r'\d(?=(\d{3})+\.)'), (m) => '${m[0]},');

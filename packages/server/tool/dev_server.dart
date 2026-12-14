@@ -15,6 +15,7 @@ Future<void> main() async {
   final database = DesktopDatabase(NativeDatabase.memory());
   final audit = AuditTrail(database);
   final settings = AppSettings(database);
+  await settings.write(AppSettings.businessNameKey, 'شركة النور للتوزيع');
   final accounts = Accounts(database, audit);
   final devices = DeviceRegistry(database, audit);
   final owner =

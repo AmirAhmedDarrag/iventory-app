@@ -10,13 +10,13 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 
 /// [fill] paints an opaque square (iOS forbids transparency); [inset] is the
 /// empty margin macOS icons keep around the tile.
-Future<Uint8List> render(int size, {required Color background, bool fill = false, double inset = 0}) async {
+Future<Uint8List> render(int size, {required BrandTile tile, bool fill = false, double inset = 0}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  if (fill) canvas.drawColor(background, BlendMode.src);
+  if (fill) canvas.drawColor(tile.ground, BlendMode.src);
   final margin = size * inset;
   canvas.translate(margin, margin);
-  paintBrandMark(canvas, Size.square(size - 2 * margin), background: background);
+  paintTile(canvas, Size.square(size - 2 * margin), tile);
   final image = await recorder.endRecording().toImage(size, size);
   return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
 }
@@ -47,14 +47,26 @@ int pngWidth(File file) => ByteData.sublistView(file.readAsBytesSync()).getUint3
 void main() {
   test('render icons', () async {
     const apps = {
-      'desktop': BrandColors.deepGreen,
-      'representative': BrandColors.deepGreen,
-      // Different background, so the owner's tool is never mistaken for a customer app.
-      'license_admin': Color(0xFF5B1647),
+      'desktop': BrandTile.desktop,
+      'representative': BrandTile.representative,
+      'license_admin': BrandTile.admin,
     };
     var written = 0;
-    for (final MapEntry(key: app, value: background) in apps.entries) {
+    for (final MapEntry(key: app, value: tile) in apps.entries) {
       final root = Directory('../../apps/$app');
+      if (app != 'desktop') {
+        // The tile of the launch screen, 96 points a side.
+        const densities = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0};
+        for (final MapEntry(key: density, value: ratio) in densities.entries) {
+          File('${root.path}/android/app/src/main/res/drawable-$density/launch_mark.png')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(await render((96 * ratio).round(), tile: tile));
+        }
+        for (final (suffix, ratio) in [('', 1), ('@2x', 2), ('@3x', 3)]) {
+          File('${root.path}/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage$suffix.png')
+              .writeAsBytesSync(await render(96 * ratio, tile: tile));
+        }
+      }
       for (final file in root.listSync(recursive: true).whereType<File>()) {
         final path = file.path;
         if (path.contains('/build/') || path.contains('/ephemeral/')) continue;
@@ -63,11 +75,11 @@ void main() {
         final isAndroid = path.contains('/res/mipmap-') && path.endsWith('ic_launcher.png');
         if (path.endsWith('.png') && (isIos || isMac || isAndroid)) {
           file.writeAsBytesSync(await render(pngWidth(file),
-              background: background, fill: isIos, inset: isMac ? .09 : 0));
+              tile: tile, fill: isIos, inset: isMac ? .09 : 0));
           written++;
         } else if (path.endsWith('app_icon.ico')) {
           file.writeAsBytesSync(ico({
-            for (final size in [16, 32, 48, 256]) size: await render(size, background: background)
+            for (final size in [16, 32, 48, 256]) size: await render(size, tile: tile)
           }));
           written++;
         }

@@ -84,7 +84,7 @@ class CustomerBook extends Repository {
         await log(actor, 'customer.$status', 'customer', customerId);
       });
 
-  Future<List<CustomerSummary>> list({String search = ''}) async {
+  Future<List<CustomerSummary>> list({String search = '', bool includeArchived = false}) async {
     final like = '%${search.trim()}%';
     final rows = await db.customSelect(
       '''
@@ -92,9 +92,9 @@ SELECT c.id, a.address, ifnull(b.balance, 0) AS balance
 FROM customers c
 LEFT JOIN customer_addresses a ON a.customer_id = c.id AND a.is_primary = 1
 LEFT JOIN customer_balances b ON b.customer_id = c.id
-WHERE c.status <> 'archived' AND (c.name LIKE ?1 OR c.code LIKE ?1 OR ifnull(c.phone, '') LIKE ?1)
+WHERE (?2 OR c.status <> 'archived') AND (c.name LIKE ?1 OR c.code LIKE ?1 OR ifnull(c.phone, '') LIKE ?1)
 ORDER BY c.name''',
-      variables: [Variable.withString(like)],
+      variables: [Variable.withString(like), Variable.withBool(includeArchived)],
     ).get();
     final byId = {for (final c in await db.select(db.customers).get()) c.id: c};
     return [

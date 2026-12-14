@@ -17,6 +17,9 @@ enum FieldError {
   invalid,
   noPrice,
   outOfStock,
+
+  /// Enough pieces, but no batch holds the whole cartons asked for.
+  outOfWholeUnits,
   discountLimit,
   belowMinimum,
   creditNotAllowed,
@@ -248,8 +251,13 @@ class FieldBook {
         for (final key in ['sales_target', 'collection_target']) {
           await db.setSetting(key, '${terms[key] ?? ''}');
         }
+        // An older desktop does not send it; keep what is known.
+        if (data['business'] case final String name) await db.setSetting('business_name', name);
         await db.setSetting('downloaded_at', '${data['takenAt']}');
       });
+
+  /// Whose name stands on a receipt, if the desktop has said.
+  Future<String?> businessName() => db.setting('business_name');
 
   Future<void> _adjust(String productId, String batchId, String bucket, int delta, {bool clamp = false}) async {
     final held = await _sum('SELECT sum(qty) FROM local_stock WHERE product_id = ? AND batch_id = ? AND bucket = ?',
@@ -561,7 +569,12 @@ class FieldBook {
             await _move('sale', line.productId, batch.batchId, 'sellable', -base, opId);
             if (left == 0) break;
           }
-          if (left > 0) throw FieldException(FieldError.outOfStock, p.product.name);
+          if (left > 0) {
+            // Read again: what is left after this and the earlier lines took theirs.
+            final pieces = (await _batches(line.productId)).fold<int>(0, (sum, b) => sum + b.qty);
+            final enough = pieces >= toBaseQuantity(left, p.unit.factor);
+            throw FieldException(enough ? FieldError.outOfWholeUnits : FieldError.outOfStock, p.product.name);
+          }
         }
         // Splitting across batches rounds each part, so the lines are the truth.
         final total = items.fold(0, (s, i) => s + (i['line_total']! as int));

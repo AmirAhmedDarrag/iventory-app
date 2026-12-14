@@ -75,6 +75,37 @@ void main() {
         throwsA(isA<AccountException>().having((e) => e.error, 'error', AccountError.codeTaken)));
   });
 
+  test('the owner adds staff, suspends them and gives a lost password back', () async {
+    final boss = await owner();
+    final id = await accounts.createUser(boss,
+        username: 'mona', displayName: 'Mona', password: 'password-1', role: Role.accountant);
+    final mona = (await accounts.signIn('mona', 'password-1')).actor!;
+    expect(mona.role, Role.accountant);
+    await expectLater(accounts.resetPassword(mona, boss.userId, 'password-9'), throwsA(isA<AccessDenied>()));
+    await expectLater(accounts.setActive(mona, boss.userId, active: false), throwsA(isA<AccessDenied>()));
+    Matcher fails(AccountError e) => throwsA(isA<AccountException>().having((x) => x.error, 'error', e));
+    await expectLater(accounts.setActive(boss, boss.userId, active: false), fails(AccountError.invalidInput));
+
+    await accounts.setActive(boss, id, active: false);
+    expect((await accounts.signIn('mona', 'password-1')).actor, isNull);
+    await accounts.setActive(boss, id, active: true);
+
+    for (var i = 0; i < 6; i++) {
+      await accounts.signIn('mona', 'wrong');
+    }
+    await expectLater(accounts.resetPassword(boss, id, 'short'), fails(AccountError.weakPassword));
+    await accounts.resetPassword(boss, id, 'password-2');
+    expect((await accounts.signIn('mona', 'password-1')).actor, isNull);
+    expect((await accounts.signIn('mona', 'password-2')).actor, isNotNull, reason: 'the lock is lifted');
+
+    await expectLater(accounts.changePassword(mona, current: 'wrong', next: 'password-3'),
+        fails(AccountError.wrongPassword));
+    await accounts.changePassword(mona, current: 'password-2', next: 'password-3');
+    expect((await accounts.signIn('mona', 'password-3')).actor, isNotNull);
+    expect([for (final u in await accounts.officeUsers()) u.username], ['boss', 'mona']);
+    expect(await audit.firstBrokenEntry(), isNull);
+  });
+
   test('a device is pending until confirmed and revocation is final', () async {
     final boss = await owner();
     final rep = await accounts.createRepresentative(boss,

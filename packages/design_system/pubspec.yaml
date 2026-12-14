@@ -1,5 +1,5 @@
 name: khazanti_design_system
-description: Colours, type, spacing and shared widgets.
+description: The Khazanti identity, design tokens and shared widgets.
 publish_to: none
 resolution: workspace
 
@@ -15,3 +15,16 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    # SIL Open Font License 1.1. Digits are all one width, so columns line up.
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

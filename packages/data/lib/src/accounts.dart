@@ -14,7 +14,7 @@ class Actor {
   final Role role;
 }
 
-enum AccountError { usernameTaken, weakPassword, ownerExists, codeTaken, invalidInput }
+enum AccountError { usernameTaken, weakPassword, ownerExists, codeTaken, invalidInput, wrongPassword }
 
 class AccountException implements Exception {
   const AccountException(this.error);
@@ -114,6 +114,46 @@ class Accounts {
       for (final row in await query.get())
         (representative: row.readTable(_db.representatives), user: row.readTable(_db.users))
     ];
+  }
+
+  /// A new password for someone who lost theirs; it also lifts a lock. A phone
+  /// asks for it the next time it reaches the desktop.
+  Future<void> resetPassword(Actor actor, String userId, String password) async {
+    requirePermission(actor.role, Permission.usersManage);
+    await _setPassword(userId, password);
+    await _audit.record('user.password_reset', userId: actor.userId, entity: 'user', entityId: userId);
+  }
+
+  /// One's own password. Wrong guesses of the old one count towards the lock.
+  Future<void> changePassword(Actor actor, {required String current, required String next}) async {
+    final user = await (_db.select(_db.users)..where((u) => u.id.equals(actor.userId))).getSingle();
+    if ((await checkCredentials(user.username, current)).actor == null) {
+      throw const AccountException(AccountError.wrongPassword);
+    }
+    await _setPassword(actor.userId, next);
+    await _audit.record('user.password_changed', userId: actor.userId, entity: 'user', entityId: actor.userId);
+  }
+
+  Future<void> _setPassword(String userId, String password) async {
+    if (password.length < minPasswordLength) throw const AccountException(AccountError.weakPassword);
+    final hash = await _hasher.hash(password);
+    final changed = await (_db.update(_db.users)..where((u) => u.id.equals(userId))).write(UsersCompanion(
+        passwordHash: Value(hash),
+        failedLogins: const Value(0),
+        lockedUntil: const Value(null),
+        updatedAt: Value(_now)));
+    if (changed != 1) throw const AccountException(AccountError.invalidInput);
+  }
+
+  /// Stops or allows an office user's sign-in. Their records stay. Nobody can
+  /// shut themselves out, so there is always one owner left.
+  Future<void> setActive(Actor actor, String userId, {required bool active}) async {
+    requirePermission(actor.role, Permission.usersManage);
+    if (userId == actor.userId) throw const AccountException(AccountError.invalidInput);
+    await (_db.update(_db.users)..where((u) => u.id.equals(userId)))
+        .write(UsersCompanion(isActive: Value(active ? 1 : 0), updatedAt: Value(_now)));
+    await _audit.record(active ? 'user.activated' : 'user.suspended',
+        userId: actor.userId, entity: 'user', entityId: userId);
   }
 
   Future<List<User>> officeUsers() => (_db.select(_db.users)

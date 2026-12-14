@@ -12,6 +12,11 @@ typedef CashBox = ({String id, String kind, String? name, String? representative
 
 typedef CashEntry = ({int amount, String type, String number, int at});
 
+typedef InvoiceSummary = ({SalesInvoice invoice, String customer, String? representative});
+
+/// [quantity] and [price] are in [unit], amounts in piasters.
+typedef InvoiceLine = ({String product, String unit, int quantity, int price, int discount, int total});
+
 class Finance extends Repository {
   Finance(super.db, super.audit, {super.clock});
 
@@ -155,7 +160,7 @@ class Finance extends Repository {
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final box = await mainBox();
-        if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'amount');
+        if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'balance');
         final id = newId(), number = await nextNumber('payment', 'PAY');
         await db.into(db.expenses).insert(ExpensesCompanion.insert(
             id: id,
@@ -190,7 +195,7 @@ class Finance extends Repository {
     var box = entry.cashboxId;
     if (entry.amount > 0 && await balance(box) < entry.amount) {
       box = await mainBox();
-      if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'amount');
+      if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'balance');
     }
     await cash(actor, box, -entry.amount,
         voucher: 'reversal', number: entry.voucherNo, sourceType: sourceType, sourceId: sourceId);
@@ -224,6 +229,45 @@ class Finance extends Repository {
         ..orderBy([(v) => OrderingTerm.desc(v.issuedAt)])
         ..limit(limit))
       .get();
+
+  /// Newest first, found by number, customer or representative.
+  Future<List<InvoiceSummary>> invoiceList({String search = '', int limit = 300}) async {
+    final rows = await db.customSelect('''
+SELECT v.id, k.name AS customer, u.display_name AS rep
+FROM sales_invoices v JOIN customers k ON k.id = v.customer_id
+LEFT JOIN representatives r ON r.id = v.representative_id LEFT JOIN users u ON u.id = r.user_id
+WHERE v.number LIKE ?1 OR k.name LIKE ?1 OR ifnull(u.display_name, '') LIKE ?1
+ORDER BY v.issued_at DESC LIMIT ?2''',
+        variables: [Variable.withString('%${search.trim()}%'), Variable.withInt(limit)]).get();
+    final byId = {
+      for (final v in await (db.select(db.salesInvoices)
+            ..where((v) => v.id.isIn([for (final r in rows) r.read<String>('id')])))
+          .get())
+        v.id: v
+    };
+    return [
+      for (final r in rows)
+        (
+          invoice: byId[r.read<String>('id')]!,
+          customer: r.read<String>('customer'),
+          representative: r.read<String?>('rep')
+        )
+    ];
+  }
+
+  Future<List<InvoiceLine>> invoiceLines(String invoiceId) async => [
+        for (final r in await db.customSelect('''
+SELECT i.product_name_snapshot AS product, n.name_ar AS unit, i.unit_qty, i.unit_price, i.discount, i.line_total
+FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id = ? ORDER BY i.line_no''', variables: [Variable.withString(invoiceId)]).get())
+          (
+            product: r.read<String>('product'),
+            unit: r.read<String>('unit'),
+            quantity: r.read<int>('unit_qty'),
+            price: r.read<int>('unit_price'),
+            discount: r.read<int>('discount'),
+            total: r.read<int>('line_total'),
+          )
+      ];
 
   /// Cancels a posted invoice by writing the opposite entry. The goods are not
   /// moved: taking them back is a return.
