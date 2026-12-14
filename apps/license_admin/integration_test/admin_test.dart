@@ -117,6 +117,12 @@ void main() {
     await shot('customer');
     await tap(find.text('سارية'));
     await shot('license');
+    await tap(find.byType(BackButton));
+    await tap(find.byType(BackButton));
+    await tap(find.byTooltip('المظهر'));
+    await tap(find.text('داكن'));
+    expect(values['khazanti.admin.appearance'], 'dark');
+    await shot('home-dark');
 
     await desktop.close();
     await store.db.close();

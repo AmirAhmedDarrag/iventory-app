@@ -206,6 +206,32 @@ void main() {
     expect((await admin.licenses(customer)).single.expiresAt, paidFor);
   });
 
+  test('the renewal list holds what ends soon, not the revoked or the lifetime', () async {
+    Future<String> issue(LicenseType type) async {
+      await admin.issue(
+          customerId: customer,
+          requestText: await licensing.createRequest('Hany Stores'),
+          terms: (type: type, endsAt: null, maxRepDevices: 2, features: const []),
+          passphrase: passphrase);
+      return (await admin.licenses(customer)).last.licenseId;
+    }
+
+    await issue(LicenseType.lifetime);
+    await issue(LicenseType.annual);
+    final trial = await issue(LicenseType.trial);
+    final soon = await admin.expiring();
+    expect(soon.single.license.licenseType, 'trial');
+    expect(soon.single.customer.name, 'Hany');
+    // Just ended still matters; long ended does not.
+    now = now.add(day * 20);
+    expect(await admin.expiring(), hasLength(1));
+    now = now.add(day * 60);
+    expect(await admin.expiring(), isEmpty);
+    now = now.subtract(day * 80);
+    await admin.revoke(licenseId: trial, reason: 'x', passphrase: passphrase);
+    expect(await admin.expiring(), isEmpty);
+  });
+
   test('a month added to the end of January ends in February', () {
     expect(endOf(terms(), DateTime.utc(2026, 1, 31)), DateTime.utc(2026, 2, 28));
     expect(endOf(terms(LicenseType.annual), DateTime.utc(2028, 2, 29)), DateTime.utc(2029, 2, 28));

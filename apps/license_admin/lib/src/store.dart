@@ -27,6 +27,8 @@ class AdminException implements Exception {
 /// What a licence allows. [endsAt] is used by custom licences only.
 typedef Terms = ({LicenseType type, DateTime? endsAt, int maxRepDevices, List<String> features});
 
+typedef Expiring = ({LicenseRow license, Customer customer});
+
 const trialDays = 14;
 
 /// When a licence of this type, starting at [start], ends.
@@ -186,6 +188,22 @@ class AdminStore {
   }
 
   // ---------------------------------------------------------------- Licences
+
+  /// Licences of active customers that end within [days], or lately ended, soonest first.
+  Future<List<Expiring>> expiring({int days = 30}) async {
+    final span = Duration(days: days).inMilliseconds;
+    final query = db.select(db.licenses).join([
+      innerJoin(db.customers, db.customers.id.equalsExp(db.licenses.customerId)),
+    ])
+      ..where(db.customers.status.equals('active') &
+          db.licenses.status.isNotValue('revoked') &
+          db.licenses.expiresAt.isBetweenValues(_now - span, _now + span))
+      ..orderBy([OrderingTerm.asc(db.licenses.expiresAt)]);
+    return [
+      for (final row in await query.get())
+        (license: row.readTable(db.licenses), customer: row.readTable(db.customers))
+    ];
+  }
 
   Future<List<LicenseRow>> licenses(String customerId) =>
       (db.select(db.licenses)..where((l) => l.customerId.equals(customerId))).get();
