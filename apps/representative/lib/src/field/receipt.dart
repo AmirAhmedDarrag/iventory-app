@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
@@ -32,223 +32,296 @@ String balanceWords(Strings s, int balance) => balance == 0
         ? '${money(balance)} ${s.onCustomer}'
         : '${money(-balance)} ${s.forCustomer}';
 
-Future<File> receiptPdf(RenderRepaintBoundary boundary, String name) async {
+/// The invoice paper as pictures to look at, and as the PDF to hand over.
+typedef _Rendered = ({List<Uint8List> pages, List<int> pdf});
+
+Future<_Rendered> _render(Strings s, InvoiceSheet sheet) async {
+  final pages = <Uint8List>[];
+  final pdf = await invoicesPdf([sheet],
+      rightToLeft: s.locale.languageCode == 'ar', title: sheet.number, onPage: pages.add);
+  return (pages: pages, pdf: pdf);
+}
+
+/// The PDF's file, written where the phone's share sheet can reach it.
+Future<File> receiptPdf(List<int> pdf, String name) async {
   final folder = await getTemporaryDirectory();
-  return File(p.join(folder.path, '$name.pdf')).writeAsBytes(await paperPdf(boundary));
+  return File(p.join(folder.path, '$name.pdf')).writeAsBytes(pdf);
 }
 
 /// Hands the paper to whatever the phone can print or send it with.
-Future<void> sharePaper(BuildContext context, GlobalKey paper, String name) async {
+Future<void> sharePaper(BuildContext context, List<int> pdf, String name) async {
   final box = context.findRenderObject()! as RenderBox;
-  final file = await receiptPdf(paper.currentContext!.findRenderObject()! as RenderRepaintBoundary, name);
+  final file = await receiptPdf(pdf, name);
   await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: 'application/pdf')],
       sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size));
 }
 
-/// A paper with its share button.
-class _PaperPage extends StatelessWidget {
-  const _PaperPage({required this.title, required this.paper, required this.number, required this.children});
-  final String title, number;
-  final GlobalKey paper;
-  final List<Widget> children;
+/// A paper as it will print, with its share button. The same sheet the office prints.
+class _SheetPage extends StatefulWidget {
+  const _SheetPage({required this.sheet});
+  final InvoiceSheet sheet;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Expanded(
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: Space.m),
-                child: Paper(boundary: paper, children: children))),
-        ActionBar(children: [
-          Builder(
-              builder: (context) => FilledButton.icon(
-                  onPressed: () => sharePaper(context, paper, number),
-                  icon: const Icon(Icons.share),
-                  label: Text(Strings.of(context).sharePdf))),
-        ]),
-      ]);
+  State<_SheetPage> createState() => _SheetPageState();
 }
 
+class _SheetPageState extends State<_SheetPage> {
+  Future<_Rendered>? _made;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _made ??= _render(Strings.of(context), widget.sheet);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<_Rendered>(
+      future: _made,
+      builder: (context, snapshot) {
+        final done = snapshot.data;
+        if (done == null) return const Center(child: CircularProgressIndicator());
+        return Column(children: [
+          Expanded(
+              child: ListView(padding: const EdgeInsets.all(Space.m), children: [
+            for (final page in done.pages)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: Space.m),
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.black12),
+                          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)]),
+                      child: Image.memory(page, fit: BoxFit.fitWidth))),
+          ])),
+          ActionBar(children: [
+            Builder(
+                builder: (context) => FilledButton.icon(
+                    onPressed: () => sharePaper(context, done.pdf, widget.sheet.number),
+                    icon: const Icon(Icons.share),
+                    label: Text(Strings.of(context).sharePdf))),
+          ]),
+        ]);
+      });
+}
+
+List<(String, String)> _customerFacts(Strings s, LocalCustomer customer) => [
+      (s.customerWord, customer.name),
+      if (customer.address != null) (s.address, customer.address!),
+      if (customer.phone != null) (s.phone, ltr(customer.phone!)),
+    ];
+
+/// What the customer owes before and after a sale, in the same words on every paper.
+List<(String, String)> _statement(Strings s, int before, int total, {required int paid}) => [
+      (s.previousBalance, balanceWords(s, before)),
+      (s.thisInvoice, money(total)),
+      (s.paidWord, money(paid)),
+      (s.balanceAfter, balanceWords(s, before + total - paid)),
+    ];
+
+List<String> _columns(Strings s) => ['#', s.product, s.unit, s.quantity, s.price, s.discountWord, s.tax, s.total];
+
 /// The receipt of a collection or a return.
-class DocumentScreen extends StatefulWidget {
+class DocumentScreen extends StatelessWidget {
   const DocumentScreen(this.controller, this.activity, {super.key});
   final RepController controller;
   final Activity activity;
 
   @override
-  State<DocumentScreen> createState() => _DocumentState();
-}
-
-class _DocumentState extends State<DocumentScreen> {
-  final _paper = GlobalKey();
-
-  @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final a = widget.activity;
+    final a = activity;
     final title = a.kind == 'return' ? s.returnReceipt : s.collectionReceipt;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Live<(List<ReturnedLine>, Letterhead, int?)>(widget.controller,
-          load: () async => (
-                a.kind == 'return' ? await widget.controller.field.returnedLines(a.id) : <ReturnedLine>[],
-                await _letterhead(widget.controller, s),
-                a.kind == 'collection' ? await widget.controller.field.balanceBefore(a.id) : null,
-              ),
-          builder: (context, data) => _PaperPage(title: title, paper: _paper, number: a.number, children: [
-                PaperHeading(head: data.$2, title: '$title ${ltr(a.number)}'),
-                FactRow(s.date, dateTime(a.at)),
-                FactRow(s.representative, widget.controller.displayName),
-                FactRow(s.customerWord, a.customer),
-                for (final line in data.$1)
-                  FactRow('${line.name} × ${line.quantity} (${line.reason})', money(line.credit)),
-                if (data.$3 case final before?) ...[
-                  const SizedBox(height: Space.s),
-                  Text(s.accountStatement, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  FactRow(s.previousBalance, balanceWords(s, before)),
-                  FactRow(s.thisCollection, money(a.amount)),
-                  FactRow(s.balanceAfter, balanceWords(s, before - a.amount), strong: true, last: true),
-                ] else
-                  FactRow(s.total, money(a.amount), strong: true, last: true),
-                ..._paperState(s, a.state),
-              ])),
+      body: Live<(List<ReturnedLine>, Letterhead, int?, LocalCustomer?)>(controller,
+          load: () async {
+            final field = controller.field;
+            final customers = await field.customers();
+            return (
+              a.kind == 'return' ? await field.returnedLines(a.id) : <ReturnedLine>[],
+              await _letterhead(controller, s),
+              a.kind == 'collection' ? await field.balanceBefore(a.id) : null,
+              customers.where((c) => c.customer.name == a.customer).firstOrNull?.customer,
+            );
+          },
+          builder: (context, data) {
+            final (returned, head, before, customer) = data;
+            final status = a.state;
+            return _SheetPage(
+                sheet: InvoiceSheet(
+              head: head,
+              title: switch (status) {
+                'rejected' => '$title — ${s.rejected}',
+                _ => title,
+              },
+              number: ltr(a.number),
+              customer: customer == null ? [(s.customerWord, a.customer)] : _customerFacts(s, customer),
+              details: [(s.date, dateTime(a.at)), (s.representative, controller.displayName)],
+              columns: ['#', s.product, s.quantity, s.total],
+              rows: [
+                for (final (i, line) in returned.indexed)
+                  ['${i + 1}', '${line.name} (${line.reason})', '${line.quantity}', money(line.credit)]
+              ],
+              totals: [(a.kind == 'return' ? s.total : s.thisCollection, money(a.amount))],
+              customerTitle: s.customerDetails,
+              detailsTitle: s.invoiceDetails,
+              statementTitle: before == null ? null : s.accountStatement,
+              statement: before == null || a.kind != 'collection'
+                  ? const []
+                  : [
+                      (s.previousBalance, balanceWords(s, before)),
+                      (s.thisCollection, money(a.amount)),
+                      (s.balanceAfter, balanceWords(s, before - a.amount)),
+                    ],
+              signatures: [s.representativeSignature, s.customerSignature],
+              note: status == 'approved' || status == 'rejected' ? null : s.awaitingReview,
+            ));
+          }),
     );
   }
 }
 
-/// Says on the paper itself when it does not count, or not yet.
-List<Widget> _paperState(Strings s, String state) => switch (state) {
-      'approved' => const [],
-      'rejected' => [PaperStamp(s.rejected)],
-      _ => [
-          const SizedBox(height: Space.s),
-          Text(s.awaitingReview, textAlign: TextAlign.center),
-        ],
-    };
-
-class ReceiptScreen extends StatefulWidget {
+class ReceiptScreen extends StatelessWidget {
   const ReceiptScreen(this.controller, this.invoiceId, {super.key});
   final RepController controller;
   final String invoiceId;
-
-  @override
-  State<ReceiptScreen> createState() => _ReceiptState();
-}
-
-class _ReceiptState extends State<ReceiptScreen> {
-  final _boundary = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.receipt)),
-      body: Live<(_Sale, Letterhead, String, int?)>(widget.controller,
+      body: Live<(_Sale, Letterhead, String, int?)>(controller,
           load: () async {
-            final field = widget.controller.field;
-            final sale = await field.invoice(widget.invoiceId);
-            final record = (await field.activity(customerId: sale.customer.id))
-                .where((a) => a.id == widget.invoiceId)
-                .firstOrNull;
+            final field = controller.field;
+            final sale = await field.invoice(invoiceId);
+            final record =
+                (await field.activity(customerId: sale.customer.id)).where((a) => a.id == invoiceId).firstOrNull;
             return (
               sale,
-              await _letterhead(widget.controller, s),
+              await _letterhead(controller, s),
               record?.state ?? '',
-              await field.balanceBefore(widget.invoiceId)
+              await field.balanceBefore(invoiceId)
             );
           },
           builder: (context, data) {
             final (sale, head, state, before) = data;
             final invoice = sale.invoice;
             final units = (jsonDecode(sale.unitNames) as Map<String, Object?>).cast<String, String>();
-            return _PaperPage(title: s.receipt, paper: _boundary, number: invoice.number, children: [
-              PaperHeading(
-                  head: head, title: '${s.invoiceWord} ${ltr(invoice.number)}'),
-              FactRow(s.date, dateTime(invoice.issuedAt)),
-              FactRow(s.representative, widget.controller.displayName),
-              FactRow(s.customerWord, sale.customer.name),
-              const SizedBox(height: Space.s),
-              for (final item in sale.items)
-                FactRow(
-                    '${item.productNameSnapshot}\n${item.unitQty} ${units[item.unitId] ?? ''} × ${money(item.unitPrice)}',
-                    money(item.lineTotal)),
-              if (invoice.discountTotal > 0) FactRow(s.discount, money(invoice.discountTotal)),
-              if (invoice.taxTotal > 0) FactRow(s.tax, money(invoice.taxTotal)),
-              FactRow(s.total, money(invoice.total), strong: true),
-              FactRow(s.paidNow, money(invoice.paid), last: invoice.total == invoice.paid),
-              if (invoice.total > invoice.paid)
-                FactRow(s.remaining, money(invoice.total - invoice.paid), last: before == null),
-              if (before != null) ...[
-                const SizedBox(height: Space.s),
-                Text(s.accountStatement, style: const TextStyle(fontWeight: FontWeight.w700)),
-                FactRow(s.previousBalance, balanceWords(s, before)),
-                FactRow(s.thisInvoice, money(invoice.total)),
-                FactRow(s.paidNow, money(invoice.paid)),
-                FactRow(s.balanceAfter, balanceWords(s, before + invoice.total - invoice.paid), strong: true, last: true),
+            return _SheetPage(
+                sheet: InvoiceSheet(
+              head: head,
+              title: state == 'rejected' ? '${s.invoiceWord} — ${s.rejected}' : s.invoiceWord,
+              number: ltr(invoice.number),
+              customer: _customerFacts(s, sale.customer),
+              details: [(s.date, dateTime(invoice.issuedAt)), (s.representative, controller.displayName)],
+              columns: _columns(s),
+              rows: [
+                for (final (i, item) in sale.items.indexed)
+                  [
+                    '${i + 1}',
+                    item.productNameSnapshot,
+                    units[item.unitId] ?? '',
+                    '${item.unitQty}',
+                    money(item.unitPrice),
+                    item.discount == 0 ? '–' : money(item.discount),
+                    item.tax == 0 ? '–' : money(item.tax),
+                    money(item.lineTotal),
+                  ]
               ],
-              ..._paperState(s, state),
-            ]);
+              totals: [
+                if (invoice.discountTotal > 0 || invoice.taxTotal > 0) (s.subtotal, money(invoice.total - invoice.taxTotal + invoice.discountTotal)),
+                if (invoice.discountTotal > 0) (s.discountWord, money(invoice.discountTotal)),
+                if (invoice.taxTotal > 0) (s.tax, money(invoice.taxTotal)),
+                (s.total, money(invoice.total)),
+              ],
+              settled: [
+                (s.paidWord, money(invoice.paid)),
+                (s.remainingWord, money(invoice.total - invoice.paid)),
+              ],
+              customerTitle: s.customerDetails,
+              detailsTitle: s.invoiceDetails,
+              statementTitle: before == null ? null : s.accountStatement,
+              statement: before == null ? const [] : _statement(s, before, invoice.total, paid: invoice.paid),
+              signatures: [s.representativeSignature, s.customerSignature],
+              note: state == 'approved' || state == 'rejected' ? null : s.awaitingReview,
+            ));
           }),
     );
   }
 }
 
-
 /// The office's invoice for a customer, on paper, to hand over as a PDF before
 /// it is delivered. What the customer owed is read from the phone's own books.
-class PreparedPaperScreen extends StatefulWidget {
+class PreparedPaperScreen extends StatelessWidget {
   const PreparedPaperScreen(this.controller, this.invoice, {super.key});
   final RepController controller;
   final OfficeInvoice invoice;
 
   @override
-  State<PreparedPaperScreen> createState() => _PreparedPaperState();
-}
-
-class _PreparedPaperState extends State<PreparedPaperScreen> {
-  final _paper = GlobalKey();
-
-  @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final invoice = widget.invoice;
     return Scaffold(
       appBar: AppBar(title: Text(s.invoiceWord)),
-      body: Live<(FieldCustomer, List<SaleProduct>, Letterhead)>(widget.controller,
+      body: Live<(FieldCustomer, List<SaleProduct>, Letterhead)>(controller,
           load: () async {
-            final field = widget.controller.field;
+            final field = controller.field;
             final customer = (await field.customers()).firstWhere((c) => c.customer.id == invoice.customerId);
-            return (customer, await field.products(inStockOnly: false), await _letterhead(widget.controller, s));
+            return (customer, await field.products(inStockOnly: false), await _letterhead(controller, s));
           },
           builder: (context, data) {
             final (row, products, head) = data;
             final byId = {for (final p in products) p.id: p};
-            final total = invoice.total;
-            final lines = <Widget>[];
-            for (final l in invoice.lines) {
+            final rows = <List<String>>[];
+            var gross = 0, discount = 0, tax = 0;
+            for (final (i, l) in invoice.lines.indexed) {
               final product = byId[l.productId];
               final unit = product?.units.where((u) => u.id == l.unitId).firstOrNull;
               final amounts = LineAmounts.of(
                   unitPrice: l.unitPrice, quantity: l.quantity, discount: l.discount, taxRateBp: product?.taxRateBp ?? 0);
-              lines.add(FactRow('${product?.name ?? ''}\n${l.quantity} ${unit?.name ?? ''} × ${money(l.unitPrice)}',
-                  money(amounts.total)));
+              gross += amounts.gross;
+              discount += amounts.discount;
+              tax += amounts.tax;
+              rows.add([
+                '${i + 1}',
+                product?.name ?? '',
+                unit?.name ?? '',
+                '${l.quantity}',
+                money(l.unitPrice),
+                l.discount == 0 ? '–' : money(l.discount),
+                amounts.tax == 0 ? '–' : money(amounts.tax),
+                money(amounts.total),
+              ]);
             }
-            // The phone's balance already counts nothing of this invoice: it is not delivered yet.
             final before = row.balance;
-            return _PaperPage(title: s.invoiceWord, paper: _paper, number: invoice.number, children: [
-              PaperHeading(head: head, title: '${s.invoiceWord} ${ltr(invoice.number)}'),
-              FactRow(s.date, dateTime(DateTime.now().millisecondsSinceEpoch)),
-              FactRow(s.representative, widget.controller.displayName),
-              FactRow(s.customerWord, row.customer.name),
-              const SizedBox(height: Space.s),
-              ...lines,
-              FactRow(s.total, money(total), strong: true),
-              const SizedBox(height: Space.s),
-              Text(s.accountStatement, style: const TextStyle(fontWeight: FontWeight.w700)),
-              FactRow(s.previousBalance, balanceWords(s, before)),
-              FactRow(s.thisInvoice, money(total)),
-              FactRow(s.balanceAfter, balanceWords(s, before + total), strong: true, last: true),
-            ]);
+            return _SheetPage(
+                sheet: InvoiceSheet(
+              head: head,
+              title: s.invoiceWord,
+              number: ltr(invoice.number),
+              customer: _customerFacts(s, row.customer),
+              details: [(s.date, dateTime(DateTime.now().millisecondsSinceEpoch)), (s.representative, controller.displayName)],
+              columns: _columns(s),
+              rows: rows,
+              totals: [
+                if (discount > 0 || tax > 0) (s.subtotal, money(gross)),
+                if (discount > 0) (s.discountWord, money(discount)),
+                if (tax > 0) (s.tax, money(tax)),
+                (s.total, money(invoice.total)),
+              ],
+              customerTitle: s.customerDetails,
+              detailsTitle: s.invoiceDetails,
+              statementTitle: s.accountStatement,
+              statement: [
+                (s.previousBalance, balanceWords(s, before)),
+                (s.thisInvoice, money(invoice.total)),
+                (s.balanceAfter, balanceWords(s, before + invoice.total)),
+              ],
+              blanks: [s.paidWord, s.remainingWord],
+              signatures: [s.representativeSignature, s.customerSignature],
+              note: invoice.note,
+            ));
           }),
     );
   }

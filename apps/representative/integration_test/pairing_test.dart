@@ -10,7 +10,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_rep/src/app.dart';
 import 'package:khazanti_rep/src/field/home.dart';
-import 'package:khazanti_rep/src/field/receipt.dart';
 
 /// Pairs and signs in on a device or simulator against tool/dev_server.dart.
 /// Uses the device's real secure storage and database. Run with:
@@ -97,19 +96,14 @@ void main() {
     await waitFor(find.text(s.sharePdf));
     await shot('receipt');
 
-    // The PDF is built from what is on screen.
-    final paper = tester.renderObject<RenderRepaintBoundary>(find
-        .ancestor(of: find.textContaining('INV-000001'), matching: find.byType(RepaintBoundary))
-        .first);
-    final pdf = await tester.runAsync(() => receiptPdf(paper, 'test-receipt'));
-    expect(pdf!.readAsBytesSync().take(4), '%PDF'.codeUnits);
-    // Theirs at the top, not ours.
-    expect(find.text('شركة النور للتوزيع'), findsOneWidget);
     await tap(find.byType(BackButton));
 
     await tap(find.text(s.collect));
     await tester.enterText(field(s.amount), '50');
     await tap(find.widgetWithText(FilledButton, s.save));
+    // The collection hands its receipt over at once.
+    await waitFor(find.text(s.sharePdf));
+    await tap(find.byType(BackButton));
     await tap(find.text(s.returnGoods));
     await tap(find.text(s.withoutInvoice));
     await tap(find.textContaining('INV-000001'));

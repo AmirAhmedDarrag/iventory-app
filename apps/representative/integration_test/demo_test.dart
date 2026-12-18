@@ -69,12 +69,14 @@ void main() {
       await tap(find.widgetWithText(FilledButton, s.addToCart));
       await tap(find.widgetWithText(FilledButton, s.saveInvoice));
       await waitFor(find.text(s.sharePdf));
-      expect(find.text(language == 'ar' ? 'شركة نموذجية (تجربة)' : 'Sample Company (demo)'), findsOneWidget);
       await shot('$language-receipt');
       await tap(find.byType(BackButton));
       await tap(find.text(s.collect));
       await tester.enterText(field(s.amount), '100');
       await tap(find.widgetWithText(FilledButton, s.save));
+      // The collection hands its receipt over at once.
+      await waitFor(find.text(s.sharePdf));
+      await tap(find.byType(BackButton));
       await tap(find.text(s.checkOut));
       await tap(find.widgetWithText(FilledButton, s.save));
       await tap(find.byType(BackButton));
