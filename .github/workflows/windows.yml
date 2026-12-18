@@ -10,7 +10,7 @@ on:
       - apps/desktop/windows/**
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -122,6 +122,16 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pictures" | Out-Null
           Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter 'khazanti-*.png' | Copy-Item -Destination "$env:RUNNER_TEMP\pictures"
+
+      # A draft release keeps the installer when the artifact storage is full. It is not published.
+      - name: Keep the installer in a draft release
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String -Path apps/desktop/pubspec.yaml -Pattern '^version: ([0-9.+]+)').Matches[0].Groups[1].Value
+          $tag = "windows-$version-run$env:GITHUB_RUN_NUMBER"
+          gh release create $tag (Get-ChildItem "$env:RUNNER_TEMP\installer\*.exe").FullName --draft --title "Windows desktop $version" --notes "Installer built by GitHub, not published." --target $env:GITHUB_SHA
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
