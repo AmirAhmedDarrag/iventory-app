@@ -2,6 +2,11 @@
 
 ## Unreleased
 ### Added
+- **1.3.0 of the desktop and the representative app.**
+- Every invoice and receipt carries the customer's account statement: previous balance, this paper, what was paid, and the total due now.
+- The representative's papers (sale and collection receipts, returns, and the office's invoice before delivery) use the same layout as the office's: boxed details, dark table head, boxed totals and the logo as a faint watermark. A collection opens its receipt as soon as it is saved, and the invoice can be shared as a PDF.
+- On the desktop an invoice is seen first in a preview, with WhatsApp, save as PDF and print buttons; nothing is saved or sent until one is pressed.
+- Warehouses, suppliers, units, categories, brands, expenses, expense categories and staff names can be edited.
 - **1.2.0 of the three applications.**
 - The Windows desktop and its installer, built and tested by GitHub. One copy opens at a time, the window fits small screens, and the installer lets phones through the firewall on private networks.
 - "Forgot your username or password?" on the desktop's sign-in page: the owner sends a recovery code, the product owner signs an answer in License Administration, and the owner sees the username and chooses a new password. Works offline, once, on that computer only.

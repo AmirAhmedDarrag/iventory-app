@@ -4,7 +4,9 @@
 
 | Build | State |
 |---|---|
+| macOS desktop 1.3.0 (code 5) (Intel and Apple silicon), `dist/khazanti-desktop-1.3.0-macos.dmg`; built 2026-12-18, signed ad hoc only, not notarized; 1.2.0 below was the earlier build |
 | macOS desktop 1.2.0 (Intel and Apple silicon) | built in release mode with the owner's public key; 1.0.0 was seen to start, 1.2.0 was not started outside the tests; not yet activated with a licence from the owner's phone; signed ad hoc only, not notarized |
+| Android representative 1.3.0 (code 5), `dist/khazanti-rep-1.3.0.apk` and the Google Play bundle `store/google-play/khazanti-rep-1.3.0-5.aab`; built 2026-12-18, signed with the representative key (certificate `05f10cd3…8d93209f`), not yet opened on a device |
 | Android representative 1.2.0 and admin 1.2.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
 | Google Play bundle of the representative 1.2.0 (code 4) | built and signed with the representative key; target API 36, native code aligned for 16 KB pages; not uploaded. Everything for the listing is in [`store/google-play`](../store/google-play/README.txt) |
 | iOS representative and admin | compile in release mode without signing; no installable file |
