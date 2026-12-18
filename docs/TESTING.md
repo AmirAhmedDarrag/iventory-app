@@ -14,7 +14,7 @@ Desktop screens on macOS, with temporary data:
 cd apps/desktop && flutter test integration_test/foundation_test.dart -d macos
 ```
 ```bash
-cd apps/desktop && flutter test integration_test/business_test.dart -d macos
+cd apps/desktop && flutter test integration_test/screens_test.dart -d macos
 ```
 On Windows, `.github/workflows/windows.yml` runs the tests of the packages and the desktop, the three screen runs, and an install, open and uninstall of the installer.
 
