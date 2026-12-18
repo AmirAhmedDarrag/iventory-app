@@ -287,7 +287,7 @@ void main() {
     await choose(s.product, 'سكر 1 كجم (SKU-2)');
     await type(s.quantity, '5');
     await type(s.discount, '10');
-    await choose(s.paidInFull, s.paidPart);
+    await choose(s.paidNothing, s.paidPart);
     await type(s.paidWord, '300');
     await shot('office-sale-form');
     // Saving opens the computer's file dialog, which a test cannot answer, so

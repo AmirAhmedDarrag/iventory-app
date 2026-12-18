@@ -163,7 +163,6 @@ void main() {
     await tap(button(s.addCustomer));
     await type(s.name, 'بقالة النور');
     await type(s.phone, '01000000000');
-    await type(s.creditLimit, '5000');
     await save();
     await waitFor(find.text('بقالة النور'));
     await shot('customers');
