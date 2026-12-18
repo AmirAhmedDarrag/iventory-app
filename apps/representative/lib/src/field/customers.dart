@@ -130,7 +130,14 @@ class CustomerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     Future<void> open(Widget screen) async {
-      if (await push<Object>(context, screen) != null) controller.changed();
+      final result = await push<Object>(context, screen);
+      if (result == null) return;
+      controller.changed();
+      // A collection hands the customer its paper at once.
+      if (screen is CollectForm && result is String && context.mounted) {
+        final made = (await controller.field.activity(customerId: customerId)).where((a) => a.id == result).firstOrNull;
+        if (made != null && context.mounted) await push<void>(context, DocumentScreen(controller, made));
+      }
     }
 
     Future<void> sell(LocalCustomer customer, [OfficeInvoice? office]) async {
@@ -179,6 +186,11 @@ class CustomerPage extends StatelessWidget {
                     Text(money(office.total), style: context.type.titleLarge),
                   ]),
                   const SizedBox(height: Space.sm),
+                  OutlinedButton.icon(
+                      onPressed: () => push<void>(context, PreparedPaperScreen(controller, office)),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text(s.viewInvoicePdf)),
+                  const SizedBox(height: Space.xs),
                   FilledButton.icon(
                       onPressed: () => sell(customer, office),
                       icon: const Icon(Icons.fact_check_outlined),

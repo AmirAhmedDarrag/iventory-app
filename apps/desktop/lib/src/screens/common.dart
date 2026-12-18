@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,6 +85,98 @@ Future<void> saveFile(BuildContext context, String name, List<int> bytes, {bool 
     }
   }
   messenger.showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Opens the file in the computer's own reader, which is where it is printed from.
+Future<void> printFile(BuildContext context, String name, List<int> bytes) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final s = Strings.of(context);
+  try {
+    final folder = await Directory(p.join((await getTemporaryDirectory()).path, 'print')).create(recursive: true);
+    final file = await File(p.join(folder.path, name)).writeAsBytes(bytes, flush: true);
+    await Process.start(Platform.isWindows ? 'explorer.exe' : 'open', [file.path], mode: ProcessStartMode.detached);
+  } on Object catch (error, stack) {
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
+  }
+}
+
+/// A paper is seen here first. Nothing is saved, sent or printed until one of
+/// the buttons is pressed.
+Future<void> showPaperPreview(BuildContext context,
+    {required String name,
+    required List<int> bytes,
+    required List<Uint8List> pages,
+    String? phone,
+    String? text}) {
+  final s = Strings.of(context);
+  return showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+            title: Text(name.replaceAll('.pdf', '')),
+            content: SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (final page in pages)
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(border: Border.all(color: Colors.black26)),
+                            child: Image.memory(page, fit: BoxFit.fitWidth))),
+                ]),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
+              OutlinedButton.icon(
+                  onPressed: () => shareWhatsapp(dialog, name, bytes, phone: phone, text: text),
+                  icon: const Icon(Icons.chat_outlined),
+                  label: Text(s.shareWhatsapp)),
+              OutlinedButton.icon(
+                  onPressed: () => saveFile(dialog, name, bytes),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(s.savePdf)),
+              FilledButton.icon(
+                  onPressed: () => printFile(dialog, name, bytes),
+                  icon: const Icon(Icons.print_outlined),
+                  label: Text(s.printInvoice)),
+            ],
+          ));
+}
+
+/// The international form of a phone number as WhatsApp wants it: digits only,
+/// with Egypt's code for a number that begins with a zero.
+String? whatsappNumber(String? phone) {
+  var digits = (phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return null;
+  if (digits.startsWith('00')) digits = digits.substring(2);
+  if (digits.startsWith('0')) digits = '20${digits.substring(1)}';
+  return digits;
+}
+
+/// WhatsApp cannot be handed a file from outside, so the PDF is copied to the
+/// clipboard and the customer's chat is opened: paste, then send.
+Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {String? phone, String? text}) async {
+  final s = Strings.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final folder = await Directory(p.join((await getTemporaryDirectory()).path, 'whatsapp')).create(recursive: true);
+    final file = await File(p.join(folder.path, name)).writeAsBytes(bytes, flush: true);
+    if (Platform.isWindows) {
+      await Process.run('powershell', ['-NoProfile', '-Command', "Set-Clipboard -LiteralPath '${file.path.replaceAll("'", "''")}'"]);
+    } else if (Platform.isMacOS) {
+      await Process.run('osascript', ['-e', 'set the clipboard to (POSIX file "${file.path}")']);
+    }
+    final number = whatsappNumber(phone);
+    final url = 'https://wa.me/${number ?? ''}${text == null ? '' : '?text=${Uri.encodeComponent(text)}'}';
+    await Process.start(Platform.isWindows ? 'rundll32' : 'open', [if (Platform.isWindows) 'url.dll,FileProtocolHandler', url],
+        mode: ProcessStartMode.detached);
+    messenger.showSnackBar(SnackBar(content: Text(number == null ? s.whatsappNoPhone : s.whatsappPasteHint), duration: const Duration(seconds: 8)));
+  } on Object catch (error, stack) {
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
+  }
 }
 
 String recordErrorText(Strings s, Object error) => switch (error) {

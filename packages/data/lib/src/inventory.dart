@@ -81,21 +81,33 @@ class Inventory extends Repository {
 
   // Warehouses and suppliers
 
-  Future<String> saveWarehouse(Actor actor, {required String code, required String name, String? address}) =>
+  /// Adds a warehouse, or changes the one with [id].
+  Future<String> saveWarehouse(Actor actor,
+          {required String code, required String name, String? address, String? id}) =>
       change(actor, Permission.inventoryManage, () async {
+        final old = id;
         final normalized = Repository.need(code, 'code').toUpperCase();
         final taken =
             await (db.select(db.warehouses)..where((w) => w.code.equals(normalized))).getSingleOrNull();
-        if (taken != null) throw const RecordException(RecordError.duplicate, 'code');
-        final id = newId();
+        if (taken != null && taken.id != old) throw const RecordException(RecordError.duplicate, 'code');
+        if (old != null) {
+          await (db.update(db.warehouses)..where((w) => w.id.equals(old))).write(WarehousesCompanion(
+              code: Value(normalized),
+              name: Value(Repository.need(name, 'name')),
+              address: Value(Repository.optional(address)),
+              updatedAt: Value(now)));
+          await log(actor, 'warehouse.updated', 'warehouse', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.warehouses).insert(WarehousesCompanion.insert(
-            id: id,
+            id: fresh,
             code: normalized,
             name: Repository.need(name, 'name'),
             address: Value(Repository.optional(address)),
             updatedAt: now));
-        await log(actor, 'warehouse.created', 'warehouse', id);
-        return id;
+        await log(actor, 'warehouse.created', 'warehouse', fresh);
+        return fresh;
       });
 
   Future<List<Warehouse>> warehouses() => (db.select(db.warehouses)
@@ -103,16 +115,26 @@ class Inventory extends Repository {
         ..orderBy([(w) => OrderingTerm.asc(w.code)]))
       .get();
 
-  Future<String> saveSupplier(Actor actor, {required String name, String? phone}) =>
+  /// Adds a supplier, or changes the one with [id].
+  Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
       change(actor, Permission.inventoryManage, () async {
-        final id = newId();
+        final old = id;
+        if (old != null) {
+          await (db.update(db.suppliers)..where((x) => x.id.equals(old))).write(SuppliersCompanion(
+              name: Value(Repository.need(name, 'name')),
+              phone: Value(Repository.optional(phone)),
+              updatedAt: Value(now)));
+          await log(actor, 'supplier.updated', 'supplier', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.suppliers).insert(SuppliersCompanion.insert(
-            id: id,
+            id: fresh,
             name: Repository.need(name, 'name'),
             phone: Value(Repository.optional(phone)),
             updatedAt: now));
-        await log(actor, 'supplier.created', 'supplier', id);
-        return id;
+        await log(actor, 'supplier.created', 'supplier', fresh);
+        return fresh;
       });
 
   Future<List<Supplier>> suppliers() => (db.select(db.suppliers)

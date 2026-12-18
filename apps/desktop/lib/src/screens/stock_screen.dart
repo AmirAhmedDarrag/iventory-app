@@ -52,18 +52,18 @@ class _StockState extends ConsumerState<StockScreen> {
     );
   }
 
-  Future<void> _addWarehouse() async {
+  Future<void> _addWarehouse([Warehouse? old]) async {
     final s = Strings.of(context);
-    final code = TextEditingController();
-    final name = TextEditingController();
-    final address = TextEditingController();
+    final code = TextEditingController(text: old?.code);
+    final name = TextEditingController(text: old?.name);
+    final address = TextEditingController(text: old?.address);
     String? id;
     await showForm(
         context,
         FormDialog(
-          title: s.addWarehouse,
+          title: old == null ? s.addWarehouse : s.editWarehouse,
           onSave: () async => id = await ref.services.inventory
-              .saveWarehouse(ref.actor, code: code.text, name: name.text, address: address.text),
+              .saveWarehouse(ref.actor, code: code.text, name: name.text, address: address.text, id: old?.id),
           children: [field(code, s.warehouseCode), field(name, s.name), field(address, s.address)],
         ));
     if (id != null) _warehouse = id;
@@ -141,6 +141,11 @@ class _StockState extends ConsumerState<StockScreen> {
                           value: _warehouse,
                           options: warehouses,
                           onChanged: (v) => setState(() => _warehouse = v))),
+                  if (may && _warehouse != null)
+                    IconButton(
+                        tooltip: s.editWarehouse,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _addWarehouse(data.warehouses.firstWhere((w) => w.id == _warehouse))),
                   const SizedBox(width: Space.sm),
                   Expanded(
                       child: SearchField(
@@ -338,6 +343,7 @@ class _ReceiveState extends ConsumerState<_ReceiveDialog> {
   final _cost = TextEditingController();
   final _batch = TextEditingController();
   Map<String, String> _suppliers = {};
+  Map<String, Supplier> _supplierRows = {};
   Map<String, Product> _products = {};
   List<ProductUnitDetail> _units = [];
   String? _supplier, _product, _unit, _expiry, _lineError;
@@ -363,6 +369,7 @@ class _ReceiveState extends ConsumerState<_ReceiveDialog> {
     if (!mounted) return;
     setState(() {
       _suppliers = {for (final x in suppliers) x.id: x.name};
+      _supplierRows = {for (final x in suppliers) x.id: x};
       _products = {for (final p in products) if (p.status == 'active') p.id: p};
     });
   }
@@ -377,17 +384,17 @@ class _ReceiveState extends ConsumerState<_ReceiveDialog> {
     });
   }
 
-  Future<void> _newSupplier() async {
+  Future<void> _newSupplier([Supplier? old]) async {
     final s = Strings.of(context);
-    final name = TextEditingController();
-    final phone = TextEditingController();
+    final name = TextEditingController(text: old?.name);
+    final phone = TextEditingController(text: old?.phone);
     String? id;
     await showForm(
         context,
         FormDialog(
-          title: s.newSupplier,
+          title: old == null ? s.newSupplier : s.editSupplier,
           onSave: () async => id =
-              await ref.services.inventory.saveSupplier(ref.actor, name: name.text, phone: phone.text),
+              await ref.services.inventory.saveSupplier(ref.actor, name: name.text, phone: phone.text, id: old?.id),
           children: [field(name, s.name), field(phone, s.phone)],
         ));
     if (id == null) return;
@@ -462,7 +469,14 @@ class _ReceiveState extends ConsumerState<_ReceiveDialog> {
             options: _suppliers,
             addTooltip: s.newSupplier,
             onAdd: _newSupplier,
-            onChanged: (v) => _supplier = v),
+            onChanged: (v) => setState(() => _supplier = v)),
+        if (_supplier != null)
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                  onPressed: () => _newSupplier(_supplierRows[_supplier]),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(s.editSupplier))),
         for (final (i, l) in _lines.indexed)
           ListTile(
               dense: true,

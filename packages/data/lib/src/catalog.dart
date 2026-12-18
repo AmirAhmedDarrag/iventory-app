@@ -55,36 +55,64 @@ class Catalog extends Repository {
 
   static const defaultBatch = '-';
 
-  Future<String> saveUnit(Actor actor, {required String nameAr, required String nameEn, required String symbol}) =>
+  /// Adds a unit, or renames the one with [id].
+  Future<String> saveUnit(Actor actor,
+          {required String nameAr, required String nameEn, required String symbol, String? id}) =>
       change(actor, Permission.catalogManage, () async {
-        final id = newId();
+        final old = id;
+        if (old != null) {
+          await (db.update(db.units)..where((u) => u.id.equals(old))).write(UnitsCompanion(
+              nameAr: Value(Repository.need(nameAr, 'nameAr')),
+              nameEn: Value(Repository.need(nameEn, 'nameEn')),
+              symbol: Value(Repository.need(symbol, 'symbol')),
+              updatedAt: Value(now)));
+          await log(actor, 'unit.updated', 'unit', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.units).insert(UnitsCompanion.insert(
-            id: id,
+            id: fresh,
             nameAr: Repository.need(nameAr, 'nameAr'),
             nameEn: Repository.need(nameEn, 'nameEn'),
             symbol: Repository.need(symbol, 'symbol'),
             updatedAt: now));
-        await log(actor, 'unit.created', 'unit', id);
-        return id;
+        await log(actor, 'unit.created', 'unit', fresh);
+        return fresh;
       });
 
   Future<List<Unit>> units() => (db.select(db.units)..orderBy([(u) => OrderingTerm.asc(u.nameAr)])).get();
 
-  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
-        final id = newId();
+  Future<String> saveCategory(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.catalogManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.categories)..where((c) => c.id.equals(old)))
+              .write(CategoriesCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'category.updated', 'category', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.categories).insert(
-            CategoriesCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'category.created', 'category', id);
-        return id;
+            CategoriesCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'category.created', 'category', fresh);
+        return fresh;
       });
 
-  Future<String> saveBrand(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
-        final id = newId();
+  Future<String> saveBrand(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.catalogManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.brands)..where((b) => b.id.equals(old)))
+              .write(BrandsCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'brand.updated', 'brand', old);
+          return old;
+        }
+        final fresh = newId();
         await db
             .into(db.brands)
-            .insert(BrandsCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'brand.created', 'brand', id);
-        return id;
+            .insert(BrandsCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'brand.created', 'brand', fresh);
+        return fresh;
       });
 
   Future<List<Category>> categories() =>

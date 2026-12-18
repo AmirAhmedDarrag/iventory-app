@@ -25,6 +25,7 @@ typedef _Voucher = ({
   bool expense,
   String party,
   String note,
+  String categoryId,
 });
 
 class FinanceScreen extends ConsumerStatefulWidget {
@@ -105,6 +106,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
           expense: false,
           party: customers[c.customerId] ?? '',
           note: c.bankReference ?? '',
+          categoryId: '',
         ),
       for (final e in await _finance.expenses())
         (
@@ -116,6 +118,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
           expense: true,
           party: categories[e.categoryId] ?? '',
           note: e.description ?? '',
+          categoryId: e.categoryId,
         ),
     ]..sort((a, b) => b.at.compareTo(a.at));
   }
@@ -162,6 +165,34 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
         },
       );
 
+  Future<void> _editExpense(_Voucher v) async {
+    final s = Strings.of(context);
+    final categories = {for (final c in await _finance.categories()) c.id: c.nameAr};
+    if (!mounted) return;
+    final description = TextEditingController(text: v.note);
+    var category = categories.containsKey(v.categoryId) ? v.categoryId : null;
+    final done = await showForm(
+        context,
+        StatefulBuilder(
+            builder: (context, setState) => FormDialog(
+                  title: '${s.editExpense} ${code(v.number)}',
+                  onSave: () async {
+                    if (category == null) throw const RecordException(RecordError.required, 'category');
+                    await _finance.editExpense(ref.actor, v.id, categoryId: category!, description: description.text);
+                  },
+                  children: [
+                    Choice<String>(
+                        label: s.category,
+                        value: category,
+                        options: categories,
+                        onChanged: (c) => setState(() => category = c)),
+                    field(description, s.description),
+                  ],
+                )));
+    description.dispose();
+    if (done) _reload();
+  }
+
   Widget _voucherList(Strings s) => Loaded<List<_Voucher>>(
         key: ValueKey(_round),
         load: _vouchers,
@@ -194,7 +225,13 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
               Col(
                   s.condition,
                   (context, v) => v.status == 'posted'
-                      ? TextButton(
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (v.expense)
+                            IconButton(
+                                tooltip: s.editExpense,
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => _editExpense(v)),
+                          TextButton(
                           onPressed: () async {
                             if (await askReason(
                                 context,
@@ -205,9 +242,10 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
                               _reload();
                             }
                           },
-                          child: Text(s.reverseInvoice))
+                          child: Text(s.reverseInvoice)),
+                        ])
                       : _status(s, v.status),
-                  width: 150,
+                  width: 190,
                   flex: 0,
                   numeric: true),
             ],
@@ -335,8 +373,8 @@ class _InvoicesState extends ConsumerState<_Invoices> {
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
           FilledButton.icon(
               onPressed: () => printInvoice(dialog, ref, invoice.id),
-              icon: const Icon(Icons.print_outlined),
-              label: Text(s.printInvoice)),
+              icon: const Icon(Icons.visibility_outlined),
+              label: Text(s.viewInvoice)),
         ],
       ),
     );
@@ -511,6 +549,16 @@ class _VoucherPaper extends StatefulWidget {
 class _VoucherPaperState extends State<_VoucherPaper> {
   final _paper = GlobalKey();
 
+  Future<void> _whatsapp() async {
+    final bytes = await paperPdf(_paper.currentContext!.findRenderObject()! as RenderRepaintBoundary);
+    if (mounted) await shareWhatsapp(context, '${widget.voucher.number}.pdf', bytes, text: widget.voucher.number);
+  }
+
+  Future<void> _print() async {
+    final bytes = await paperPdf(_paper.currentContext!.findRenderObject()! as RenderRepaintBoundary);
+    if (mounted) await printFile(context, '${widget.voucher.number}.pdf', bytes);
+  }
+
   Future<void> _save() async {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -552,7 +600,9 @@ class _VoucherPaperState extends State<_VoucherPaper> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close)),
-        FilledButton(onPressed: _save, child: Text(s.savePdf)),
+        OutlinedButton.icon(onPressed: _whatsapp, icon: const Icon(Icons.chat_outlined), label: Text(s.shareWhatsapp)),
+        OutlinedButton.icon(onPressed: _save, icon: const Icon(Icons.save_alt), label: Text(s.savePdf)),
+        FilledButton.icon(onPressed: _print, icon: const Icon(Icons.print_outlined), label: Text(s.printInvoice)),
       ],
     );
   }

@@ -21,6 +21,10 @@ class InvoiceSheet {
     required this.rows,
     required this.totals,
     this.settled = const [],
+    this.statement = const [],
+    this.statementTitle,
+    this.customerTitle,
+    this.detailsTitle,
     this.blanks = const [],
     required this.signatures,
     this.note,
@@ -42,6 +46,13 @@ class InvoiceSheet {
   /// Under it: what has been paid and what is left.
   final List<(String, String)> settled;
 
+  /// The customer's account: what was owed, this paper, what is owed now. The last one is bold.
+  final List<(String, String)> statement;
+  final String? statementTitle;
+
+  /// Small headings over the two boxes under the letterhead.
+  final String? customerTitle, detailsTitle;
+
   /// Filled in by hand at the customer's.
   final List<String> blanks;
   final List<String> signatures;
@@ -51,12 +62,15 @@ class InvoiceSheet {
 /// Invoices on upright A4, each beginning on its own page, the table heading
 /// repeated when one runs on. Drawn as pictures like [tablePdf], and in ink that
 /// also reads on a black-and-white printer.
-Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToLeft, required String title}) async {
+///
+/// [onPage] is given each page's picture as it is made, to show it on the screen.
+Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets,
+    {required bool rightToLeft, required String title, void Function(Uint8List png)? onPage}) async {
   const format = PdfPageFormat.a4;
   const scale = 2.5, margin = 36.0, headRow = 24.0, pad = 6.0;
   final width = format.width, height = format.height, inner = width - 2 * margin;
   final direction = rightToLeft ? TextDirection.rtl : TextDirection.ltr;
-  const soft = Color(0xFF4C6269), faint = Color(0xFFB9C6C9), band = Color(0xFFEEF3F3);
+  const soft = Color(0xFF4C6269), faint = Color(0xFFB9C6C9);
 
   TextPainter words(String text, double space,
           {double size = 10, FontWeight weight = FontWeight.w400, Color color = Palette.ink, TextAlign align = TextAlign.start, int lines = 1}) =>
@@ -104,7 +118,7 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
     final underName = 30.0 + (fits ? 28 : 40);
     final ruleAt = max(92.0, underName + small.length * 14 + 8);
 
-    final weights = [for (var i = 0; i < sheet.columns.length; i++) i == 0 ? .5 : i == 1 ? 4.2 : 1.35];
+    final weights = [for (var i = 0; i < sheet.columns.length; i++) i == 0 ? .8 : i == 1 ? 4.1 : 1.35];
     final sum = weights.reduce((a, b) => a + b);
     final widths = [for (final w in weights) inner * w / sum];
     double rowHeight(List<String> row) {
@@ -116,9 +130,12 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
 
     // Lay the rows out on pages before drawing, so "1 / 3" is known.
     final facts = max(sheet.customer.length, sheet.details.length);
-    final firstTop = ruleAt + 28 + facts * 24;
+    final boxHeight = 28.0 + facts * 22;
+    final firstTop = ruleAt + 16 + boxHeight + 18;
     const nextTop = 92.0, foot = 44.0;
-    final closing = 36.0 + (sheet.totals.length + sheet.settled.length) * 20 + sheet.blanks.length * 4 + (sheet.note == null ? 0 : 34) + 74;
+    final sumHeight = (sheet.totals.length + sheet.settled.length) * 22.0 + 6;
+    final accountHeight = sheet.statement.isEmpty ? 0.0 : 24.0 + sheet.statement.length * 22 + 6;
+    final closing = 30.0 + max(sumHeight, accountHeight) + (sheet.blanks.isEmpty ? 0 : 38) + (sheet.note == null ? 0 : 34) + 74;
     final pages = <List<List<String>>>[[]];
     var y = firstTop + headRow;
     for (final row in sheet.rows) {
@@ -139,6 +156,17 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
       final canvas = ui.Canvas(recorder)
         ..scale(scale)
         ..drawRect(ui.Rect.fromLTWH(0, 0, width, height), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+      // The logo again, large and faint, behind everything; light enough to print on any paper.
+      if (logo case final logo?) {
+        final size = applyBoxFit(BoxFit.contain, ui.Size(logo.width * 1.0, logo.height * 1.0), const ui.Size(340, 340)).destination;
+        canvas.drawImageRect(
+            logo,
+            ui.Rect.fromLTWH(0, 0, logo.width * 1.0, logo.height * 1.0),
+            ui.Rect.fromLTWH((width - size.width) / 2, (height - size.height) / 2 + 20, size.width, size.height),
+            ui.Paint()
+              ..filterQuality = ui.FilterQuality.medium
+              ..colorFilter = const ColorFilter.mode(Color(0x0DFFFFFF), BlendMode.modulate));
+      }
       void write(String text, double from, double top, double space,
           {double size = 10, FontWeight weight = FontWeight.w400, Color color = Palette.ink, TextAlign align = TextAlign.start, int lines = 1}) {
         words(text, space, size: size, weight: weight, color: color, align: align, lines: lines)
@@ -176,10 +204,23 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
       double top;
       if (page == 0) {
         rule(ruleAt, thick: 1.6, color: Palette.ink);
+        final boxWidth = half - 8;
         for (final (column, facts) in [sheet.customer, sheet.details].indexed) {
+          final from = column * (half + 8);
+          final left = x(from, boxWidth);
+          canvas.drawRRect(
+              ui.RRect.fromRectAndRadius(ui.Rect.fromLTWH(left, ruleAt + 16, boxWidth, boxHeight), const ui.Radius.circular(5)),
+              ui.Paint()
+                ..style = ui.PaintingStyle.stroke
+                ..strokeWidth = .8
+                ..color = faint);
+          if (column == 0 ? sheet.customerTitle != null : sheet.detailsTitle != null) {
+            write(column == 0 ? sheet.customerTitle! : sheet.detailsTitle!, from + 10, ruleAt + 22, boxWidth - 20,
+                size: 8.5, weight: FontWeight.w700, color: soft);
+          }
           for (final (i, (label, value)) in facts.indexed) {
-            write(label, column * half, ruleAt + 12 + i * 24, 72, size: 9, color: soft);
-            write(value, column * half + 74, ruleAt + 10 + i * 24, half - 84,
+            write(label, from + 10, ruleAt + 40 + i * 22, 62, size: 9, color: soft);
+            write(value, from + 74, ruleAt + 38 + i * 22, boxWidth - 84,
                 size: 10.5, weight: i == 0 ? FontWeight.w700 : FontWeight.w500, lines: 1);
           }
         }
@@ -190,13 +231,15 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
       }
 
       if (rows.isNotEmpty) {
-        canvas.drawRect(ui.Rect.fromLTWH(margin, top, inner, headRow), ui.Paint()..color = band);
-        rule(top, color: Palette.ink, thick: 1);
+        canvas.drawRect(ui.Rect.fromLTWH(margin, top, inner, headRow), ui.Paint()..color = Palette.ink);
         void cells(List<String> row, double top, {bool head = false}) {
           var from = 0.0;
           for (final (i, cell) in row.indexed) {
-            write(cell, from + pad, top + 5, widths[i] - 2 * pad,
+            // The line's number has little room: two digits must fit.
+            final gap = i == 0 ? 2.0 : pad;
+            write(cell, from + gap, top + 5, widths[i] - 2 * gap,
                 size: head ? 9 : 10,
+                color: head ? const Color(0xFFFFFFFF) : Palette.ink,
                 weight: head || i == row.length - 1 ? FontWeight.w700 : FontWeight.w400,
                 align: i == 1 ? TextAlign.start : TextAlign.center,
                 lines: !head && i == 1 ? 3 : 1);
@@ -206,35 +249,86 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
 
         cells(sheet.columns, top, head: true);
         top += headRow;
-        rule(top, color: Palette.ink, thick: 1);
         for (final row in rows) {
+          final tall = rowHeight(row);
+          if (index.isOdd) {
+            canvas.drawRect(ui.Rect.fromLTWH(margin, top, inner, tall), ui.Paint()..color = const Color(0x120A2E38));
+          }
           cells(['${++index}', ...row.skip(1)], top);
-          top += rowHeight(row);
+          top += tall;
           rule(top);
         }
+        rule(top, color: Palette.ink, thick: 1);
       }
 
       if (page == pages.length - 1) {
-        top += 14;
+        top += 16;
         final begin = top;
-        const box = 218.0;
-        for (final (i, (label, value)) in [...sheet.totals, ...sheet.settled].indexed) {
+        const box = 226.0;
+        final frame = ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = .8
+          ..color = faint;
+        void boxed(double from, double top, double height) => canvas.drawRRect(
+            ui.RRect.fromRectAndRadius(ui.Rect.fromLTWH(x(from, box), top, box, height), const ui.Radius.circular(5)), frame);
+
+        // What is owed on this paper, at the end of the line.
+        final sums = [...sheet.totals, ...sheet.settled];
+        boxed(inner - box, begin, sumHeight);
+        var at = begin + 3;
+        for (final (i, (label, value)) in sums.indexed) {
           final last = i == sheet.totals.length - 1;
-          final tall = last ? 26.0 : 20.0;
           if (last) {
-            canvas.drawRect(ui.Rect.fromLTWH(x(inner - box, box), top, box, tall), ui.Paint()..color = band);
+            canvas.drawRRect(
+                ui.RRect.fromRectAndRadius(ui.Rect.fromLTWH(x(inner - box + 3, box - 6), at, box - 6, 22), const ui.Radius.circular(3)),
+                ui.Paint()..color = Palette.ink);
+          } else if (i > 0) {
+            rule(at, from: inner - box + 8, space: box - 16, color: const Color(0xFFE3EAEB), thick: .6);
           }
-          write(label, inner - box + pad, top + (last ? 4 : 2), 90,
-              size: last ? 12 : 10, weight: last ? FontWeight.w700 : FontWeight.w400, color: last ? Palette.ink : soft);
-          write(value, inner - box + 96, top + (last ? 3 : 2), box - 96 - pad,
-              size: last ? 13 : 10, weight: last ? FontWeight.w700 : FontWeight.w500, align: TextAlign.end);
-          top += tall;
+          final ink = last ? const Color(0xFFFFFFFF) : Palette.ink;
+          write(label, inner - box + 10, at + (last ? 4 : 4), 100,
+              size: last ? 11 : 10, weight: last ? FontWeight.w700 : FontWeight.w400, color: last ? ink : soft);
+          write(value, inner - box + 112, at + (last ? 3 : 4), box - 112 - 12,
+              size: last ? 12 : 10, weight: last ? FontWeight.w700 : FontWeight.w500, color: ink, align: TextAlign.end);
+          at += 22;
         }
-        for (final (i, label) in sheet.blanks.indexed) {
-          write(label, 0, begin + 2 + i * 26, 62, size: 10, color: soft);
-          rule(begin + 18 + i * 26, from: 64, space: 150, color: soft);
+        top = begin + sumHeight;
+
+        // The customer's account, at the start of the line.
+        if (sheet.statement.isNotEmpty) {
+          boxed(0, begin, accountHeight);
+          if (sheet.statementTitle case final heading?) {
+            write(heading, 10, begin + 6, box - 20, size: 9, weight: FontWeight.w700, color: soft);
+          }
+          var row = begin + 24;
+          for (final (i, (label, value)) in sheet.statement.indexed) {
+            final last = i == sheet.statement.length - 1;
+            if (last) {
+              canvas.drawRRect(
+                  ui.RRect.fromRectAndRadius(ui.Rect.fromLTWH(x(3, box - 6), row, box - 6, 22), const ui.Radius.circular(3)),
+                  ui.Paint()..color = Palette.ink);
+            } else {
+              rule(row, from: 8, space: box - 16, color: const Color(0xFFE3EAEB), thick: .6);
+            }
+            final ink = last ? const Color(0xFFFFFFFF) : Palette.ink;
+            write(label, 10, row + 4, 100, size: last ? 10.5 : 10, weight: last ? FontWeight.w700 : FontWeight.w400, color: last ? ink : soft);
+            write(value, 112, row + 3.5, box - 112 - 12,
+                size: last ? 11.5 : 10, weight: last ? FontWeight.w700 : FontWeight.w500, color: ink, align: TextAlign.end);
+            row += 22;
+          }
+          top = max(top, begin + accountHeight);
         }
-        top = max(top, begin + sheet.blanks.length * 26) + 12;
+        top += 8;
+        // Filled in by hand, side by side under the boxes.
+        if (sheet.blanks.isNotEmpty) {
+          final width = inner / sheet.blanks.length;
+          for (final (i, label) in sheet.blanks.indexed) {
+            write(label, i * width, top + 8, 70, size: 10, color: soft);
+            rule(top + 24, from: i * width + 72, space: width - 96, color: soft);
+          }
+          top += 38;
+        }
+        top += 4;
         if (sheet.note case final note?) {
           write(note, 0, top, inner, size: 9.5, color: soft, lines: 2);
           top += 34;
@@ -255,6 +349,7 @@ Future<List<int>> invoicesPdf(List<InvoiceSheet> sheets, {required bool rightToL
       final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
       image.dispose();
       drawing.dispose();
+      onPage?.call(png);
       document.addPage(pw.Page(
           pageFormat: format,
           margin: pw.EdgeInsets.zero,

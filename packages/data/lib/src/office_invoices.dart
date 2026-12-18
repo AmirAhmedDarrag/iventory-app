@@ -42,6 +42,9 @@ typedef InvoicePaper = ({
   String? warehouse,
   String? trip,
   int paid,
+
+  /// What the customer owed (> 0) or was owed (< 0) just before this invoice.
+  int before,
   List<({SalesInvoiceItem item, String unit})> items,
 });
 
@@ -291,8 +294,16 @@ class OfficeInvoices extends Repository {
           ..where((t) =>
               t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId) & t.type.equals('collection')))
         .get();
+    final customerId = row.readTable(db.salesInvoices).customerId;
+    // Entries are only ever added, so what came before this invoice is what has an earlier row.
+    final earlier = (await db.customSelect(
+            'SELECT ifnull(sum(amount), 0) AS n FROM customer_account_transactions WHERE customer_id = ?1 '
+            "AND rowid < ifnull((SELECT min(rowid) FROM customer_account_transactions WHERE source_type = 'invoice' AND source_id = ?2), 9223372036854775807)",
+            variables: [Variable<String>(customerId), Variable<String>(invoiceId)]).getSingle())
+        .read<int>('n');
     return (
       invoice: row.readTable(db.salesInvoices),
+      before: earlier,
       customer: row.readTable(db.customers),
       address: row.readTableOrNull(db.customerAddresses)?.address,
       representative: row.readTableOrNull(db.users)?.displayName,

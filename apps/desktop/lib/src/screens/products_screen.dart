@@ -206,6 +206,7 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
   ];
 
   Map<String, String> _units = {};
+  Map<String, Unit> _unitRows = {};
   Map<String, String> _categories = {};
   Map<String, String> _brands = {};
 
@@ -234,13 +235,15 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
     if (!mounted) return;
     setState(() {
       _units = {for (final u in units) u.id: u.nameAr};
+      _unitRows = {for (final u in units) u.id: u};
       _categories = {for (final c in categories) c.id: c.nameAr};
       _brands = {for (final b in brands) b.id: b.nameAr};
     });
   }
 
-  Future<void> _newName(String title, Future<String> Function(String) create, ValueChanged<String> select) async {
-    final name = TextEditingController();
+  Future<void> _newName(String title, Future<String> Function(String) create, ValueChanged<String> select,
+      [String? old]) async {
+    final name = TextEditingController(text: old);
     String? id;
     await showForm(context,
         FormDialog(title: title, onSave: () async => id = await create(name.text), children: [field(name, title)]));
@@ -249,18 +252,18 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
     if (mounted) setState(() => select(id!));
   }
 
-  Future<void> _newUnit(_UnitRow row) async {
+  Future<void> _newUnit(_UnitRow row, [Unit? old]) async {
     final s = Strings.of(context);
-    final ar = TextEditingController();
-    final en = TextEditingController();
-    final symbol = TextEditingController();
+    final ar = TextEditingController(text: old?.nameAr);
+    final en = TextEditingController(text: old?.nameEn);
+    final symbol = TextEditingController(text: old?.symbol);
     String? id;
     await showForm(
         context,
         FormDialog(
-          title: s.newUnit,
+          title: old == null ? s.newUnit : s.editUnit,
           onSave: () async => id = await ref.services.catalog
-              .saveUnit(ref.actor, nameAr: ar.text, nameEn: en.text, symbol: symbol.text),
+              .saveUnit(ref.actor, nameAr: ar.text, nameEn: en.text, symbol: symbol.text, id: old?.id),
           children: [field(ar, s.nameArabic), field(en, s.nameEnglish), field(symbol, s.symbol)],
         ));
     if (id == null) return;
@@ -320,7 +323,13 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                   addTooltip: s.newCategory,
                   onAdd: () =>
                       _newName(s.newCategory, (n) => catalog.saveCategory(ref.actor, n), (id) => _category = id),
-                  onChanged: (v) => _category = v)),
+                  onChanged: (v) => setState(() => _category = v))),
+          if (_categories.containsKey(_category))
+            IconButton(
+                tooltip: s.editCategory,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _newName(s.editCategory, (n) => catalog.saveCategory(ref.actor, n, id: _category),
+                    (id) => _category = id, _categories[_category])),
           const SizedBox(width: Space.s),
           Expanded(
               child: Choice<String>(
@@ -330,7 +339,13 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                   noneLabel: s.none,
                   addTooltip: s.newBrand,
                   onAdd: () => _newName(s.newBrand, (n) => catalog.saveBrand(ref.actor, n), (id) => _brand = id),
-                  onChanged: (v) => _brand = v)),
+                  onChanged: (v) => setState(() => _brand = v))),
+          if (_brands.containsKey(_brand))
+            IconButton(
+                tooltip: s.editBrand,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _newName(s.editBrand, (n) => catalog.saveBrand(ref.actor, n, id: _brand),
+                    (id) => _brand = id, _brands[_brand])),
         ]),
         Row(children: [
           Expanded(child: field(_tax, s.taxPercent, number: true)),
@@ -354,7 +369,12 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                           options: _units,
                           addTooltip: s.newUnit,
                           onAdd: () => _newUnit(row),
-                          onChanged: (v) => row.unitId = v)),
+                          onChanged: (v) => setState(() => row.unitId = v))),
+                  if (_unitRows.containsKey(row.unitId))
+                    IconButton(
+                        tooltip: s.editUnit,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _newUnit(row, _unitRows[row.unitId])),
                   if (i > 0) ...[
                     const SizedBox(width: Space.s),
                     Expanded(child: field(row.factor, s.factor, number: true)),

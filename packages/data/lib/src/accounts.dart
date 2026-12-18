@@ -118,6 +118,16 @@ class Accounts {
 
   /// A new password for someone who lost theirs; it also lifts a lock. A phone
   /// asks for it the next time it reaches the desktop.
+  /// Changes the name a user is shown by. The sign-in name and the role stay.
+  Future<void> rename(Actor actor, String userId, String displayName) async {
+    requirePermission(actor.role, Permission.usersManage);
+    final name = displayName.trim();
+    if (name.isEmpty) throw const AccountException(AccountError.invalidInput);
+    await (_db.update(_db.users)..where((u) => u.id.equals(userId)))
+        .write(UsersCompanion(displayName: Value(name), updatedAt: Value(_now)));
+    await _audit.record('user.renamed', userId: actor.userId, entity: 'user', entityId: userId);
+  }
+
   Future<void> resetPassword(Actor actor, String userId, String password) async {
     requirePermission(actor.role, Permission.usersManage);
     await _setPassword(userId, password);

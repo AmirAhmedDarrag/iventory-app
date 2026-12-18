@@ -59,6 +59,21 @@ void main() {
 
   Matcher fails(RecordError error) => throwsA(isA<RecordException>().having((e) => e.error, 'error', error));
 
+  test('what was saved can be saved again with the same id, and a code stays unique', () async {
+    expect(await inventory.saveWarehouse(owner, code: 'MAIN', name: 'الأول', address: 'شارع', id: main_), main_);
+    final renamed = (await inventory.warehouses()).singleWhere((w) => w.id == main_);
+    expect((renamed.name, renamed.address), ('الأول', 'شارع'));
+    // Another warehouse's code is still taken.
+    await expectLater(inventory.saveWarehouse(owner, code: 'b2', name: 'x', id: main_), fails(RecordError.duplicate));
+    expect(await inventory.saveSupplier(owner, name: 'مورد جديد', phone: '012', id: supplier), supplier);
+    expect((await inventory.suppliers()).singleWhere((x) => x.id == supplier).phone, '012');
+    expect(await catalog.saveUnit(owner, nameAr: 'علبة', nameEn: 'Box', symbol: 'bx', id: piece), piece);
+    expect((await catalog.units()).singleWhere((u) => u.id == piece).nameAr, 'علبة');
+    final category = await catalog.saveCategory(owner, 'مشروبات');
+    await catalog.saveCategory(owner, 'عصائر', id: category);
+    expect((await catalog.categories()).single.nameAr, 'عصائر');
+  });
+
   test('products keep unique codes, price history and their base unit', () async {
     final id = await product('A1', barcode: '622000');
     await expectLater(product('A1'), fails(RecordError.duplicate));
@@ -206,6 +221,12 @@ void main() {
       expect((paper.invoice.number, paper.invoice.total, paper.paid, paper.warehouse, paper.representative),
           ('INV-000001', 14100, 5000, 'الرئيسي', null));
       expect(paper.items.map((i) => (i.unit, i.item.unitQty)), [('كرتونة', 1), ('قطعة', 2)]);
+      // The paper says what was owed before it, and a later invoice starts from where this one ended.
+      expect(paper.before, 0);
+      final next = await sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 0);
+      expect((await office.paper(next)).before, 14100 - 5000);
+      expect((await office.paper(id)).before, 0);
+      await office.undo(owner, next, 'خطأ');
       final profit = await Reports(db).run(owner, ReportKind.profit,
           from: today.subtract(const Duration(days: 1)), to: today.add(const Duration(days: 1)));
       expect(profit.rows.single.sublist(1), [26, 14100, 26 * 400, 14100 - 26 * 400]);

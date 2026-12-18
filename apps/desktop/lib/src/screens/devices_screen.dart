@@ -143,6 +143,20 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     if (await showForm(context, _ResetPasswordDialog(user)) && mounted) say(context, s.passwordChanged);
   }
 
+  Future<void> _rename(User user) async {
+    final name = TextEditingController(text: user.displayName);
+    final s = Strings.of(context);
+    final done = await showForm(
+        context,
+        FormDialog(
+          title: '${s.editName} · ${user.username}',
+          onSave: () => _services.accounts.rename(_actor, user.id, name.text),
+          children: [field(name, s.displayName, autofocus: true)],
+        ));
+    name.dispose();
+    if (done) await _load();
+  }
+
   Future<void> _setActive(User user, {required bool active}) async {
     await attempt(context, () => _services.accounts.setActive(_actor, user.id, active: active));
     await _load();
@@ -176,6 +190,8 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                 (_, u) => u.id == _actor.userId
                     ? const SizedBox.shrink()
                     : Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                            tooltip: s.editName, icon: const Icon(Icons.edit_outlined), onPressed: () => _rename(u)),
                         TextButton(onPressed: () => _password(u), child: Text(s.newPassword)),
                         TextButton(
                             onPressed: () => _setActive(u, active: u.isActive == 0),

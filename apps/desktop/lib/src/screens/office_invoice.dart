@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
@@ -8,12 +10,25 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'common.dart';
 import 'paper_head.dart';
 
-/// The invoices as they are printed, each on its own A4 page.
+/// A balance in words: what the customer owes, or what is theirs.
+String balanceText(Strings s, int balance) => balance == 0
+    ? money(0)
+    : balance > 0
+        ? '${money(balance)} ${s.onCustomer}'
+        : '${money(-balance)} ${s.forCustomer}';
+
+/// The invoices as they are printed, each on its own A4 page. [balances] is
+/// what each customer owes before these invoices.
 Future<List<int>> officeInvoicesPdf(Strings s, List<PreparedDetail> invoices,
-        {required TripSummary trip, required Letterhead head, required bool arabic}) =>
+        {required TripSummary trip,
+        required Letterhead head,
+        required bool arabic,
+        Map<String, int> balances = const {},
+        void Function(Uint8List png)? onPage}) =>
     invoicesPdf(
       title: s.officeInvoices,
       rightToLeft: arabic,
+      onPage: onPage,
       [
         for (final v in invoices)
           InvoiceSheet(
@@ -50,6 +65,14 @@ Future<List<int>> officeInvoicesPdf(Strings s, List<PreparedDetail> invoices,
               if (v.invoice.taxTotal > 0) (s.tax, money(v.invoice.taxTotal)),
               (s.total, money(v.invoice.total)),
             ],
+            customerTitle: s.customerDetails,
+            detailsTitle: s.invoiceDetails,
+            statementTitle: s.accountStatement,
+            statement: [
+              (s.previousBalance, balanceText(s, balances[v.customer.id] ?? 0)),
+              (s.thisInvoice, money(v.invoice.total)),
+              (s.balanceAfter, balanceText(s, (balances[v.customer.id] ?? 0) + v.invoice.total)),
+            ],
             blanks: [s.paidWord, s.remainingWord],
             signatures: [s.representativeSignature, s.customerSignature],
             note: v.invoice.note,
@@ -58,9 +81,10 @@ Future<List<int>> officeInvoicesPdf(Strings s, List<PreparedDetail> invoices,
     );
 
 /// A sold invoice as it is printed, by whomever it was sold.
-Future<List<int>> soldInvoicePdf(Strings s, InvoicePaper v, {required Letterhead head, required bool arabic}) {
+Future<List<int>> soldInvoicePdf(Strings s, InvoicePaper v,
+    {required Letterhead head, required bool arabic, void Function(Uint8List png)? onPage}) {
   final invoice = v.invoice;
-  return invoicesPdf(title: '${s.invoiceWord} ${invoice.number}', rightToLeft: arabic, [
+  return invoicesPdf(title: '${s.invoiceWord} ${invoice.number}', rightToLeft: arabic, onPage: onPage, [
     InvoiceSheet(
       head: head,
       title: switch (invoice.status) {
@@ -103,18 +127,35 @@ Future<List<int>> soldInvoicePdf(Strings s, InvoicePaper v, {required Letterhead
         (s.total, money(invoice.total)),
       ],
       settled: [(s.paidWord, money(v.paid)), (s.remainingWord, money(invoice.total - v.paid))],
+      customerTitle: s.customerDetails,
+      detailsTitle: s.invoiceDetails,
+      statementTitle: s.accountStatement,
+      statement: [
+        (s.previousBalance, balanceText(s, v.before)),
+        (s.thisInvoice, money(invoice.total)),
+        (s.paidWord, money(v.paid)),
+        (s.balanceAfter, balanceText(s, v.before + invoice.total - v.paid)),
+      ],
       signatures: [v.representative == null ? s.signature : s.representativeSignature, s.customerSignature],
     )
   ]);
 }
 
+/// Shows the invoice first, with its buttons: WhatsApp, save, print.
 Future<void> printInvoice(BuildContext context, WidgetRef ref, String invoiceId) => attempt(context, () async {
       final s = Strings.of(context);
       final arabic = isArabic(context);
       final paper = await ref.services.officeInvoices.paper(invoiceId);
       final head = await letterheadOf(ref, warehouse: paper.warehouse);
-      final bytes = await soldInvoicePdf(s, paper, head: head, arabic: arabic);
-      if (context.mounted) await saveFile(context, '${paper.invoice.number}.pdf', bytes, open: true);
+      final pages = <Uint8List>[];
+      final bytes = await soldInvoicePdf(s, paper, head: head, arabic: arabic, onPage: pages.add);
+      if (!context.mounted) return;
+      await showPaperPreview(context,
+          name: '${paper.invoice.number}.pdf',
+          bytes: bytes,
+          pages: pages,
+          phone: paper.customer.phone,
+          text: '${s.invoiceWord} ${paper.invoice.number}');
     });
 
 /// Sells to any customer from here, then offers the paper.
@@ -146,11 +187,20 @@ class OfficeInvoicesPanel extends ConsumerWidget {
         final s = Strings.of(context);
         final arabic = isArabic(context);
         final head = await letterheadOf(ref, warehouse: summary.warehouse);
-        final bytes = await officeInvoicesPdf(s, which, trip: summary, head: head, arabic: arabic);
+        final balances = {
+          for (final v in which) v.customer.id: await ref.services.finance.customerBalance(v.customer.id)
+        };
+        final pages = <Uint8List>[];
+        final bytes = await officeInvoicesPdf(s, which,
+            trip: summary, head: head, arabic: arabic, balances: balances, onPage: pages.add);
         if (!context.mounted) return;
-        await saveFile(context,
-            which.length == 1 ? '${which.single.invoice.number}.pdf' : '${summary.trip.number}-invoices.pdf', bytes,
-            open: true);
+        final one = which.length == 1 ? which.single : null;
+        await showPaperPreview(context,
+            name: one == null ? '${summary.trip.number}-invoices.pdf' : '${one.invoice.number}.pdf',
+            bytes: bytes,
+            pages: pages,
+            phone: one?.customer.phone,
+            text: one == null ? null : '${s.invoiceWord} ${one.invoice.number}');
       });
 
   Future<void> _edit(BuildContext context, [PreparedDetail? detail]) async {
@@ -219,8 +269,8 @@ class OfficeInvoicesPanel extends ConsumerWidget {
                     '',
                     (context, v) => Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
-                              tooltip: s.printInvoice,
-                              icon: const Icon(Icons.print_outlined),
+                              tooltip: s.viewInvoice,
+                              icon: const Icon(Icons.visibility_outlined),
                               onPressed: () => _print(context, ref, [v])),
                           if (open && v.invoice.status == OfficeInvoices.prepared) ...[
                             IconButton(

@@ -438,6 +438,11 @@ class FieldBook {
       '- ifnull((SELECT sum(amount) FROM local_collections WHERE customer_id = ?1 AND op_id IN $_moneyPending), 0)',
       [customerId]);
 
+  /// What the customer owed just before the invoice or collection [documentId]
+  /// was made here; null for one made before this was kept.
+  Future<int?> balanceBefore(String documentId) async =>
+      int.tryParse(await db.setting('before:$documentId') ?? '');
+
   /// The trip's customers first, in visit order.
   Future<List<FieldCustomer>> customers({String search = ''}) async {
     final trip = await currentTrip();
@@ -597,6 +602,7 @@ class FieldBook {
         if (lines.isEmpty) throw const FieldException(FieldError.required);
         final user = await _user();
         final customer = await _customer(customerId);
+        final before = await balanceOf(customerId);
         final priced = [for (final line in lines) (line, await price(customerId, line))];
         final totals = InvoiceTotals(priced.map((l) => l.$2.amounts));
         if (paid < 0 || paid > totals.total) throw const FieldException(FieldError.invalid, 'paid');
@@ -695,6 +701,7 @@ class FieldBook {
           'preparedId': ?office?.id,
           'items': items,
         });
+        await db.setSetting('before:$invoiceId', '$before');
         return invoiceId;
       });
 
@@ -722,8 +729,10 @@ class FieldBook {
           'bank_reference': bank.isEmpty ? null : bank,
           'collected_at': _now,
         };
+        final before = await balanceOf(customerId);
         await _insert('local_collections', row);
         await _enqueue(opId, 'collection', row);
+        await db.setSetting('before:$id', '$before');
         return id;
       });
 

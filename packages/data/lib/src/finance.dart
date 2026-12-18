@@ -147,12 +147,31 @@ class Finance extends Repository {
   Future<List<ExpenseCategory>> categories() =>
       (db.select(db.expenseCategories)..where((c) => c.archivedAt.isNull())).get();
 
-  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.financeManage, () async {
-        final id = newId();
+  Future<String> saveCategory(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.expenseCategories)..where((c) => c.id.equals(old))).write(
+              ExpenseCategoriesCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'finance.category_updated', 'expense_category', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.expenseCategories).insert(ExpenseCategoriesCompanion.insert(
-            id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'finance.category', 'expense_category', id);
-        return id;
+            id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'finance.category', 'expense_category', fresh);
+        return fresh;
+      });
+
+  /// Changes what an expense was for. The amount and the cash it moved stay as
+  /// they were; to change those, cancel it and pay again.
+  Future<void> editExpense(Actor actor, String id, {required String categoryId, String? description}) =>
+      change(actor, Permission.financeManage, () async {
+        final expense = await (db.select(db.expenses)..where((e) => e.id.equals(id))).getSingle();
+        if (expense.status == 'reversed') throw const RecordException(RecordError.inUse, 'expense');
+        await (db.update(db.expenses)..where((e) => e.id.equals(id))).write(ExpensesCompanion(
+            categoryId: Value(categoryId), description: Value(Repository.optional(description))));
+        await log(actor, 'expense.updated', 'expense', id);
       });
 
   /// A payment voucher for an office expense. The box cannot go below zero.
