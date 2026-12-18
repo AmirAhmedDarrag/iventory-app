@@ -23,6 +23,7 @@ export 'src/notices.dart';
 export 'src/office_invoices.dart';
 export 'src/open.dart';
 export 'src/passwords.dart';
+export 'src/payment.dart';
 export 'src/records.dart';
 export 'src/recovery.dart';
 export 'src/representative_database.dart';

@@ -5,8 +5,10 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import 'approvals_screen.dart' show askReason;
 import 'common.dart';
 import 'excel_screen.dart';
+import 'other_screens.dart' show formatTime;
 
 String bucketText(Strings s, Bucket bucket) => switch (bucket) {
       Bucket.sellable => s.bucketSellable,
@@ -81,6 +83,12 @@ class _StockState extends ConsumerState<StockScreen> {
     _reload();
   }
 
+  /// Receipts from suppliers, each with a button that takes it back.
+  Future<void> _receipts() async {
+    await showDialog<void>(context: context, builder: (_) => const _ReceiptsDialog());
+    _reload();
+  }
+
   Future<void> _count(StockCount? open) async {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -126,6 +134,10 @@ class _StockState extends ConsumerState<StockScreen> {
                         onPressed: () => _count(data.count),
                         icon: const Icon(Icons.fact_check_outlined),
                         label: Text(data.count == null ? s.startCount : s.continueCount)),
+                  OutlinedButton.icon(
+                      onPressed: _receipts,
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      label: Text(s.supplierReceipts)),
                   FilledButton.icon(
                       onPressed: () => _open(_ReceiveDialog(warehouseId: _warehouse!)),
                       icon: const Icon(Icons.move_to_inbox_outlined),
@@ -579,6 +591,56 @@ class _CountState extends ConsumerState<_CountDialog> {
           child: Text(s.cancelCount),
         ),
       ],
+    );
+  }
+}
+
+class _ReceiptsDialog extends ConsumerStatefulWidget {
+  const _ReceiptsDialog();
+
+  @override
+  ConsumerState<_ReceiptsDialog> createState() => _ReceiptsState();
+}
+
+class _ReceiptsState extends ConsumerState<_ReceiptsDialog> {
+  late Future<List<SupplierReceipt>> _rows = ref.services.inventory.receipts();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return AlertDialog(
+      title: Text(s.supplierReceipts),
+      content: SizedBox(
+        width: 640,
+        height: 420,
+        child: FutureBuilder<List<SupplierReceipt>>(
+          future: _rows,
+          builder: (context, snapshot) {
+            final rows = snapshot.data;
+            if (rows == null) return const Center(child: CircularProgressIndicator());
+            return ListView(children: [
+              for (final r in rows)
+                ListTile(
+                  dense: true,
+                  title: Text('${code(r.number)} · ${r.supplier}'),
+                  subtitle: Text('${r.warehouse} · ${formatTime(context, r.at)}'),
+                  trailing: r.cancelled
+                      ? Text(s.reversed)
+                      : TextButton(
+                          onPressed: () async {
+                            if (await askReason(context, s.cancelReceipt,
+                                (reason) => ref.services.inventory.cancelReceipt(ref.actor, r.number, reason),
+                                hint: s.cancelReceiptHint)) {
+                              if (mounted) setState(() => _rows = ref.services.inventory.receipts());
+                            }
+                          },
+                          child: Text(s.cancelReceipt)),
+                ),
+            ]);
+          },
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close))],
     );
   }
 }

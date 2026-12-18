@@ -8,6 +8,7 @@ import 'finance.dart';
 import 'inventory.dart';
 import 'records.dart';
 import 'settings.dart';
+import 'payment.dart';
 
 /// One line of an invoice made out at the office.
 class OfficeLineInput {
@@ -144,8 +145,9 @@ class OfficeInvoices extends Repository {
           String method = 'cash',
           String? reference}) =>
       change(actor, Permission.financeManage, () async {
-        final customer = await _customer(customerId);
-        if (method == 'bank_transfer' && paid != 0) Repository.need(reference, 'reference');
+        await _customer(customerId);
+        if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
+        if (method != 'cash' && paid != 0) Repository.need(reference, 'reference');
         final id = newId(), number = await nextNumber('invoice', 'INV');
         final items = <SalesInvoiceItemsCompanion>[];
         final amounts = <LineAmounts>[];
@@ -204,9 +206,6 @@ class OfficeInvoices extends Repository {
         final received = paid ?? totals.total;
         if (received < 0 || received > totals.total) throw const RecordException(RecordError.invalid, 'paid');
         final credit = totals.total - received;
-        if (credit > 0 && await finance.customerBalance(customerId) + credit > customer.creditLimit) {
-          throw const RecordException(RecordError.invalid, 'credit_limit');
-        }
         await db.into(db.salesInvoices).insert(SalesInvoicesCompanion.insert(
             id: id,
             number: number,

@@ -392,7 +392,7 @@ CREATE TABLE collections (
   id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE, op_id TEXT UNIQUE REFERENCES sync_operations(op_id),
   customer_id TEXT NOT NULL REFERENCES customers(id), representative_id TEXT REFERENCES representatives(id),
   amount INTEGER NOT NULL CHECK (amount > 0),
-  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer')), bank_reference TEXT,
+  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay')), bank_reference TEXT,
   status TEXT NOT NULL CHECK (status IN ('pending_review','posted','rejected','reversed')),
   collected_at INTEGER NOT NULL, posted_at INTEGER
 ) STRICT;

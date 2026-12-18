@@ -151,12 +151,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
               Col.text(s.address, (c) => c.address ?? '', width: 130, flex: 2, muted: true),
               Col(s.balance,
                   (context, c) => Text(money(c.balance),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          // Over the limit agreed with them.
-                          color: c.customer.creditLimit > 0 && c.balance > c.customer.creditLimit
-                              ? context.k.bad.ink
-                              : null)),
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   width: 120,
                   numeric: true,
                   sortBy: (c) => c.balance),
@@ -217,12 +212,11 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
   late final _phone = TextEditingController(text: _old?.phone);
   late final _phone2 = TextEditingController(text: _old?.phone2);
   late final _address = TextEditingController(text: widget.summary?.address);
-  late final _limit = TextEditingController(text: formatHundredths(_old?.creditLimit ?? 0));
   late var _representative = _old?.representativeId;
 
   @override
   void dispose() {
-    for (final c in [_name, _category, _phone, _phone2, _address, _limit]) {
+    for (final c in [_name, _category, _phone, _phone2, _address]) {
       c.dispose();
     }
     super.dispose();
@@ -242,7 +236,7 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
               phone2: _phone2.text,
               address: _address.text,
               representativeId: _representative,
-              creditLimit: amount(_limit) ?? 0),
+              creditLimit: _old?.creditLimit ?? 0),
           id: _old?.id),
       children: [
         field(_name, s.name),
@@ -259,7 +253,6 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
             options: widget.representatives,
             noneLabel: s.none,
             onChanged: (v) => _representative = v),
-        field(_limit, s.creditLimit, number: true),
       ],
     );
   }

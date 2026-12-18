@@ -87,9 +87,9 @@ class _CollectFormState extends _FieldForm<CollectForm> {
             child: TextButton(
                 onPressed: () => _amount.text = formatHundredths(balance), child: Text(s.collectAll)),
           ),
-        dropdown(context, s.method, _method, {'cash': s.cash, 'bank_transfer': s.bankTransfer},
+        dropdown(context, s.method, _method, {'cash': s.cash, 'bank_transfer': s.bankTransfer, 'wallet': s.wallet, 'instapay': s.instapay},
             (v) => setState(() => _method = v ?? _method)),
-        if (_method == 'bank_transfer') input(_reference, s.bankReference),
+        if (_method != 'cash') input(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
       ],
     );
   }

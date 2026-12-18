@@ -13,6 +13,7 @@ import 'finance.dart';
 import 'inbox.dart';
 import 'inventory.dart';
 import 'records.dart';
+import 'payment.dart';
 
 /// Things the approver should look at. Nothing is changed because of them.
 enum Warning {
@@ -184,15 +185,6 @@ class Approvals extends Repository {
               .get();
           if (current.isNotEmpty && !current.any((p) => p.amount == item.unitPrice)) {
             found.add(Warning.priceDiffers);
-          }
-        }
-        final credit = invoice.total - invoice.paid;
-        if (credit > 0) {
-          final customer =
-              await (db.select(db.customers)..where((c) => c.id.equals(customerId!))).getSingleOrNull();
-          if (rep.maySellOnCredit != 1) found.add(Warning.creditNotAllowed);
-          if (customer != null && await finance.customerBalance(customer.id) + credit > customer.creditLimit) {
-            found.add(Warning.creditLimitExceeded);
           }
         }
       case 'collection':
@@ -391,7 +383,7 @@ class Approvals extends Repository {
           'amount': final int amount,
           'method': final String method,
           'collected_at': final int at
-        } when amount > 0 && (method == 'cash' || method == 'bank_transfer')) {
+        } when amount > 0 && paymentMethods.contains(method)) {
       await db.into(db.collections).insert(CollectionsCompanion.insert(
           id: id,
           number: number,

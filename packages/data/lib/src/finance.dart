@@ -7,6 +7,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'accounts.dart';
 import 'desktop_database.dart';
 import 'records.dart';
+import 'payment.dart';
 
 typedef CashBox = ({String id, String kind, String? name, String? representative, int balance});
 
@@ -123,7 +124,8 @@ class Finance extends Repository {
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final bank = Repository.optional(reference);
-        if (method == 'bank_transfer' && bank == null) {
+        if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
+        if (method != 'cash' && bank == null) {
           throw const RecordException(RecordError.required, 'reference');
         }
         final id = newId(), number = await nextNumber('receipt', 'RCV');
@@ -288,8 +290,8 @@ FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id =
           )
       ];
 
-  /// Cancels a posted invoice by writing the opposite entry. The goods are not
-  /// moved: taking them back is a return.
+  /// Cancels a posted invoice by writing the opposite entries: the customer's
+  /// account and what was paid. The goods are not moved: taking them back is a return.
   Future<void> reverseInvoice(Actor actor, String invoiceId, String reason) =>
       change(actor, Permission.financeManage, () async {
         final why = Repository.need(reason, 'reason');
@@ -298,7 +300,19 @@ FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id =
         if (invoice.status != 'posted') throw const RecordException(RecordError.inUse, 'invoice');
         // One made out at the office is undone with its goods and its cash, by [OfficeInvoices].
         if (invoice.representativeId == null) throw const RecordException(RecordError.inUse, 'office');
-        await customerEntry(actor, invoice.customerId, -invoice.total,
+        // What the customer paid on it comes back out of the cash it went into.
+        final paid = await (db.select(db.cashTransactions)
+              ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId) & t.amount.isBiggerThanValue(0)))
+            .get();
+        for (final entry in paid) {
+          var box = entry.cashboxId;
+          if (await balance(box) < entry.amount) box = await mainBox();
+          if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'balance');
+          await cash(actor, box, -entry.amount,
+              voucher: 'reversal', number: invoice.number, sourceType: 'invoice', sourceId: invoiceId);
+        }
+        final back = paid.fold(0, (sum, e) => sum + e.amount);
+        await customerEntry(actor, invoice.customerId, back - invoice.total,
             type: 'reversal', sourceType: 'invoice', sourceId: invoiceId);
         await (db.update(db.salesInvoices)..where((v) => v.id.equals(invoiceId)))
             .write(const SalesInvoicesCompanion(status: Value('reversed')));

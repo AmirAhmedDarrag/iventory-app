@@ -27,7 +27,9 @@ class ExcelColumn {
 }
 
 const _yesNo = [('1', 'نعم', 'Yes'), ('0', 'لا', 'No')];
-const _methods = [('cash', 'نقدي', 'Cash'), ('bank_transfer', 'تحويل بنكي', 'Bank transfer')];
+const _methods = [('cash', 'نقدي', 'Cash'), ('bank_transfer', 'تحويل بنكي', 'Bank transfer'),
+  ('wallet', 'محفظة إلكترونية', 'E-wallet'),
+  ('instapay', 'إنستا باي', 'InstaPay')];
 const _buckets = [
   ('sellable', 'صالح للبيع', 'Sellable'),
   ('damaged', 'تالف', 'Damaged'),

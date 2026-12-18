@@ -208,6 +208,30 @@ void main() {
         office.sell(owner,
             warehouseId: main_, customerId: shop, lines: lines, paid: paid, method: method, reference: reference);
 
+    test('may be paid by wallet or InstaPay, with a reference, into the bank box', () async {
+      final line = [OfficeLineInput(productUnitId: pieces, quantity: 1)];
+      await expectLater(sell(line, 600, method: 'wallet'), fails(RecordError.required));
+      await expectLater(sell(line, 600, method: 'cheque', reference: 'x'), fails(RecordError.invalid));
+      await sell(line, 300, method: 'wallet', reference: '01000000000');
+      await sell(line, 300, method: 'instapay', reference: 'name@instapay');
+      expect(await finance.balance('cash-main'), 0);
+      expect(await finance.balance(await finance.bankBox()), 600);
+      await finance.receive(owner, customerId: shop, amount: 100, method: 'wallet', reference: 'v-1');
+      expect(await finance.balance(await finance.bankBox()), 700);
+    });
+
+    test('a supplier receipt is taken back once, and only while the goods are still there', () async {
+      final number = (await inventory.receipts()).first.number;
+      final sold = await sell([OfficeLineInput(productUnitId: cartons, quantity: 1)], 0);
+      await expectLater(inventory.cancelReceipt(owner, number, 'خطأ'), fails(RecordError.insufficientStock));
+      await office.undo(owner, sold, 'خطأ');
+      expect(await held(main_, tea), 50);
+      await inventory.cancelReceipt(owner, number, 'خطأ');
+      expect(await held(main_, tea), 0);
+      expect((await inventory.receipts()).first.cancelled, isTrue);
+      await expectLater(inventory.cancelReceipt(owner, number, 'مرة أخرى'), fails(RecordError.inUse));
+    });
+
     test('takes the goods, fills the box and leaves the rest on the account', () async {
       final id = await sell([
         OfficeLineInput(productUnitId: cartons, quantity: 1),
@@ -238,11 +262,10 @@ void main() {
       await expectLater(office.undo(owner, id, 'مرة أخرى'), fails(RecordError.inUse));
     });
 
-    test('is refused whole: no stock, too much credit, too much paid, a transfer without its reference', () async {
+    test('is refused whole: no stock, too much paid, a transfer without its reference', () async {
       await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 51)], 0),
           fails(RecordError.insufficientStock));
       Matcher field(String name) => throwsA(isA<RecordException>().having((e) => e.field, 'field', name));
-      await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 20)], 0), field('credit_limit'));
       await expectLater(sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 601), field('paid'));
       await expectLater(
           sell([OfficeLineInput(productUnitId: pieces, quantity: 1)], 600, method: 'bank_transfer'), field('reference'));

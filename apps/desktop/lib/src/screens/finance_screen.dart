@@ -472,9 +472,9 @@ class _ReceiptState extends ConsumerState<_ReceiptDialog> {
         Choice<String>(
             label: s.method,
             value: _method,
-            options: {'cash': s.methodCash, 'bank_transfer': s.methodBank},
+            options: {'cash': s.methodCash, 'bank_transfer': s.methodBank, 'wallet': s.wallet, 'instapay': s.instapay},
             onChanged: (v) => setState(() => _method = v!)),
-        if (_method == 'bank_transfer') field(_reference, s.bankReference),
+        if (_method != 'cash') field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
       ],
     );
   }

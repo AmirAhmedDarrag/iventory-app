@@ -36,6 +36,8 @@ typedef StockRow = ({
   int reserved,
 });
 
+typedef SupplierReceipt =
+    ({String number, String supplier, String warehouse, int at, int lines, bool cancelled});
 typedef CountLine = ({StockCountItem item, String productName, String batchNo});
 
 /// The only code that changes stock. Every change is a movement between two
@@ -445,6 +447,54 @@ WHERE m.product_id = ?2
         await log(actor, 'stock.received', 'receipt', number,
             {'lines': lines.length, 'note': ?Repository.optional(note)});
         return number;
+      });
+
+  /// Receipts from suppliers, newest first.
+  Future<List<SupplierReceipt>> receipts({int limit = 100}) async => [
+        for (final r in await db.customSelect('''
+SELECT m.source_id AS number, s.name AS supplier, w.name AS warehouse, min(m.occurred_at) AS at, count(*) AS lines,
+  EXISTS (SELECT 1 FROM inventory_movements x WHERE x.type = 'reversal' AND x.source_type = 'receipt'
+          AND x.source_id = m.source_id) AS cancelled
+FROM inventory_movements m
+JOIN stock_accounts f ON f.id = m.from_account_id JOIN suppliers s ON s.id = f.supplier_id
+JOIN stock_accounts t ON t.id = m.to_account_id JOIN warehouses w ON w.id = t.warehouse_id
+WHERE m.type = 'receive' AND m.source_type = 'receipt'
+GROUP BY m.source_id ORDER BY at DESC, number DESC LIMIT ?''', variables: [Variable.withInt(limit)]).get())
+          (
+            number: r.read<String>('number'),
+            supplier: r.read<String>('supplier'),
+            warehouse: r.read<String>('warehouse'),
+            at: r.read<int>('at'),
+            lines: r.read<int>('lines'),
+            cancelled: r.read<int>('cancelled') == 1,
+          )
+      ];
+
+  /// Takes a receipt back: the goods go from the warehouse to the supplier again.
+  /// Refused when some of them have already left the warehouse.
+  Future<void> cancelReceipt(Actor actor, String number, String reason) =>
+      change(actor, Permission.inventoryManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final moves = await (db.select(db.inventoryMovements)
+              ..where((m) => m.sourceType.equals('receipt') & m.sourceId.equals(number)))
+            .get();
+        final received = [for (final m in moves) if (m.type == 'receive') m];
+        if (received.isEmpty || moves.any((m) => m.type == 'reversal')) {
+          throw const RecordException(RecordError.inUse, 'receipt');
+        }
+        for (final m in received) {
+          await _move(actor,
+              type: 'reversal',
+              productId: m.productId,
+              batchId: m.batchId,
+              quantity: m.qty,
+              from: m.toAccountId,
+              to: m.fromAccountId,
+              unitCost: m.unitCostU,
+              sourceType: 'receipt',
+              sourceId: number);
+        }
+        await log(actor, 'stock.receipt_cancelled', 'receipt', number, {'reason': why});
       });
 
   /// Sellable batches of a product in a warehouse, soonest expiry first.

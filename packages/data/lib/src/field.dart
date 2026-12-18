@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'representative_database.dart';
+import 'payment.dart';
 
 enum FieldError {
   required,
@@ -600,7 +601,6 @@ class FieldBook {
           throw const FieldException(FieldError.priceNotAllowed);
         }
         if (lines.isEmpty) throw const FieldException(FieldError.required);
-        final user = await _user();
         final customer = await _customer(customerId);
         final before = await balanceOf(customerId);
         final priced = [for (final line in lines) (line, await price(customerId, line))];
@@ -609,12 +609,6 @@ class FieldBook {
         final credit = totals.total - paid;
         if (customer.status != 'active' && !(customer.status == 'pending_approval' && credit == 0)) {
           throw const FieldException(FieldError.customerNotActive);
-        }
-        if (credit > 0) {
-          if (user.maySellOnCredit != 1) throw const FieldException(FieldError.creditNotAllowed);
-          if (await balanceOf(customerId) + credit > customer.creditLimit) {
-            throw const FieldException(FieldError.creditLimit);
-          }
         }
 
         final opId = _id(), invoiceId = _id(), number = office?.number ?? await _number('INV');
@@ -713,11 +707,11 @@ class FieldBook {
           {required String customerId, required int amount, required String method, String? reference}) =>
       db.transaction(() async {
         await _customer(customerId);
-        if (amount <= 0 || (method != 'cash' && method != 'bank_transfer')) {
+        if (amount <= 0 || !paymentMethods.contains(method)) {
           throw const FieldException(FieldError.invalid);
         }
         final bank = reference?.trim() ?? '';
-        if (method == 'bank_transfer' && bank.isEmpty) throw const FieldException(FieldError.required, 'reference');
+        if (method != 'cash' && bank.isEmpty) throw const FieldException(FieldError.required, 'reference');
         final opId = _id(), id = _id(), number = await _number('COL');
         final row = {
           'id': id,

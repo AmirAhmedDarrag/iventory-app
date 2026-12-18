@@ -257,7 +257,6 @@ void main() {
     }));
     expect(why(report), [
       'sales 3: Not enough stock. The warehouse can give 4 of this unit',
-      'sales 4: The rest is over the customer\'s credit limit',
     ]);
   });
 

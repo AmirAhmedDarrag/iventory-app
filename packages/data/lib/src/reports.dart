@@ -68,6 +68,8 @@ const _words = <String, (String, String)>{
   'credit': ('آجل', 'Credit'),
   'partial': ('جزئي', 'Partial'),
   'bank_transfer': ('تحويل بنكي', 'Bank transfer'),
+  'wallet': ('محفظة إلكترونية', 'E-wallet'),
+  'instapay': ('إنستا باي', 'InstaPay'),
   'with_invoice': ('مع الفاتورة', 'With the invoice'),
   'sellable': ('صالح للبيع', 'Sellable'),
   'damaged': ('تالف', 'Damaged'),

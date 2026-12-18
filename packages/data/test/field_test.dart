@@ -151,7 +151,6 @@ void main() {
   });
 
   test('refuses what the rules forbid, leaving nothing behind', () async {
-    await expectLater(phone.sell(customerId: shop, lines: [pieces(49)], paid: 0), fails(FieldError.creditLimit));
     await expectLater(phone.sell(customerId: shop, lines: [pieces(30), pieces(19)], paid: 55860),
         fails(FieldError.outOfStock));
     await expectLater(phone.price(shop, pieces(1, discount: 51)), fails(FieldError.discountLimit));

@@ -26893,8 +26893,7 @@ class Collections extends Table with TableInfo<Collections, Collection> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints:
-        'NOT NULL CHECK (method IN (\'cash\', \'bank_transfer\'))',
+    $customConstraints: 'NOT NULL CHECK (method IN (\'cash\', \'bank_transfer\', \'wallet\', \'instapay\'))',
   );
   static const VerificationMeta _bankReferenceMeta = const VerificationMeta(
     'bankReference',

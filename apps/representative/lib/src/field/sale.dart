@@ -105,7 +105,7 @@ class _SaleState extends State<SaleScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final totals = InvoiceTotals(_cart.map((l) => l.priced.amounts));
-    final paid = _partial ?? totals.total;
+    final paid = _partial ?? 0;
     return FormScreen(
       title: widget.office == null ? s.newSale : '${s.invoiceWord} ${ltr(widget.office!.number)}',
       subtitle: widget.customer.name,
@@ -175,8 +175,8 @@ class _SaleState extends State<SaleScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
                 labelText: s.paidNow,
-                hintText: s.payAll,
-                helperText: _paid.text.trim().isEmpty ? '${s.payAll}: ${money(totals.total)}' : null),
+                hintText: s.paidNothing,
+                helperText: _paid.text.trim().isEmpty ? '${s.paidNothing} · ${s.payAll}: ${money(totals.total)}' : null),
             onChanged: (_) => setState(() {}),
           ),
           if (totals.discount > 0 || totals.tax > 0)

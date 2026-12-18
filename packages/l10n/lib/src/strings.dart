@@ -232,6 +232,12 @@ class Strings {
   String get method => _('طريقة الدفع', 'Payment method');
   String get cash => _('نقدي', 'Cash');
   String get bankTransfer => _('تحويل بنكي', 'Bank transfer');
+  String get supplierReceipts => _('استلامات الموردين', 'Supplier receipts');
+  String get cancelReceipt => _('إلغاء الاستلام', 'Cancel receipt');
+  String get cancelReceiptHint => _('تعود البضاعة إلى المورد وتخرج من المخزن. لا يتم إن كان بعضها قد بيع.', 'The goods go back to the supplier. Not possible once some were sold.');
+  String get wallet => _('محفظة إلكترونية', 'E-wallet');
+  String get instapay => _('إنستا باي', 'InstaPay');
+  String get walletReference => _('رقم المحفظة أو العملية (فودافون كاش، اتصالات كاش، أورنج كاش…)', 'Wallet number or transaction (Vodafone, Etisalat, Orange Cash…)');
   String get bankReference => _('رقم التحويل', 'Transfer reference');
   String get fromInvoice => _('من فاتورة', 'From invoice');
   String get withoutInvoice => _('بدون فاتورة (بسعر اليوم)', 'No invoice (today\'s price)');

@@ -2,6 +2,10 @@
 
 ## Unreleased
 ### Added
+- **1.3.1 of the desktop and the representative app.**
+- Selling on account is always allowed: the customer's credit limit and the representative's "may sell on credit" switch are gone. A new sale starts as all on account, and the representative's sale starts with nothing paid.
+- Payment by e-wallet (Vodafone, Etisalat or Orange Cash) and InstaPay, beside cash and bank transfer, with its reference. They go into the bank box.
+- Supplier receipts can be taken back from "Supplier receipts" on the warehouses page, while the goods are still there. Cancelling an invoice a representative made now also takes back what the customer paid on it.
 - **1.3.0 of the desktop and the representative app.**
 - Every invoice and receipt carries the customer's account statement: previous balance, this paper, what was paid, and the total due now.
 - The representative's papers (sale and collection receipts, returns, and the office's invoice before delivery) use the same layout as the office's: boxed details, dark table head, boxed totals and the logo as a faint watermark. A collection opens its receipt as soon as it is saved, and the invoice can be shared as a PDF.

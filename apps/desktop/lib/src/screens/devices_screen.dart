@@ -498,7 +498,6 @@ class _TermsState extends ConsumerState<_TermsDialog> {
   late final Representative _old = widget.account.representative;
   late var _warehouse = _old.warehouseId;
   late var _override = _old.mayOverridePrice == 1;
-  late var _credit = _old.maySellOnCredit == 1;
   late final _discount = TextEditingController(text: formatHundredths(_old.maxDiscountBp));
   late final _sales =
       TextEditingController(text: _old.salesTarget == null ? '' : formatHundredths(_old.salesTarget!));
@@ -522,7 +521,7 @@ class _TermsState extends ConsumerState<_TermsDialog> {
           warehouseId: _warehouse,
           maxDiscountBp: amount(_discount) ?? 0,
           mayOverridePrice: _override,
-          maySellOnCredit: _credit,
+          maySellOnCredit: true,
           salesTarget: amount(_sales),
           collectionTarget: amount(_collections)),
       children: [
@@ -535,7 +534,6 @@ class _TermsState extends ConsumerState<_TermsDialog> {
         field(_discount, s.maxDiscount, number: true),
         SwitchListTile(
             title: Text(s.mayOverride), value: _override, onChanged: (v) => setState(() => _override = v)),
-        SwitchListTile(title: Text(s.mayCredit), value: _credit, onChanged: (v) => setState(() => _credit = v)),
         field(_sales, s.salesTarget, number: true),
         field(_collections, s.collectionTarget, number: true),
       ],

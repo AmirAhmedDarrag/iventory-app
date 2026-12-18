@@ -321,7 +321,7 @@ class _OfficeInvoiceState extends ConsumerState<OfficeInvoiceDialog> {
 
   /// What the warehouse can still give of the chosen product, in pieces.
   int? _left;
-  var _terms = 'full', _method = 'cash';
+  var _terms = 'none', _method = 'cash';
   Map<String, String> _customers = {};
   Map<String, Product> _products = {};
   List<ProductUnitDetail> _units = [];
@@ -624,7 +624,7 @@ class _OfficeInvoiceState extends ConsumerState<OfficeInvoiceDialog> {
                 child: Choice<String>(
                     label: s.payment,
                     value: _terms,
-                    options: {'full': s.paidInFull, 'part': s.paidPart, 'none': s.paidNothing},
+                    options: {'none': s.paidNothing, 'part': s.paidPart, 'full': s.paidInFull},
                     onChanged: (v) => setState(() => _terms = v!))),
             if (_terms == 'part') ...[
               const SizedBox(width: Space.s),
@@ -636,11 +636,11 @@ class _OfficeInvoiceState extends ConsumerState<OfficeInvoiceDialog> {
                   child: Choice<String>(
                       label: s.method,
                       value: _method,
-                      options: {'cash': s.methodCash, 'bank_transfer': s.methodBank},
+                      options: {'cash': s.methodCash, 'bank_transfer': s.methodBank, 'wallet': s.wallet, 'instapay': s.instapay},
                       onChanged: (v) => setState(() => _method = v!))),
             ],
           ]),
-          if (_terms != 'none' && _method == 'bank_transfer') field(_reference, s.bankReference),
+          if (_terms != 'none' && _method != 'cash') field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
         ] else ...[
           field(_note, s.note),
           SwitchListTile(
