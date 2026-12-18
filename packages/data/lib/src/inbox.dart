@@ -139,6 +139,14 @@ class Inbox {
         // The goods and the paperwork exist already, so a problem is never a
         // refusal: the operation is kept and marked for a person to resolve.
         final problem = await _apply(from, op, payload, trip?.id);
+        if (op.type == 'sales_invoice' && payload['preparedId'] is String) {
+          // The first to say so delivered it, also when the goods are in dispute.
+          await db.customStatement(
+              "UPDATE prepared_invoices SET status = 'delivered', op_id = ?1, updated_at = ?2 "
+              'WHERE id = ?3 AND op_id IS NULL AND customer_id = ?4 '
+              'AND trip_id IN (SELECT id FROM trips WHERE representative_id = ?5)',
+              [op.opId, _now, payload['preparedId'], payload['customerId'], from.representativeId]);
+        }
         if (problem != null) {
           await (db.update(db.syncOperations)..where((o) => o.opId.equals(op.opId)))
               .write(SyncOperationsCompanion(state: const Value('conflict'), stateChangedAt: Value(_now)));

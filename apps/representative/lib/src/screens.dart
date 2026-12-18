@@ -8,12 +8,14 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import 'app.dart';
+import 'account.dart';
+import 'demo.dart';
 import 'rep_controller.dart';
 
 String errorText(Strings s, Object error) => switch (error) {
       FormatException() => s.invalidPairingCode,
       WrongCredentials() => s.badCredentials,
+      UnsentWork() => s.unsentWork,
       NeedsNetwork() => s.firstSignInNeedsNetwork,
       ApiException(code: ApiErrorCode.unreachable) => s.unreachable,
       ApiException(code: ApiErrorCode.untrustedServer) => s.untrusted,
@@ -21,39 +23,6 @@ String errorText(Strings s, Object error) => switch (error) {
       ApiException(code: ApiErrorCode.unauthenticated) => s.pairingExpired,
       _ => s.unexpectedError,
     };
-
-class LanguageButton extends ConsumerWidget {
-  const LanguageButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => BarButton(
-        icon: Icons.language,
-        label: Strings.of(context).language,
-        onPressed: () async {
-          final next = ref.read(localeProvider).languageCode == 'ar' ? 'en' : 'ar';
-          ref.read(localeProvider.notifier).set(Locale(next));
-          await ref.read(databaseProvider)?.setSetting('locale', next);
-        },
-      );
-}
-
-class AppearanceButton extends ConsumerWidget {
-  const AppearanceButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = Strings.of(context);
-    return ThemeModeButton(
-      mode: ref.watch(themeModeProvider),
-      tooltip: s.appearance,
-      labels: {ThemeMode.system: s.themeSystem, ThemeMode.light: s.themeLight, ThemeMode.dark: s.themeDark},
-      onChanged: (mode) async {
-        ref.read(themeModeProvider.notifier).set(mode);
-        await ref.read(databaseProvider)?.setSetting('theme', mode.name);
-      },
-    );
-  }
-}
 
 /// Runs one action at a time and shows what went wrong in the user's language.
 mixin Busy<T extends StatefulWidget> on State<T> {
@@ -81,15 +50,15 @@ mixin Busy<T extends StatefulWidget> on State<T> {
   }
 }
 
-class PairScreen extends StatefulWidget {
+class PairScreen extends ConsumerStatefulWidget {
   const PairScreen(this.controller, {super.key});
   final RepController controller;
 
   @override
-  State<PairScreen> createState() => _PairState();
+  ConsumerState<PairScreen> createState() => _PairState();
 }
 
-class _PairState extends State<PairScreen> with Busy {
+class _PairState extends ConsumerState<PairScreen> with Busy {
   final _code = TextEditingController();
 
   @override
@@ -126,7 +95,13 @@ class _PairState extends State<PairScreen> with Busy {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return FormPage(title: s.pairTitle, actions: const [AppearanceButton(), LanguageButton()], children: [
+    return FormPage(
+        title: s.pairTitle,
+        lead: s.pairLead,
+        tagline: s.tagline,
+        tile: BrandTile.representative,
+        actions: const [AppearanceButton(), LanguageButton()],
+        children: [
       FilledButton.icon(
           onPressed: busy ? null : _scan, icon: const Icon(Icons.qr_code_scanner), label: Text(s.scanCode)),
       TextField(
@@ -140,6 +115,14 @@ class _PairState extends State<PairScreen> with Busy {
           decoration: InputDecoration(labelText: s.pasteCode)),
       ErrorText(error),
       OutlinedButton(onPressed: busy ? null : () => _pair(_code.text), child: Text(s.pair)),
+      const SizedBox(height: Space.s),
+      Text(s.demoLead, style: context.type.bodySmall, textAlign: TextAlign.center),
+      TextButton.icon(
+          onPressed: busy
+              ? null
+              : () => run(() => ref.read(demoProvider.notifier).start(arabic: s.locale.languageCode == 'ar')),
+          icon: const Icon(Icons.play_circle_outline),
+          label: Text(s.demoStart)),
     ]);
   }
 }
@@ -157,15 +140,47 @@ class _ScannerState extends State<BarcodeScanner> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(Strings.of(context).scanCode)),
-        body: MobileScanner(
-          onDetect: (capture) {
-            final value = capture.barcodes.firstOrNull?.rawValue;
-            if (value == null || _done) return;
-            _done = true;
-            Navigator.pop(context, value);
-          },
-        ),
+        body: Stack(fit: StackFit.expand, children: [
+          MobileScanner(
+            onDetect: (capture) {
+              final value = capture.barcodes.firstOrNull?.rawValue;
+              if (value == null || _done) return;
+              _done = true;
+              Navigator.pop(context, value);
+            },
+          ),
+          const IgnorePointer(child: CustomPaint(painter: _Viewfinder())),
+        ]),
       );
+}
+
+/// The mark's tile, as a window to hold the code in.
+class _Viewfinder extends CustomPainter {
+  const _Viewfinder();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = size.shortestSide * .68;
+    final window = bowlRadius(side * .22)
+        .resolve(TextDirection.ltr)
+        .toRRect(Rect.fromCenter(center: size.center(Offset.zero), width: side, height: side));
+    canvas
+      ..drawPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(Offset.zero & size)
+            ..addRRect(window),
+          Paint()..color = Palette.ink.withValues(alpha: .6))
+      ..drawRRect(
+          window,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = Palette.mango);
+  }
+
+  @override
+  bool shouldRepaint(_Viewfinder old) => false;
 }
 
 class WaitingScreen extends StatefulWidget {
@@ -194,8 +209,14 @@ class _WaitingState extends State<WaitingScreen> with Busy {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return FormPage(title: s.waitingApproval, actions: const [AppearanceButton(), LanguageButton()], children: [
-      const Center(child: CircularProgressIndicator()),
+    return FormPage(
+        title: s.waitingApproval,
+        lead: s.waitingLead,
+        tagline: s.tagline,
+        tile: BrandTile.representative,
+        actions: const [AppearanceButton(), LanguageButton()],
+        children: [
+      const LinearProgressIndicator(),
       ErrorText(error),
       TextButton(onPressed: () => run(widget.controller.unpair), child: Text(s.cancel)),
     ]);
@@ -241,17 +262,23 @@ class _SignInState extends State<SignInScreen> with Busy {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return FormPage(title: s.appName, actions: const [AppearanceButton(), LanguageButton()], children: [
+    return FormPage(
+        title: s.signIn,
+        tagline: s.tagline,
+        tile: BrandTile.representative,
+        actions: const [AppearanceButton(), LanguageButton()],
+        children: [
       TextField(
           controller: _username,
           autocorrect: false,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(labelText: s.username)),
-      TextField(
+      PasswordField(
           controller: _password,
-          obscureText: true,
-          onSubmitted: (_) => _signIn(),
-          decoration: InputDecoration(labelText: s.password)),
+          label: s.password,
+          showTooltip: s.showPassword,
+          hideTooltip: s.hidePassword,
+          onSubmitted: (_) => _signIn()),
       ErrorText(error),
       FilledButton(onPressed: busy ? null : _signIn, child: Text(s.signIn)),
       TextButton(

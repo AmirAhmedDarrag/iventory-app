@@ -73,6 +73,10 @@ The trip's settlement cannot be approved while its exceptions are open.
 - A visit that did not end in a sale needs a reason.
 - Expense categories: fuel, meals, fees and tolls, repairs, other. There is no screen to change them yet.
 
+### Demo of the phone application (implemented)
+- Offered only on the pairing screen, so a paired phone never shows it. The business is named as a sample on every receipt.
+- It runs on its own databases in memory and follows the same rules as real work. Leaving, signing out or closing the application erases it, photos included.
+
 ### On receipt (implemented, Phase 6)
 - A sale or return that the ledger cannot take (not enough stock with the representative, unknown customer or batch) is stored as `conflict` and moves nothing.
 - A new customer request creates the customer as `pending_approval`; visits are recorded directly.
@@ -85,6 +89,16 @@ The trip's settlement cannot be approved while its exceptions are open.
 - Loading more while on the road creates a new load order.
 - A trip can be cancelled only before goods are handed over. Afterwards it is returned, unsold goods are taken back, and it is closed.
 - Desktop numbers: `TRP-`, `DSP-`.
+
+### Invoices from the office (implemented)
+- **Prepared for a trip.** The office makes out a customer's invoice before the trip and prints it on A4. It takes an `INV-` number, moves nothing and owes nothing. Its goods can be added to the load in the same step. The representative delivers it from the phone, with fewer or other quantities if needed; it is then an ordinary invoice awaiting approval, under the printed number. The approval card shows any difference from what was prepared.
+- **Sold at the office.** An invoice to any customer, without a trip or representative, by someone who may manage finance. It is posted at once: goods leave the warehouse earliest expiry first, the paid part enters the cashbox or bank, the rest goes on the customer's account. The credit limit is enforced, not only warned about. Reversing it brings back goods, cash and account together.
+- **Heading.** The business name, a line under it and a logo are entered at first run and can be changed later by the owner. They head invoices, receipts and vouchers, on the desktop and, after a sync, on the phones. Invoices can also name the warehouse.
+
+### Entering data from Excel (implemented)
+- One example workbook, with a sheet for each kind of record: warehouses, suppliers, products, stock received, users, representatives, customers, routes, trips, loads, prepared invoices, sales, receipts, payments, stock movements and counts. Each person sees only the sheets their role may enter.
+- The whole file is checked first, with the same rules as the screens, and every problem is listed by sheet and row. It is entered completely or not at all, after a backup, and the audit log keeps the file's fingerprint.
+- A product, customer or representative that already exists is updated; an empty cell leaves its value as it was.
 
 ## 8. Numbering
 - Device documents: `<rep code>-<device code>-<type>-<counter>`, e.g. `R07-D02-INV-000123`. Unique without a network; a reinstalled phone gets a new device code so numbers are never reused.
@@ -112,8 +126,12 @@ Bank transfers are excluded from expected cash. Any difference between expected 
 
 A trip cannot be settled while the device reports unsent operations, and a settlement cannot be approved until every operation of the trip has been approved or rejected (otherwise expected cash would be incomplete).
 
+## Forgotten sign-in of the owner (implemented)
+- Only owner accounts are recovered, and only through the product owner's signed answer ([Licensing §12](LICENSING.md)). Office staff and representatives get a new password from the owner inside the application.
+- A recovery code waits seven days for its answer and is used once. Recovery lifts a lock and is written to the audit log.
+
 ## 11. Licence expiry
-See [LICENSING.md](LICENSING.md). Expiry never deletes data. After a 7-day grace period, or with no licence, new documents, postings, trips and pairing stop; viewing, backup and receiving field uploads continue.
+See [LICENSING.md](LICENSING.md). Expiry never deletes data. Without a running licence the desktop shows only its activation page, with no grace period (owner's decision, 2026-12-14). Phones can still send their work, which is held until a licence is imported.
 
 ## Decisions to confirm
 | # | Question | Default in this design |
@@ -126,7 +144,7 @@ See [LICENSING.md](LICENSING.md). Expiry never deletes data. After a 7-day grace
 | 6 | Costing method | Moving weighted average |
 | 7 | Second person required to approve own corrections | Yes, if two approvers exist |
 | 8 | "Allowed device count" in a licence | Number of representative phones; one desktop per licence |
-| 9 | Expired licence and field uploads | Accept and hold uploads; block new trips and postings |
+| 9 | Expired licence and field uploads | Accept and hold uploads; the desktop itself stays shut |
 
 ## Approval, posting and settlement (implemented, Phase 7)
 

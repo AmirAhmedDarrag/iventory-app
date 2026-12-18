@@ -31,6 +31,7 @@ class RepController extends ChangeNotifier {
     required SecretStore secrets,
     Future<List<Endpoint>> Function() discover = discoverDesktops,
     PasswordHasher hasher = const PasswordHasher.mobile(),
+    ApiClient? desktop,
     this.retryDelays = const [
       Duration(seconds: 5),
       Duration(seconds: 15),
@@ -41,12 +42,17 @@ class RepController extends ChangeNotifier {
   })  : _db = database,
         _secrets = secrets,
         _discover = discover,
-        _hasher = hasher;
+        _hasher = hasher,
+        _fixed = desktop;
 
   final RepresentativeDatabase _db;
   final SecretStore _secrets;
   final Future<List<Endpoint>> Function() _discover;
   final PasswordHasher _hasher;
+
+  /// Stands in for the paired desktop; only the demo has one.
+  final ApiClient? _fixed;
+  bool get isDemo => _fixed != null;
 
   late final FieldBook field = FieldBook(_db, sign: _signOperation);
   List<int>? _seed;
@@ -414,6 +420,7 @@ class RepController extends ChangeNotifier {
   /// Runs [call] against the last known address, then the other known ones,
   /// then whatever discovery finds. Every attempt pins the same certificate.
   Future<T> _withDesktop<T>(Future<T> Function(ApiClient api) call) async {
+    if (_fixed case final desktop?) return call(desktop);
     final fingerprint = (await _db.setting('fingerprint'))!;
     final port = int.parse((await _db.setting('port'))!);
     final last = (await _db.setting('host'))!;

@@ -1,0 +1,33 @@
+Khazanti Representative is the on-the-road app for sales and distribution reps. Sell, collect, and record returns and expenses on the phone. Everything reaches the warehouse when the rep comes back.
+
+Important: the app works only with the Khazanti desktop program. If your company does not use Khazanti, you will not be able to sign in. The rep's account and the pairing code come from the company's office. Anyone can try the app with sample data by tapping "Open the demo".
+
+The rep's day
+• The next customer on the route, the visits done, and today's totals.
+• Confirm the goods received before leaving the warehouse.
+• Check in and check out of each visit, with a reason when nothing is sold.
+
+Selling and collecting
+• Quick invoices by search or by scanning a barcode with the camera.
+• Prices, discounts and credit limits as set by the office.
+• Cash or bank transfer collections.
+• Returns against an earlier invoice or without one.
+• Deliver invoices the office prepared and printed, under the same number.
+• Receipts with the company's logo and name, shared as PDF.
+
+No internet needed
+• After the first sign-in the app works all day with no connection.
+• Back on the warehouse network, records go straight to the company's computer.
+• Every record shows its status: on the phone, received, approved, or rejected with the reason.
+
+End of the day
+• The stock still carried, product by product.
+• Expenses with photos of the receipts.
+• Hand over the day: goods count and cash.
+
+Privacy
+• No ads.
+• Company data stays on the rep's phone and the company's computer, with no cloud service.
+• The database on the phone is encrypted, and so is the connection to the company's computer.
+
+Arabic and English, light and dark.

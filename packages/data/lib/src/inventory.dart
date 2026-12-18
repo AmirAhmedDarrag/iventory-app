@@ -36,6 +36,8 @@ typedef StockRow = ({
   int reserved,
 });
 
+typedef SupplierReceipt =
+    ({String number, String supplier, String warehouse, int at, int lines, bool cancelled});
 typedef CountLine = ({StockCountItem item, String productName, String batchNo});
 
 /// The only code that changes stock. Every change is a movement between two
@@ -81,21 +83,33 @@ class Inventory extends Repository {
 
   // Warehouses and suppliers
 
-  Future<String> saveWarehouse(Actor actor, {required String code, required String name, String? address}) =>
+  /// Adds a warehouse, or changes the one with [id].
+  Future<String> saveWarehouse(Actor actor,
+          {required String code, required String name, String? address, String? id}) =>
       change(actor, Permission.inventoryManage, () async {
+        final old = id;
         final normalized = Repository.need(code, 'code').toUpperCase();
         final taken =
             await (db.select(db.warehouses)..where((w) => w.code.equals(normalized))).getSingleOrNull();
-        if (taken != null) throw const RecordException(RecordError.duplicate, 'code');
-        final id = newId();
+        if (taken != null && taken.id != old) throw const RecordException(RecordError.duplicate, 'code');
+        if (old != null) {
+          await (db.update(db.warehouses)..where((w) => w.id.equals(old))).write(WarehousesCompanion(
+              code: Value(normalized),
+              name: Value(Repository.need(name, 'name')),
+              address: Value(Repository.optional(address)),
+              updatedAt: Value(now)));
+          await log(actor, 'warehouse.updated', 'warehouse', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.warehouses).insert(WarehousesCompanion.insert(
-            id: id,
+            id: fresh,
             code: normalized,
             name: Repository.need(name, 'name'),
             address: Value(Repository.optional(address)),
             updatedAt: now));
-        await log(actor, 'warehouse.created', 'warehouse', id);
-        return id;
+        await log(actor, 'warehouse.created', 'warehouse', fresh);
+        return fresh;
       });
 
   Future<List<Warehouse>> warehouses() => (db.select(db.warehouses)
@@ -103,16 +117,26 @@ class Inventory extends Repository {
         ..orderBy([(w) => OrderingTerm.asc(w.code)]))
       .get();
 
-  Future<String> saveSupplier(Actor actor, {required String name, String? phone}) =>
+  /// Adds a supplier, or changes the one with [id].
+  Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
       change(actor, Permission.inventoryManage, () async {
-        final id = newId();
+        final old = id;
+        if (old != null) {
+          await (db.update(db.suppliers)..where((x) => x.id.equals(old))).write(SuppliersCompanion(
+              name: Value(Repository.need(name, 'name')),
+              phone: Value(Repository.optional(phone)),
+              updatedAt: Value(now)));
+          await log(actor, 'supplier.updated', 'supplier', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.suppliers).insert(SuppliersCompanion.insert(
-            id: id,
+            id: fresh,
             name: Repository.need(name, 'name'),
             phone: Value(Repository.optional(phone)),
             updatedAt: now));
-        await log(actor, 'supplier.created', 'supplier', id);
-        return id;
+        await log(actor, 'supplier.created', 'supplier', fresh);
+        return fresh;
       });
 
   Future<List<Supplier>> suppliers() => (db.select(db.suppliers)
@@ -378,6 +402,18 @@ WHERE m.product_id = ?2
             sourceId: sourceId);
       });
 
+  /// The batches of a product held in one part of a warehouse.
+  Future<List<Batche>> batchesIn(String warehouseId, Bucket bucket, String productId) async {
+    final account = await _warehouseAccount(warehouseId, bucket);
+    final rows = await (db.select(db.stockBalances).join(
+            [innerJoin(db.batches, db.batches.id.equalsExp(db.stockBalances.batchId))])
+          ..where(db.stockBalances.accountId.equals(account) &
+              db.stockBalances.productId.equals(productId) &
+              db.stockBalances.qty.isBiggerThanValue(0)))
+        .get();
+    return [for (final r in rows) r.readTable(db.batches)];
+  }
+
   /// Goods arriving from a supplier. Returns the receipt number.
   Future<String> receive(Actor actor,
           {required String warehouseId, required String supplierId, required List<ReceiptLine> lines, String? note}) =>
@@ -413,7 +449,58 @@ WHERE m.product_id = ?2
         return number;
       });
 
+  /// Receipts from suppliers, newest first.
+  Future<List<SupplierReceipt>> receipts({int limit = 100}) async => [
+        for (final r in await db.customSelect('''
+SELECT m.source_id AS number, s.name AS supplier, w.name AS warehouse, min(m.occurred_at) AS at, count(*) AS lines,
+  EXISTS (SELECT 1 FROM inventory_movements x WHERE x.type = 'reversal' AND x.source_type = 'receipt'
+          AND x.source_id = m.source_id) AS cancelled
+FROM inventory_movements m
+JOIN stock_accounts f ON f.id = m.from_account_id JOIN suppliers s ON s.id = f.supplier_id
+JOIN stock_accounts t ON t.id = m.to_account_id JOIN warehouses w ON w.id = t.warehouse_id
+WHERE m.type = 'receive' AND m.source_type = 'receipt'
+GROUP BY m.source_id ORDER BY at DESC, number DESC LIMIT ?''', variables: [Variable.withInt(limit)]).get())
+          (
+            number: r.read<String>('number'),
+            supplier: r.read<String>('supplier'),
+            warehouse: r.read<String>('warehouse'),
+            at: r.read<int>('at'),
+            lines: r.read<int>('lines'),
+            cancelled: r.read<int>('cancelled') == 1,
+          )
+      ];
+
+  /// Takes a receipt back: the goods go from the warehouse to the supplier again.
+  /// Refused when some of them have already left the warehouse.
+  Future<void> cancelReceipt(Actor actor, String number, String reason) =>
+      change(actor, Permission.inventoryManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final moves = await (db.select(db.inventoryMovements)
+              ..where((m) => m.sourceType.equals('receipt') & m.sourceId.equals(number)))
+            .get();
+        final received = [for (final m in moves) if (m.type == 'receive') m];
+        if (received.isEmpty || moves.any((m) => m.type == 'reversal')) {
+          throw const RecordException(RecordError.inUse, 'receipt');
+        }
+        for (final m in received) {
+          await _move(actor,
+              type: 'reversal',
+              productId: m.productId,
+              batchId: m.batchId,
+              quantity: m.qty,
+              from: m.toAccountId,
+              to: m.fromAccountId,
+              unitCost: m.unitCostU,
+              sourceType: 'receipt',
+              sourceId: number);
+        }
+        await log(actor, 'stock.receipt_cancelled', 'receipt', number, {'reason': why});
+      });
+
   /// Sellable batches of a product in a warehouse, soonest expiry first.
+  Future<List<({String batchId, int available})>> available(String warehouseId, String productId) =>
+      _available(warehouseId, productId);
+
   Future<List<({String batchId, int available})>> _available(String warehouseId, String productId) async {
     final account = await _warehouseAccount(warehouseId);
     final rows = await db.customSelect(

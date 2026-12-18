@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,50 +8,43 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 
 import '../services.dart';
-import 'restore.dart';
 import '../state.dart';
+import 'audit_words.dart';
+import 'common.dart';
+import 'restore.dart';
 
 String formatTime(BuildContext context, int epochMs) {
   final at = DateTime.fromMillisecondsSinceEpoch(epochMs, isUtc: true).toLocal();
   final l = MaterialLocalizations.of(context);
-  return '${l.formatShortDate(at)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+  return plainDigits('${l.formatShortDate(at)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(at))}');
 }
 
-/// Whether phones can reach this computer, and where.
-class ServerCard extends ConsumerWidget {
-  const ServerCard({super.key});
+/// Where phones reach this computer, and how they know it is the right one.
+class ServerDetails extends ConsumerWidget {
+  const ServerDetails({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final services = ref.watch(servicesProvider).requireValue;
     final server = services.server;
-    return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.m),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            StatusBadge(
-                label: server != null ? s.serverRunning : s.serverStopped,
-                tone: server != null ? StatusTone.success : StatusTone.danger),
-            if (services.serverError != null) SelectableText(services.serverError!),
-            if (server != null) ...[
-              const SizedBox(height: Space.s),
-              FutureBuilder(
-                future: Services.localAddresses(),
-                builder: (context, snapshot) {
-                  final addresses = snapshot.data;
-                  if (addresses == null) return const SizedBox.shrink();
-                  if (addresses.isEmpty) return Text(s.noNetwork);
-                  return SelectableText(
-                      '${s.serverAddress}: ${addresses.map((a) => '\u2066$a:${server.port}\u2069').join('  ')}');
-                },
-              ),
-              SelectableText(
-                  '${s.fingerprint}: \u2066${shortFingerprint(server.certificate.fingerprint)}\u2069'),
-            ],
-          ]),
-        ),
-      );
+    if (server == null) {
+      return services.serverError == null
+          ? Text(s.serverStopped)
+          : SelectableText(services.serverError!, textDirection: TextDirection.ltr);
+    }
+    return FutureBuilder(
+      future: Services.localAddresses(),
+      builder: (context, snapshot) {
+        final addresses = snapshot.data;
+        if (addresses == null) return const SizedBox(height: 80, child: Waiting());
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (addresses.isEmpty) NoticeBar(s.noNetwork, tone: StatusTone.warning),
+          for (final a in addresses) FactRow(s.serverAddress, code('$a:${server.port}')),
+          FactRow(s.fingerprint, code(shortFingerprint(server.certificate.fingerprint)), last: true),
+        ]);
+      },
+    );
   }
 }
 
@@ -67,6 +59,8 @@ class _BackupState extends ConsumerState<BackupScreen> {
   var _busy = false;
 
   Services get _services => ref.read(servicesProvider).requireValue;
+
+  var _round = 0;
 
   Future<({String folder, List<BackupHistoryData> history})> _load() async => (
         folder: (await _services.backupDirectory()).path,
@@ -84,7 +78,12 @@ class _BackupState extends ConsumerState<BackupScreen> {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
       messenger.showSnackBar(SnackBar(content: Text(s.backupFailed)));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _round++;
+        });
+      }
     }
   }
 
@@ -92,69 +91,135 @@ class _BackupState extends ConsumerState<BackupScreen> {
     final path = await getDirectoryPath();
     if (path == null) return;
     await _services.settings.write(AppSettings.backupDirectoryKey, path);
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _round++);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return FutureBuilder(
-      future: _load(),
-      builder: (context, snapshot) {
-        final data = snapshot.data;
-        if (data == null) return const Center(child: CircularProgressIndicator());
-        return ListView(padding: const EdgeInsets.all(Space.l), children: [
-          SelectableText('${s.backupFolder}: \u2066${data.folder}\u2069'),
-          const SizedBox(height: Space.m),
-          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-            FilledButton.icon(
-                onPressed: _busy ? null : _backUp, icon: const Icon(Icons.save), label: Text(s.backupNow)),
-            OutlinedButton.icon(
-                onPressed: _choose, icon: const Icon(Icons.folder_open), label: Text(s.chooseFolder)),
-            if (ref.watch(sessionProvider)!.role.permissions.contains(Permission.settingsManage))
-              OutlinedButton.icon(
-                  onPressed: _busy ? null : () => askToRestore(context),
-                  icon: const Icon(Icons.restore),
-                  label: Text(s.restoreTitle)),
-          ]),
-          const Divider(height: Space.xl),
-          if (data.history.isEmpty) EmptyState(icon: Icons.save_outlined, message: s.noBackups),
-          for (final b in data.history)
-            ListTile(
-              leading: const Icon(Icons.check_circle_outline),
-              title: Text(formatTime(context, b.createdAt)),
-              subtitle: Text('\u2066${b.path}\u2069'),
-              trailing: Text('${(b.sizeBytes / 1024).round()} KB'),
+    final mayRestore = ref.watch(sessionProvider)?.role.permissions.contains(Permission.settingsManage) ?? false;
+    return DeskPage(
+      title: s.navBackup,
+      actions: [
+        if (mayRestore)
+          OutlinedButton.icon(
+              onPressed: _busy ? null : () => askToRestore(context),
+              icon: const Icon(Icons.restore),
+              label: Text(s.restoreTitle)),
+        FilledButton.icon(
+            onPressed: _busy ? null : _backUp, icon: const Icon(Icons.save_outlined), label: Text(s.backupNow)),
+      ],
+      child: Loaded<({String folder, List<BackupHistoryData> history})>(
+        key: ValueKey(_round),
+        load: _load,
+        builder: (context, data, _) => Padding(
+          padding: pagePadding,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Panel(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(Icons.folder_outlined, color: context.k.muted),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.backupFolder, style: context.type.labelMedium),
+                      SelectableText(code(data.folder)),
+                    ]),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  OutlinedButton(onPressed: _choose, child: Text(s.chooseFolder)),
+                ]),
+                const SizedBox(height: Space.s),
+                Text(s.backupHint, style: context.type.bodySmall),
+              ]),
             ),
-        ]);
-      },
+            const SizedBox(height: Space.m),
+            Expanded(
+              child: LedgerTable<BackupHistoryData>(
+                rows: data.history,
+                empty: EmptyState(icon: Icons.save_outlined, message: s.noBackups),
+                columns: [
+                  Col.text(s.auditWhen, (b) => formatTime(context, b.createdAt), width: 180, flex: 0),
+                  Col.text(s.file, (b) => code(b.path.split(RegExp(r'[/\\]')).last), width: 260, flex: 3),
+                  Col.text(s.size, (b) => '${(b.sizeBytes / 1024).round()} ${s.kilobytes}',
+                      width: 110, flex: 0, numeric: true),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
 
-class AuditScreen extends ConsumerWidget {
+/// What was done, by whom and when, and whether the log itself is untouched.
+class AuditScreen extends ConsumerStatefulWidget {
   const AuditScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final database = ref.watch(servicesProvider).requireValue.database;
-    final query = database.select(database.auditLogs)
-      ..orderBy([(t) => OrderingTerm.desc(t.seq)])
-      ..limit(200);
-    return FutureBuilder(
-      future: query.get(),
-      builder: (context, snapshot) {
-        final rows = snapshot.data;
-        if (rows == null) return const Center(child: CircularProgressIndicator());
-        return ListView.builder(
-          itemCount: rows.length,
-          itemBuilder: (context, i) => ListTile(
-            dense: true,
-            title: Text('\u2066${rows[i].action}\u2069'),
-            trailing: Text(formatTime(context, rows[i].at)),
+  ConsumerState<AuditScreen> createState() => _AuditState();
+}
+
+class _AuditState extends ConsumerState<AuditScreen> {
+  var _search = '';
+  (String, StatusTone)? _verdict;
+
+  Future<void> _check() async {
+    final s = Strings.of(context);
+    final broken = await ref.services.audit.firstBrokenEntry();
+    if (!mounted) return;
+    setState(() => _verdict = broken == null
+        ? (s.auditIntact, StatusTone.success)
+        : ('${s.auditBroken} $broken', StatusTone.danger));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final arabic = isArabic(context);
+    return DeskPage(
+      title: s.navAudit,
+      actions: [
+        OutlinedButton.icon(
+            onPressed: _check, icon: const Icon(Icons.verified_user_outlined), label: Text(s.auditCheck))
+      ],
+      toolbar: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_verdict case (final text, final tone)) ...[
+          NoticeBar(text, tone: tone),
+          const SizedBox(height: Space.sm),
+        ],
+        SearchField(
+            label: s.searchAudit,
+            clearTooltip: s.clearSearch,
+            onChanged: (value) => setState(() => _search = value)),
+      ]),
+      child: Padding(
+        padding: pagePadding,
+        child: Loaded<List<AuditLine>>(
+          key: ValueKey(_search),
+          load: () => ref.services.audit.entries(search: _search, actions: auditActionsLike(_search)),
+          builder: (context, lines, _) => LedgerTable<AuditLine>(
+            rows: lines,
+            empty: _search.isEmpty
+                ? EmptyState(icon: Icons.history, message: s.noAudit)
+                : EmptyState(icon: Icons.search_off, message: s.noMatches),
+            columns: [
+              Col.text('#', (l) => '${l.entry.seq}', width: 64, flex: 0, muted: true),
+              Col.text(s.auditWhen, (l) => formatTime(context, l.entry.at), width: 180, flex: 0),
+              Col(
+                  s.auditWhat,
+                  (context, l) => Text(auditWord(l.entry.action, arabic),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: l.entry.action.startsWith('security.') ? context.k.bad.ink : null)),
+                  width: 220,
+                  flex: 3),
+              Col.text(s.auditWho, (l) => l.user ?? s.systemUser, width: 140, muted: true),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

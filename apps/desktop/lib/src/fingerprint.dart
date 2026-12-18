@@ -1,53 +1,36 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:khazanti_license_format/khazanti_license_format.dart';
 
-/// Parts of this computer, hashed so the request carries no serial numbers.
-/// A part that cannot be read is left out; MAC addresses are not used.
-Future<Fingerprint> computerFingerprint() async {
-  final parts = Platform.isMacOS ? await _macParts() : Platform.isWindows ? await _windowsParts() : <String, String?>{};
+import 'hardware/windows_hardware.dart';
+
+/// Names this computer by the serial numbers of its main board, so a licence
+/// survives reinstalling the system. Only their digest leaves this function.
+Future<DeviceFingerprint> computerFingerprint() async => DeviceFingerprint.fromIdentifiers(Platform.isWindows
+    ? readWindowsDeviceIdentifiers()
+    : Platform.isMacOS
+        ? await _macIdentifiers()
+        : const {});
+
+Future<Map<String, String?>> _macIdentifiers() async {
+  final result = await Process.run('/usr/sbin/ioreg', const ['-rd1', '-c', 'IOPlatformExpertDevice']);
+  String? find(String name) => RegExp('"$name" = "([^"]+)"').firstMatch('${result.stdout}')?.group(1);
   return {
-    for (final MapEntry(key: name, value: value) in parts.entries)
-      if (value != null && value.trim().isNotEmpty)
-        name: sha256.convert(utf8.encode('$productId|$name|${value.trim().toUpperCase()}')).toString()
+    HardwareIdentifierKeys.systemUuid: find('IOPlatformUUID'),
+    HardwareIdentifierKeys.systemSerial: find('IOPlatformSerialNumber'),
   };
 }
 
-Future<String?> _find(String program, List<String> arguments, RegExp pattern) async {
-  try {
-    final result = await Process.run(program, arguments);
-    return result.exitCode == 0 ? pattern.firstMatch('${result.stdout}')?.group(1) : null;
-  } on ProcessException {
-    return null;
-  }
-}
+/// The owner's public keys, `<keyId>:<key>[,...]`, as the License Administration
+/// app shows them. Add a new key when changing keys; keep the old ones, or
+/// licences already given out stop working. Public, so safe to commit.
+const ownerLicenseKeys = 'klG_Lofwn:lG_LofwnwPuFWpYNK4543mswD888PGSrGy1LlTqlRoE';
 
-Future<Map<String, String?>> _macParts() async {
-  const ioreg = '/usr/sbin/ioreg';
-  const arguments = ['-rd1', '-c', 'IOPlatformExpertDevice'];
-  return {
-    'hardwareUuid': await _find(ioreg, arguments, RegExp(r'"IOPlatformUUID" = "([^"]+)"')),
-    'serialNumber': await _find(ioreg, arguments, RegExp(r'"IOPlatformSerialNumber" = "([^"]+)"')),
-    'bootVolume': await _find('/usr/sbin/diskutil', ['info', '/'], RegExp(r'Volume UUID:\s+(\S+)')),
-  };
-}
-
-Future<Map<String, String?>> _windowsParts() async => {
-      'machineGuid': await _find('reg', [r'query', r'HKLM\SOFTWARE\Microsoft\Cryptography', '/v', 'MachineGuid'],
-          RegExp(r'MachineGuid\s+REG_SZ\s+(\S+)')),
-      'smbiosUuid': await _find(
-          'powershell',
-          ['-NoProfile', '-Command', '(Get-CimInstance Win32_ComputerSystemProduct).UUID'],
-          RegExp(r'([0-9A-Fa-f-]{36})')),
-      'volumeSerial': await _find('cmd', ['/c', 'vol', 'C:'], RegExp(r'([0-9A-F]{4}-[0-9A-F]{4})')),
-    };
-
-/// The owner's public keys, given when the application is built:
-/// `--dart-define=LICENSE_KEYS=<keyId>:<key>[,...]`. No key is kept in the code.
+/// [ownerLicenseKeys], or other keys for a trial build:
+/// `--dart-define=LICENSE_KEYS=<keyId>:<key>`.
 Map<String, List<int>> builtInLicenseKeys() {
-  const value = String.fromEnvironment('LICENSE_KEYS');
+  const value = String.fromEnvironment('LICENSE_KEYS', defaultValue: ownerLicenseKeys);
   return {
     for (final entry in value.split(','))
       if (entry.split(':') case [final id, final key])

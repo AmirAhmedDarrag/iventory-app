@@ -9,6 +9,9 @@ CREATE TABLE customers (
   email TEXT, address TEXT, notes TEXT, status TEXT NOT NULL CHECK (status IN ('prospect','active','suspended','closed')),
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 ) STRICT;
+-- The device codes customers sent. Since device codes replaced signed requests,
+-- install_id here and in licenses is the computer's fingerprint (64 hex digits);
+-- platform, app_version and fingerprint_json stay empty.
 CREATE TABLE activation_requests (
   id TEXT NOT NULL PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES customers(id), install_id TEXT NOT NULL,
   raw TEXT NOT NULL, business_name TEXT NOT NULL, app_version TEXT NOT NULL, platform TEXT NOT NULL,

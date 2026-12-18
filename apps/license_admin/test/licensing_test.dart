@@ -15,7 +15,7 @@ import 'package:khazanti_license_format/khazanti_license_format.dart';
 
 const passphrase = 'a long signing passphrase';
 const day = Duration(days: 1);
-const computer = {'hardwareUuid': 'aaa', 'serialNumber': 'bbb', 'bootVolume': 'ccc'};
+const computer = {'system_uuid': 'UUID-1', 'system_serial': 'SERIAL-1'};
 
 ({Map<String, String> values, Vault vault}) memoryVault() {
   final values = <String, String>{};
@@ -48,9 +48,7 @@ void main() {
         AuditTrail(database, clock: clock),
         secrets: (read: (k) async => store[k], write: (k, v) async => store[k] = v),
         trustedKeys: {key.keyId: key.publicKey},
-        fingerprint: () async => hardware,
-        platform: 'macos',
-        appVersion: '0.2.0',
+        fingerprint: () async => DeviceFingerprint.fromIdentifiers(hardware),
         clock: clock,
       );
 
@@ -80,7 +78,7 @@ void main() {
       (type: type, endsAt: null, maxRepDevices: phones, features: const <String>[]);
   Future<String> issue([LicenseType type = LicenseType.monthly]) async => admin.issue(
       customerId: customer,
-      requestText: await licensing.createRequest('Hany Stores'),
+      deviceCode: await licensing.deviceCode(),
       terms: terms(type),
       passphrase: passphrase);
   Future<LicenseState> state() async => (await licensing.enforce()).state;
@@ -124,62 +122,77 @@ void main() {
     expect(await state(), LicenseState.valid);
   });
 
-  test('a licence stays with its computer, allowing one replaced part', () async {
+  test('a licence works on its computer only, and again after reinstalling', () async {
     final file = await issue();
-
-    final other = DesktopDatabase(NativeDatabase.memory());
-    addTearDown(other.close);
-    await expectLater(desktop(other, {}).import(file), rejects(LicenseRejection.wrongInstall));
-
-    hardware = {'hardwareUuid': 'x', 'serialNumber': 'y', 'bootVolume': 'ccc'};
-    await expectLater(desktop(db, secrets).import(file), rejects(LicenseRejection.wrongDevice));
-
-    // One new disk: still the same computer.
-    hardware = {...computer, 'bootVolume': 'new'};
-    licensing = desktop(db, secrets);
     await licensing.import(file);
-    expect(await state(), LicenseState.valid);
 
-    // The database and secrets moved to another computer.
-    hardware = {'hardwareUuid': 'x', 'serialNumber': 'y', 'bootVolume': 'z'};
+    // Nothing is left of the first installation: the same file is enough.
+    final again = DesktopDatabase(NativeDatabase.memory());
+    addTearDown(again.close);
+    final reinstalled = desktop(again, {});
+    await reinstalled.import(file);
+    expect((await reinstalled.status()).state, LicenseState.valid);
+    expect(await reinstalled.licenseText(), file);
+    await reinstalled.import(file);
+
+    // The database and secrets copied to another computer.
+    hardware = {'system_uuid': 'UUID-2', 'system_serial': 'SERIAL-2'};
     licensing = desktop(db, secrets);
     expect(await state(), LicenseState.otherComputer);
     await expectLater(work(), blocked);
+    final other = DesktopDatabase(NativeDatabase.memory());
+    addTearDown(other.close);
+    await expectLater(desktop(other, {}).import(file), rejects(LicenseRejection.wrongDevice));
 
     // The owner moves the same licence to it.
     final moved = await admin.issue(
         customerId: customer,
-        requestText: await licensing.createRequest('Hany Stores'),
+        deviceCode: await licensing.deviceCode(),
         terms: terms(),
         passphrase: passphrase,
         replacing: await licenseId());
     await licensing.import(moved);
     expect(await state(), LicenseState.valid);
+
+    // A computer that cannot be identified stays shut.
+    hardware = {'system_serial': 'To be filled by O.E.M.'};
+    expect((await desktop(db, secrets).status()).state, LicenseState.otherComputer);
   });
 
-  test('reminder, grace, then expiry; renewal brings it back', () async {
+  test('reminder, then the licence ends on its day; renewal brings it back', () async {
     final first = await issue();
     await licensing.import(first);
 
     now = DateTime.utc(2026, 2, 1);
     expect(await state(), LicenseState.expiringSoon);
-    now = DateTime.utc(2026, 2, 12);
-    expect(await state(), LicenseState.grace);
     await work();
-    now = DateTime.utc(2026, 2, 18);
+    now = DateTime.utc(2026, 2, 10);
     expect(await state(), LicenseState.expired);
     await expectLater(work(), blocked);
-    // Records stay readable.
+    // Nothing is deleted.
     expect(await db.select(db.categories).get(), isNotEmpty);
+    await expectLater(licensing.import(first), rejects(LicenseRejection.expired));
 
     final renewed = await admin.reissue(
         licenseId: await licenseId(), terms: terms(), passphrase: passphrase, renew: true);
     await licensing.import(renewed);
     expect(await state(), LicenseState.valid);
     await work();
-    // The earlier file cannot be brought back.
+    // The earlier file cannot be brought back; the current one does no harm.
     await expectLater(licensing.import(first), rejects(LicenseRejection.oldSequence));
-    await expectLater(licensing.import(renewed), rejects(LicenseRejection.oldSequence));
+    await licensing.import(renewed);
+  });
+
+  test('an ended licence brought back with the clock set back stays ended', () async {
+    final first = await issue(), second = await issue();
+    await licensing.import(first);
+    await licensing.import(second);
+    now = DateTime.utc(2026, 3, 1);
+    expect(await state(), LicenseState.expired);
+    now = DateTime.utc(2026, 1, 15);
+    await expectLater(licensing.import(first), rejects(LicenseRejection.expired));
+    await expectLater(licensing.import(second), rejects(LicenseRejection.expired));
+    expect(await state(), LicenseState.expired);
   });
 
   test('renewing early adds the period to what is left', () async {
@@ -199,11 +212,37 @@ void main() {
     expect((await licensing.enforce()).license!.expiresAt, paidFor);
     await admin.issue(
         customerId: customer,
-        requestText: await licensing.createRequest('Hany Stores'),
+        deviceCode: await licensing.deviceCode(),
         terms: terms(),
         passphrase: passphrase,
         replacing: await licenseId());
     expect((await admin.licenses(customer)).single.expiresAt, paidFor);
+  });
+
+  test('the renewal list holds what ends soon, not the revoked or the lifetime', () async {
+    Future<String> issue(LicenseType type) async {
+      await admin.issue(
+          customerId: customer,
+          deviceCode: await licensing.deviceCode(),
+          terms: (type: type, endsAt: null, maxRepDevices: 2, features: const []),
+          passphrase: passphrase);
+      return (await admin.licenses(customer)).last.licenseId;
+    }
+
+    await issue(LicenseType.lifetime);
+    await issue(LicenseType.annual);
+    final trial = await issue(LicenseType.trial);
+    final soon = await admin.expiring();
+    expect(soon.single.license.licenseType, 'trial');
+    expect(soon.single.customer.name, 'Hany');
+    // Just ended still matters; long ended does not.
+    now = now.add(day * 20);
+    expect(await admin.expiring(), hasLength(1));
+    now = now.add(day * 60);
+    expect(await admin.expiring(), isEmpty);
+    now = now.subtract(day * 80);
+    await admin.revoke(licenseId: trial, reason: 'x', passphrase: passphrase);
+    expect(await admin.expiring(), isEmpty);
   });
 
   test('a month added to the end of January ends in February', () {
@@ -256,7 +295,7 @@ void main() {
   test('the licence limits the number of representative phones', () async {
     await licensing.import(await admin.issue(
         customerId: customer,
-        requestText: await licensing.createRequest('Hany Stores'),
+        deviceCode: await licensing.deviceCode(),
         terms: terms(LicenseType.lifetime, 1),
         passphrase: passphrase));
     await licensing.enforce();
@@ -282,18 +321,19 @@ void main() {
   });
 
   test('the key signs only with its passphrase and is never stored in clear', () async {
-    final request = await licensing.createRequest('Hany Stores');
+    final device = await licensing.deviceCode();
     await expectLater(
-        admin.issue(customerId: customer, requestText: request, terms: terms(), passphrase: 'wrong passphrase'),
+        admin.issue(customerId: customer, deviceCode: device, terms: terms(), passphrase: 'wrong passphrase'),
         throwsA(isA<WrongPassphrase>()));
     expect(await admin.licenses(customer), isEmpty);
     final seed = await unseal(key.sealedSeed, passphrase);
     expect(key.encode(), isNot(contains(base64.encode(seed))));
     await expectLater(admin.createKey(passphrase), adminFails(AdminError.keyExists));
 
-    // A request altered on the way is refused.
-    final parts = request.split('.');
-    await expectLater(admin.readRequest('${parts[0]}.${parts[1]}x.${parts[2]}'), adminFails(AdminError.badRequest));
+    // One mistyped letter is noticed; case, spaces and dashes do not matter.
+    final wrong = (device.startsWith('0') ? '1' : '0') + device.substring(1);
+    expect(() => admin.readDevice(wrong), adminFails(AdminError.badRequest));
+    expect(admin.readDevice(device.toLowerCase().replaceAll('-', ' ')), DeviceCode.toFingerprintHex(device));
   });
 
   test('wrong sign-in passwords lock the admin app for longer each time', () async {
@@ -304,6 +344,81 @@ void main() {
     await expectLater(admin.signIn('admin password'), adminFails(AdminError.locked));
     now = now.add(const Duration(minutes: 2));
     await admin.signIn('admin password');
+  });
+
+  group('forgotten sign-in', () {
+    late Accounts accounts;
+    late Recovery recovery;
+    setUp(() async {
+      accounts = Accounts(db, AuditTrail(db, clock: clock), hasher: hasher, clock: clock);
+      recovery = Recovery(accounts, licensing, clock: clock);
+      await licensing.import(await issue());
+    });
+    Future<String> answer([String? code]) async =>
+        admin.signReset(code: code ?? await recovery.code(), passphrase: passphrase);
+
+    test('the product owner answers, the owner sets a new password, once', () async {
+      final code = await recovery.code();
+      expect(await recovery.code(), code, reason: 'the same until used');
+      expect((await admin.resetCustomer(code.toLowerCase())).name, 'Hany');
+      final reply = await answer(code);
+      final found = (await recovery.check(reply)).single;
+      expect(found.username, 'boss');
+
+      await expectLater(recovery.finish(reply, found.id, 'short'), throwsA(isA<AccountException>()));
+      await recovery.finish(reply, found.id, 'a new password');
+      expect((await accounts.signIn('boss', 'correct horse')).actor, isNull);
+      expect((await accounts.signIn('boss', 'a new password')).actor?.role, Role.owner);
+      final actions = await db.customSelect('SELECT action FROM audit_logs').get();
+      expect(actions.map((r) => r.read<String>('action')), contains('user.password_recovered'));
+
+      await expectLater(recovery.finish(reply, found.id, 'another password'), rejects(LicenseRejection.oldSequence));
+      expect(await recovery.code(), isNot(code));
+      await expectLater(recovery.check(reply), rejects(LicenseRejection.oldSequence));
+    });
+
+    test('it lifts a lock, and only the owner comes back this way', () async {
+      final clerk = await accounts.createUser(owner,
+          username: 'clerk', displayName: 'Clerk', password: 'clerk password', role: Role.storekeeper);
+      for (var i = 0; i < 6; i++) {
+        await accounts.signIn('boss', 'nope');
+      }
+      expect((await accounts.signIn('boss', 'correct horse')).lockedUntil, isNotNull);
+      final reply = await answer();
+      expect((await recovery.check(reply)).map((u) => u.username), ['boss']);
+      await expectLater(recovery.finish(reply, clerk, 'a new password'), throwsA(isA<AccountException>()));
+      await recovery.finish(reply, owner.userId, 'a new password');
+      expect((await accounts.signIn('boss', 'a new password')).actor, isNotNull);
+    });
+
+    test('refuses old codes, other computers, other keys and licences', () async {
+      final late = await answer();
+      now = now.add(const Duration(days: 8));
+      await expectLater(recovery.check(late), rejects(LicenseRejection.oldSequence));
+
+      final code = await recovery.code();
+      await expectLater(recovery.check(await issue()), rejects(LicenseRejection.malformed));
+      await expectLater(licensing.import(await answer(code)), rejects(LicenseRejection.malformed));
+      final stranger = await SigningKey.create(passphrase);
+      final (:device, :request) = ResetCode.decode(code);
+      Future<String> forged(String device) => stranger.sign(
+          {'kind': 'password_reset', 'productId': productId, 'device': device, 'request': request}, passphrase);
+      await expectLater(recovery.check(await forged(device)), rejects(LicenseRejection.unknownKey));
+      final elsewhere = await key.sign({
+        'kind': 'password_reset',
+        'productId': productId,
+        'device': '1' * 64,
+        'request': request,
+      }, passphrase);
+      await expectLater(recovery.check(elsewhere), rejects(LicenseRejection.wrongDevice));
+
+      // The admin app tells the codes apart and knows its own computers.
+      await expectLater(admin.resetCustomer(await licensing.deviceCode()), adminFails(AdminError.badReset));
+      expect(() => admin.readDevice(code), adminFails(AdminError.badRequest));
+      await expectLater(admin.resetCustomer(ResetCode.encode('2' * 64, List.filled(8, 1))),
+          adminFails(AdminError.unknownComputer));
+      await expectLater(admin.signReset(code: code, passphrase: 'wrong passphrase'), throwsA(isA<WrongPassphrase>()));
+    });
   });
 
   test('a backup carries the key and the records to another phone', () async {

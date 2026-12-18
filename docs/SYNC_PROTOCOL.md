@@ -67,6 +67,7 @@ Exponential backoff with jitter: 5 s, 15 s, 45 s, 2 min, 5 min (cap). Reset when
 - `change_log.seq` is a monotonic cursor, scoped per representative. NULL scope = everyone.
 - `upsert` carries the current row; `remove` tells the device to drop it (unassigned customer, archived product). Rows referenced by local history are hidden, not deleted.
 - First sync, or a cursor older than the log's retention, triggers a paged **snapshot** tagged with the `seq` it was taken at.
+- The snapshot also carries `prepared` (the trip's invoices made out at the office) and `paper` (the heading of receipts: `line`, `logo` as a base64 PNG, `warehouse`). A `sales_invoice` that delivers a prepared one names it in `preparedId` and keeps its number.
 - Stock: the server sends representative movements. Before applying a new stock snapshot the server must have received all of the device's pending operations (guaranteed by upload-first); otherwise the device would double count.
 
 ## 8. Restore safety (server epoch)

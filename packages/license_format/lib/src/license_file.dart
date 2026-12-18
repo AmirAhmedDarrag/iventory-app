@@ -5,8 +5,6 @@ import 'package:cryptography/cryptography.dart';
 /// Licences and revocations, signed by the product owner.
 const licensePrefix = 'KZTL1';
 
-/// Activation requests, signed by the installation that asks.
-const requestPrefix = 'KZTR1';
 const productId = 'khazanti.desktop';
 
 enum LicenseRejection {
@@ -14,8 +12,8 @@ enum LicenseRejection {
   unknownKey,
   badSignature,
   wrongProduct,
-  wrongInstall,
   wrongDevice,
+  expired,
   oldSequence,
   unknownLicense,
 }
@@ -77,21 +75,6 @@ Future<Map<String, Object?>> verifyLicenseFile(String text, Map<String, List<int
 
 enum LicenseType { trial, monthly, quarterly, annual, custom, lifetime }
 
-typedef Fingerprint = Map<String, String>;
-
-Fingerprint _fingerprint(Object? value) {
-  if (value is! Map<String, Object?> || value.values.any((v) => v is! String)) throw _malformed;
-  return value.cast<String, String>();
-}
-
-/// Two of the computer's parts must still be the same, so that one replaced part
-/// does not lock the customer out. With fewer than two known parts, all of them.
-bool sameComputer(Fingerprint licensed, Fingerprint actual) {
-  if (licensed.isEmpty) return false;
-  final same = licensed.entries.where((e) => actual[e.key] == e.value).length;
-  return same >= (licensed.length < 2 ? licensed.length : 2);
-}
-
 class License {
   License._(this.payload,
       {required this.licenseId,
@@ -104,11 +87,10 @@ class License {
       required this.expiresAt,
       required this.maxRepDevices,
       required this.features,
-      required this.installId,
-      required this.fingerprint});
+      required this.device});
 
   final Map<String, Object?> payload;
-  final String licenseId, customerId, customerName, installId;
+  final String licenseId, customerId, customerName;
   final int sequence, maxRepDevices;
   final LicenseType type;
 
@@ -116,13 +98,15 @@ class License {
   final int issuedAt, startsAt;
   final int? expiresAt;
   final List<String> features;
-  final Fingerprint fingerprint;
+
+  /// The one computer this licence is for: its fingerprint, 64 hex digits.
+  final String device;
 
   static License parse(Map<String, Object?> payload) {
     if (payload
         case {
           'kind': 'license',
-          'formatVersion': 1,
+          'formatVersion': 2,
           'licenseId': final String licenseId,
           'sequence': final int sequence,
           'customerId': final String customerId,
@@ -132,7 +116,7 @@ class License {
           'startsAt': final int startsAt,
           'maxRepDevices': final int devices,
           'features': final List<Object?> features,
-          'installId': final String installId,
+          'device': final String device,
         }) {
       final type = LicenseType.values.asNameMap()[typeName];
       final expiresAt = payload['expiresAt'];
@@ -151,11 +135,21 @@ class License {
           expiresAt: expiresAt,
           maxRepDevices: devices,
           features: features.whereType<String>().toList(),
-          installId: installId,
-          fingerprint: _fingerprint(payload['fingerprint']));
+          device: device);
     }
     throw _malformed;
   }
+}
+
+/// The product owner's answer to one [ResetCode]: lets the owner account of that
+/// computer choose a new password, once. It carries no password itself.
+typedef PasswordReset = ({String device, String request});
+
+PasswordReset parsePasswordReset(Map<String, Object?> payload) {
+  if (payload case {'kind': 'password_reset', 'device': final String device, 'request': final String request}) {
+    return (device: device, request: request);
+  }
+  throw _malformed;
 }
 
 typedef Revocation = ({String licenseId, int sequence, int revokedAt, String reason});
@@ -170,48 +164,6 @@ Revocation parseRevocation(Map<String, Object?> payload) {
         'reason': final String reason
       }) {
     return (licenseId: licenseId, sequence: sequence, revokedAt: revokedAt, reason: reason);
-  }
-  throw _malformed;
-}
-
-typedef ActivationRequest = ({
-  String installId,
-  List<int> installPublicKey,
-  Fingerprint fingerprint,
-  String businessName,
-  String appVersion,
-  String platform,
-  int requestedAt,
-});
-
-/// Checks that a request was not altered on its way. It does not prove that the
-/// sender is honest.
-Future<ActivationRequest> verifyActivationRequest(String text) async {
-  final file = _split(text, requestPrefix);
-  final payload = file.payload;
-  if (payload
-      case {
-        'productId': productId,
-        'installId': final String installId,
-        'installKey': final String installKey,
-        'businessName': final String businessName,
-        'appVersion': final String appVersion,
-        'platform': final String platform,
-        'requestedAt': final int requestedAt
-      }) {
-    final key = _decode(installKey);
-    if (key.length != 32 || !await _signedBy(file.signed, file.signature, key)) {
-      throw const LicenseException(LicenseRejection.badSignature);
-    }
-    return (
-      installId: installId,
-      installPublicKey: key,
-      fingerprint: _fingerprint(payload['fingerprint']),
-      businessName: businessName,
-      appVersion: appVersion,
-      platform: platform,
-      requestedAt: requestedAt,
-    );
   }
   throw _malformed;
 }

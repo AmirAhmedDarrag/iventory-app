@@ -7,10 +7,16 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'accounts.dart';
 import 'desktop_database.dart';
 import 'records.dart';
+import 'payment.dart';
 
 typedef CashBox = ({String id, String kind, String? name, String? representative, int balance});
 
 typedef CashEntry = ({int amount, String type, String number, int at});
+
+typedef InvoiceSummary = ({SalesInvoice invoice, String customer, String? representative});
+
+/// [quantity] and [price] are in [unit], amounts in piasters.
+typedef InvoiceLine = ({String product, String unit, int quantity, int price, int discount, int total});
 
 class Finance extends Repository {
   Finance(super.db, super.audit, {super.clock});
@@ -118,7 +124,8 @@ class Finance extends Repository {
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final bank = Repository.optional(reference);
-        if (method == 'bank_transfer' && bank == null) {
+        if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
+        if (method != 'cash' && bank == null) {
           throw const RecordException(RecordError.required, 'reference');
         }
         final id = newId(), number = await nextNumber('receipt', 'RCV');
@@ -142,12 +149,31 @@ class Finance extends Repository {
   Future<List<ExpenseCategory>> categories() =>
       (db.select(db.expenseCategories)..where((c) => c.archivedAt.isNull())).get();
 
-  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.financeManage, () async {
-        final id = newId();
+  Future<String> saveCategory(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.expenseCategories)..where((c) => c.id.equals(old))).write(
+              ExpenseCategoriesCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'finance.category_updated', 'expense_category', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.expenseCategories).insert(ExpenseCategoriesCompanion.insert(
-            id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'finance.category', 'expense_category', id);
-        return id;
+            id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'finance.category', 'expense_category', fresh);
+        return fresh;
+      });
+
+  /// Changes what an expense was for. The amount and the cash it moved stay as
+  /// they were; to change those, cancel it and pay again.
+  Future<void> editExpense(Actor actor, String id, {required String categoryId, String? description}) =>
+      change(actor, Permission.financeManage, () async {
+        final expense = await (db.select(db.expenses)..where((e) => e.id.equals(id))).getSingle();
+        if (expense.status == 'reversed') throw const RecordException(RecordError.inUse, 'expense');
+        await (db.update(db.expenses)..where((e) => e.id.equals(id))).write(ExpensesCompanion(
+            categoryId: Value(categoryId), description: Value(Repository.optional(description))));
+        await log(actor, 'expense.updated', 'expense', id);
       });
 
   /// A payment voucher for an office expense. The box cannot go below zero.
@@ -155,7 +181,7 @@ class Finance extends Repository {
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final box = await mainBox();
-        if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'amount');
+        if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'balance');
         final id = newId(), number = await nextNumber('payment', 'PAY');
         await db.into(db.expenses).insert(ExpensesCompanion.insert(
             id: id,
@@ -190,7 +216,7 @@ class Finance extends Repository {
     var box = entry.cashboxId;
     if (entry.amount > 0 && await balance(box) < entry.amount) {
       box = await mainBox();
-      if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'amount');
+      if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'balance');
     }
     await cash(actor, box, -entry.amount,
         voucher: 'reversal', number: entry.voucherNo, sourceType: sourceType, sourceId: sourceId);
@@ -225,15 +251,68 @@ class Finance extends Repository {
         ..limit(limit))
       .get();
 
-  /// Cancels a posted invoice by writing the opposite entry. The goods are not
-  /// moved: taking them back is a return.
+  /// Newest first, found by number, customer or representative.
+  Future<List<InvoiceSummary>> invoiceList({String search = '', int limit = 300}) async {
+    final rows = await db.customSelect('''
+SELECT v.id, k.name AS customer, u.display_name AS rep
+FROM sales_invoices v JOIN customers k ON k.id = v.customer_id
+LEFT JOIN representatives r ON r.id = v.representative_id LEFT JOIN users u ON u.id = r.user_id
+WHERE v.number LIKE ?1 OR k.name LIKE ?1 OR ifnull(u.display_name, '') LIKE ?1
+ORDER BY v.issued_at DESC LIMIT ?2''',
+        variables: [Variable.withString('%${search.trim()}%'), Variable.withInt(limit)]).get();
+    final byId = {
+      for (final v in await (db.select(db.salesInvoices)
+            ..where((v) => v.id.isIn([for (final r in rows) r.read<String>('id')])))
+          .get())
+        v.id: v
+    };
+    return [
+      for (final r in rows)
+        (
+          invoice: byId[r.read<String>('id')]!,
+          customer: r.read<String>('customer'),
+          representative: r.read<String?>('rep')
+        )
+    ];
+  }
+
+  Future<List<InvoiceLine>> invoiceLines(String invoiceId) async => [
+        for (final r in await db.customSelect('''
+SELECT i.product_name_snapshot AS product, n.name_ar AS unit, i.unit_qty, i.unit_price, i.discount, i.line_total
+FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id = ? ORDER BY i.line_no''', variables: [Variable.withString(invoiceId)]).get())
+          (
+            product: r.read<String>('product'),
+            unit: r.read<String>('unit'),
+            quantity: r.read<int>('unit_qty'),
+            price: r.read<int>('unit_price'),
+            discount: r.read<int>('discount'),
+            total: r.read<int>('line_total'),
+          )
+      ];
+
+  /// Cancels a posted invoice by writing the opposite entries: the customer's
+  /// account and what was paid. The goods are not moved: taking them back is a return.
   Future<void> reverseInvoice(Actor actor, String invoiceId, String reason) =>
       change(actor, Permission.financeManage, () async {
         final why = Repository.need(reason, 'reason');
         final invoice =
             await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
         if (invoice.status != 'posted') throw const RecordException(RecordError.inUse, 'invoice');
-        await customerEntry(actor, invoice.customerId, -invoice.total,
+        // One made out at the office is undone with its goods and its cash, by [OfficeInvoices].
+        if (invoice.representativeId == null) throw const RecordException(RecordError.inUse, 'office');
+        // What the customer paid on it comes back out of the cash it went into.
+        final paid = await (db.select(db.cashTransactions)
+              ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId) & t.amount.isBiggerThanValue(0)))
+            .get();
+        for (final entry in paid) {
+          var box = entry.cashboxId;
+          if (await balance(box) < entry.amount) box = await mainBox();
+          if (await balance(box) < entry.amount) throw const RecordException(RecordError.invalid, 'balance');
+          await cash(actor, box, -entry.amount,
+              voucher: 'reversal', number: invoice.number, sourceType: 'invoice', sourceId: invoiceId);
+        }
+        final back = paid.fold(0, (sum, e) => sum + e.amount);
+        await customerEntry(actor, invoice.customerId, back - invoice.total,
             type: 'reversal', sourceType: 'invoice', sourceId: invoiceId);
         await (db.update(db.salesInvoices)..where((v) => v.id.equals(invoiceId)))
             .write(const SalesInvoicesCompanion(status: Value('reversed')));

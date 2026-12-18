@@ -43,14 +43,8 @@ void main() {
     expect(() => requirePermission(Role.manager, Permission.usersManage), throwsA(isA<AccessDenied>()));
   });
 
-  test('an expired licence still lets the customer read and protect data', () {
-    for (final state in [LicenseState.expired, LicenseState.revoked]) {
-      expect(isAllowed(state, ProtectedAction.backup), isTrue);
-      expect(isAllowed(state, ProtectedAction.receiveFieldUploads), isTrue);
-      expect(isAllowed(state, ProtectedAction.createDocuments), isFalse);
-      expect(isAllowed(state, ProtectedAction.pairDevices), isFalse);
-    }
-    expect(isAllowed(LicenseState.grace, ProtectedAction.postTransactions), isTrue);
+  test('only a running licence opens the desktop', () {
+    expect(LicenseState.values.where((s) => s.isActive), [LicenseState.valid, LicenseState.expiringSoon]);
   });
 }
 
@@ -59,5 +53,7 @@ void hundredthsTests() {
     expect(['12', '12.5', '12,05', '١٢٫٥', '0.07'].map(parseHundredths), [1200, 1250, 1205, 1250, 7]);
     expect(['', '-1', '1.234', 'abc'].map(parseHundredths), everyElement(isNull));
     expect([0, 7, 1250, -305].map(formatHundredths), ['0.00', '0.07', '12.50', '-3.05']);
+    expect([0, -305, 99999, 100000, 8489040, -123456789].map(formatMoney),
+        ['0.00', '-3.05', '999.99', '1,000.00', '84,890.40', '-1,234,567.89']);
   });
 }

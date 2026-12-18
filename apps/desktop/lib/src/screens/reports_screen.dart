@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +10,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
 import 'common.dart';
+import 'sales_chart.dart';
 
 /// Rows drawn on screen; exports always hold everything.
 const _shown = 300;
@@ -131,97 +131,137 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
     );
   }
 
+  /// The usual periods, so a month does not take four presses.
+  void _quick(DateTime from) {
+    setState(() {
+      _to = DateTime.now();
+      _from = from;
+    });
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    final role = ref.watch(sessionProvider)!.role;
+    final arabic = isArabic(context);
+    final role = ref.watch(sessionProvider)?.role;
     final report = _report;
     final totals = report?.totals;
-    return ListView(key: const ValueKey('reports-page'), padding: const EdgeInsets.all(Space.l), children: [
-      Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-        for (final kind in ReportKind.values)
-          if (role.permissions.contains(kind.permission))
-            ChoiceChip(
-                label: Text(arabic ? kind.ar : kind.en),
-                selected: kind == _kind,
-                onSelected: (_) => _choose(kind)),
-      ]),
-      const SizedBox(height: Space.m),
-      Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        if (_kind.period)
-          OutlinedButton.icon(
-              onPressed: _period, icon: const Icon(Icons.date_range), label: Text('\u2066$_periodText\u2069')),
+    final now = DateTime.now();
+    final periods = [
+      (s.todayWord, DateTime(now.year, now.month, now.day)),
+      (s.last7Days, DateTime(now.year, now.month, now.day - 6)),
+      (s.thisMonth, DateTime(now.year, now.month)),
+      (s.thisYear, DateTime(now.year)),
+    ];
+    return DeskPage(
+      key: const ValueKey('reports-page'),
+      title: s.navReports,
+      actions: [
+        OutlinedButton.icon(
+            onPressed: _busy || report == null ? null : () => _export('pdf', _pdf),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(s.exportPdf)),
         FilledButton.icon(
             onPressed: _busy || report == null
                 ? null
                 : () => _export('xlsx', (r, ar) async => reportXlsx(r, arabic: ar)),
-            icon: const Icon(Icons.table_view),
+            icon: const Icon(Icons.table_view_outlined),
             label: Text(s.exportExcel)),
-        OutlinedButton.icon(
-            onPressed: _busy || report == null ? null : () => _export('pdf', _pdf),
-            icon: const Icon(Icons.picture_as_pdf),
-            label: Text(s.exportPdf)),
-      ]),
-      const Divider(height: Space.xl),
-      if (report == null)
-        const Center(child: CircularProgressIndicator())
-      else if (report.rows.isEmpty)
-        EmptyState(icon: Icons.query_stats, message: s.noData)
-      else ...[
-        if (_days.any((d) => d.total != 0)) _Chart(_days),
-        DataGrid(
-          columns: [for (final c in report.columns) arabic ? c.ar : c.en],
-          rows: [
-            for (final row in report.rows.take(_shown))
-              [for (final (i, c) in report.columns.indexed) Text(reportCell(c, row[i], arabic: arabic))],
-            if (totals != null)
-              [
-                for (final (i, c) in report.columns.indexed)
-                  Text(i == 0 && totals[0] == null ? s.total : reportCell(c, totals[i], arabic: arabic),
-                      style: const TextStyle(fontWeight: FontWeight.w700))
-              ],
-          ],
-        ),
-        if (report.rows.length > _shown) Text('${s.moreInExport} (${report.rows.length})'),
       ],
-    ]);
-  }
-}
-
-/// Sales per day, to see the shape of the period at a glance.
-class _Chart extends StatelessWidget {
-  const _Chart(this.days);
-  final List<({DateTime day, int total})> days;
-
-  @override
-  Widget build(BuildContext context) {
-    final highest = days.fold<int>(1, (m, d) => max(m, d.total));
-    final color = Theme.of(context).colorScheme.primary;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.l),
-      child: SizedBox(
-        height: 120,
-        // Time runs left to right in both languages.
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final d in days)
+      child: Padding(
+        padding: pagePadding,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            width: 190,
+            child: ListView(children: [
+              for (final kind in ReportKind.values)
+                if (role != null && role.permissions.contains(kind.permission))
+                  _ReportName(
+                      name: arabic ? kind.ar : kind.en, selected: kind == _kind, onTap: () => _choose(kind)),
+            ]),
+          ),
+          const SizedBox(width: Space.m),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_kind.period) ...[
+                Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  OutlinedButton.icon(
+                      onPressed: _period, icon: const Icon(Icons.date_range), label: Text(code(_periodText))),
+                  for (final (name, from) in periods)
+                    TextButton(onPressed: () => _quick(from), child: Text(name)),
+                ]),
+                const SizedBox(height: Space.m),
+              ],
+              if (_days.any((d) => d.total != 0)) ...[
+                Panel(child: SalesChart(_days, height: 120)),
+                const SizedBox(height: Space.m),
+              ],
               Expanded(
-                child: Tooltip(
-                  message: '${_day(d.day.millisecondsSinceEpoch)} · ${formatHundredths(d.total)}',
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      Container(height: max(2, 100 * d.total / highest), color: color),
-                      Text('${d.day.day}', maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 9)),
-                    ]),
-                  ),
-                ),
+                child: report == null
+                    ? const Waiting()
+                    : LedgerTable<List<Object?>>(
+                        key: ValueKey(report),
+                        rows: report.rows.take(_shown).toList(),
+                        empty: EmptyState(icon: Icons.query_stats, message: s.noData),
+                        totals: totals == null
+                            ? null
+                            : [
+                                for (final (i, c) in report.columns.indexed)
+                                  i == 0 && totals[0] == null ? s.total : reportCell(c, totals[i], arabic: arabic)
+                              ],
+                        columns: [
+                          for (final (i, c) in report.columns.indexed)
+                            Col.text(arabic ? c.ar : c.en, (r) => reportCell(c, r[i], arabic: arabic),
+                                width: switch (c.type) {
+                                  ReportType.time => 150,
+                                  ReportType.text => i == 0 ? 170 : 140,
+                                  _ => 110,
+                                },
+                                flex: c.type == ReportType.text ? 2 : 1,
+                                numeric: c.type == ReportType.money || c.type == ReportType.number,
+                                sortBy: c.type == ReportType.money || c.type == ReportType.number
+                                    ? (r) => r[i] as int? ?? 0
+                                    : (r) => '${r[i] ?? ''}'),
+                        ],
+                      ),
               ),
-          ]),
-        ),
+              if (report != null && report.rows.length > _shown)
+                Padding(
+                    padding: const EdgeInsets.only(top: Space.s),
+                    child: Text('${s.moreInExport} (${report.rows.length})', style: context.type.bodySmall)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
+}
+
+class _ReportName extends StatelessWidget {
+  const _ReportName({required this.name, required this.selected, required this.onTap});
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? context.k.actionGround : Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.input),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 9),
+              child: Text(name,
+                  style: context.type.labelLarge!.copyWith(
+                      color: selected ? context.k.text : context.k.muted,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+            ),
+          ),
+        ),
+      );
 }

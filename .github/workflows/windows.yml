@@ -1,0 +1,149 @@
+# Windows cannot be built on a Mac, so GitHub's Windows computer tests and builds
+# the desktop application. Started by hand, or by a change to the Windows files.
+name: Windows desktop
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/windows.yml
+      - apps/desktop/windows/**
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Flutter 3.47.9
+        run: |
+          git clone --quiet --depth 1 --branch 3.47.9 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          "$env:RUNNER_TEMP\flutter\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Packages
+        run: |
+          flutter --version
+          flutter pub get --enforce-lockfile
+
+      - name: Tests without screens
+        run: |
+          foreach ($package in 'domain', 'license_format', 'data', 'server') {
+            Push-Location "packages/$package"; dart test; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          }
+          Push-Location apps/desktop; flutter test; if ($LASTEXITCODE) { exit 1 }
+
+      # GitHub's screen is 1024 x 768, where the side menu shows icons only.
+      - name: Larger screen
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Get-DisplayResolution
+
+      - name: Desktop screens
+        working-directory: apps/desktop
+        run: |
+          $failed = @()
+          foreach ($name in 'foundation') {
+            flutter test "integration_test/${name}_test.dart" -d windows
+            if ($LASTEXITCODE) { $failed += $name }
+          }
+          if ($failed) { Write-Error "failed: $failed"; exit 1 }
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE) { exit 1 }
+          # The C++ runtime goes beside the program: a new Windows may not have it.
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          Copy-Item "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\vcruntime140*.dll" build/windows/x64/runner/Release
+          Get-ChildItem build/windows/x64/runner/Release | Format-Table Name, Length
+
+      - name: Installer
+        id: installer
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version: ([0-9.]+)').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          & $iscc "/DVersion=$version" "/DSource=$PWD\build\windows\x64\runner\Release" "/DOutput=$env:RUNNER_TEMP\installer" windows\installer\khazanti.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-FileHash "$env:RUNNER_TEMP\installer\*.exe" | Format-List
+
+      - name: Install, open, open again, uninstall
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        run: |
+          # A small laptop, which the window must fit.
+          Set-DisplayResolution -Width 1280 -Height 720 -Force
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\installer\*.exe").FullName
+          $done = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($done.ExitCode) { throw "installer ended with $($done.ExitCode)" }
+          $program = "$env:ProgramFiles\Khazanti\Khazanti.exe"
+          (Get-Item $program).VersionInfo | Format-List ProductName, ProductVersion
+          netsh advfirewall firewall show rule name=Khazanti
+          if ($LASTEXITCODE) { throw 'no firewall rule' }
+          $first = Start-Process $program -PassThru
+          Start-Sleep 25
+          if ($first.HasExited) { throw "the program closed with $($first.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pictures" | Out-Null
+          $picture.Save("$env:RUNNER_TEMP\pictures\installed.png")
+          Get-ChildItem "$env:APPDATA\Khazanti\Khazanti" | Format-Table Name, Length
+          if (-not (Test-Path "$env:APPDATA\Khazanti\Khazanti\khazanti.db")) { throw 'no database was made' }
+          Get-NetTCPConnection -State Listen -OwningProcess $first.Id | Format-Table LocalAddress, LocalPort
+          Start-Process $program
+          Start-Sleep 5
+          if (@(Get-Process Khazanti).Count -ne 1) { throw 'a second copy opened' }
+          Stop-Process -Id $first.Id; Start-Sleep 3
+          Start-Process "$env:ProgramFiles\Khazanti\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          if (Test-Path $program) { throw 'the program is still there after uninstalling' }
+          if (-not (Test-Path "$env:APPDATA\Khazanti\Khazanti\khazanti.db")) { throw 'uninstalling erased the data' }
+
+      - name: Collect pictures
+        if: ${{ !cancelled() }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pictures" | Out-Null
+          Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter 'khazanti-*.png' | Copy-Item -Destination "$env:RUNNER_TEMP\pictures"
+
+      # A draft release keeps the installer when the artifact storage is full. It is not published.
+      - name: Keep the installer in a draft release
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String -Path apps/desktop/pubspec.yaml -Pattern '^version: ([0-9.+]+)').Matches[0].Groups[1].Value
+          $tag = "windows-$version-run$env:GITHUB_RUN_NUMBER"
+          gh release create $tag (Get-ChildItem "$env:RUNNER_TEMP\installer\*.exe").FullName --draft --title "Windows desktop $version" --notes "Installer built by GitHub, not published." --target $env:GITHUB_SHA
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        with:
+          name: khazanti-windows-setup
+          path: ${{ runner.temp }}/installer/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7

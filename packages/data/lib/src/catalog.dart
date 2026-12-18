@@ -46,41 +46,73 @@ class ProductInput {
 
 typedef ProductUnitDetail = ({ProductUnit unit, Unit kind, int? salePrice, int? minSalePrice});
 
+/// A product as a list shows it: [price] is for one [unit], and [available] is
+/// what every warehouse together may sell, in base units.
+typedef ProductSummary = ({Product product, String? category, String unit, int? price, int available});
+
 class Catalog extends Repository {
   Catalog(super.db, super.audit, {super.clock});
 
   static const defaultBatch = '-';
 
-  Future<String> saveUnit(Actor actor, {required String nameAr, required String nameEn, required String symbol}) =>
+  /// Adds a unit, or renames the one with [id].
+  Future<String> saveUnit(Actor actor,
+          {required String nameAr, required String nameEn, required String symbol, String? id}) =>
       change(actor, Permission.catalogManage, () async {
-        final id = newId();
+        final old = id;
+        if (old != null) {
+          await (db.update(db.units)..where((u) => u.id.equals(old))).write(UnitsCompanion(
+              nameAr: Value(Repository.need(nameAr, 'nameAr')),
+              nameEn: Value(Repository.need(nameEn, 'nameEn')),
+              symbol: Value(Repository.need(symbol, 'symbol')),
+              updatedAt: Value(now)));
+          await log(actor, 'unit.updated', 'unit', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.units).insert(UnitsCompanion.insert(
-            id: id,
+            id: fresh,
             nameAr: Repository.need(nameAr, 'nameAr'),
             nameEn: Repository.need(nameEn, 'nameEn'),
             symbol: Repository.need(symbol, 'symbol'),
             updatedAt: now));
-        await log(actor, 'unit.created', 'unit', id);
-        return id;
+        await log(actor, 'unit.created', 'unit', fresh);
+        return fresh;
       });
 
   Future<List<Unit>> units() => (db.select(db.units)..orderBy([(u) => OrderingTerm.asc(u.nameAr)])).get();
 
-  Future<String> saveCategory(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
-        final id = newId();
+  Future<String> saveCategory(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.catalogManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.categories)..where((c) => c.id.equals(old)))
+              .write(CategoriesCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'category.updated', 'category', old);
+          return old;
+        }
+        final fresh = newId();
         await db.into(db.categories).insert(
-            CategoriesCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'category.created', 'category', id);
-        return id;
+            CategoriesCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'category.created', 'category', fresh);
+        return fresh;
       });
 
-  Future<String> saveBrand(Actor actor, String name) => change(actor, Permission.catalogManage, () async {
-        final id = newId();
+  Future<String> saveBrand(Actor actor, String name, {String? id}) =>
+      change(actor, Permission.catalogManage, () async {
+        final old = id;
+        if (old != null) {
+          await (db.update(db.brands)..where((b) => b.id.equals(old)))
+              .write(BrandsCompanion(nameAr: Value(Repository.need(name, 'name')), updatedAt: Value(now)));
+          await log(actor, 'brand.updated', 'brand', old);
+          return old;
+        }
+        final fresh = newId();
         await db
             .into(db.brands)
-            .insert(BrandsCompanion.insert(id: id, nameAr: Repository.need(name, 'name'), updatedAt: now));
-        await log(actor, 'brand.created', 'brand', id);
-        return id;
+            .insert(BrandsCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
+        await log(actor, 'brand.created', 'brand', fresh);
+        return fresh;
       });
 
   Future<List<Category>> categories() =>
@@ -226,6 +258,34 @@ class Catalog extends Repository {
             ..where((u) => u.productId.equalsExp(p.id) & u.barcode.equals(text))));
     }
     return query.get();
+  }
+
+  /// [products] with their price and stock.
+  Future<List<ProductSummary>> list({String search = '', bool includeArchived = false}) async {
+    final found = await products(search: search, includeArchived: includeArchived);
+    final details = {
+      for (final r in await db.customSelect('''
+SELECT p.id, c.name_ar AS category, ifnull(n.name_ar, '') AS unit, x.amount AS price,
+  ifnull((SELECT sum(s.physical_qty - s.reserved_qty) FROM warehouse_stock s
+          WHERE s.product_id = p.id AND s.bucket = 'sellable'), 0) AS available
+FROM products p
+LEFT JOIN categories c ON c.id = p.category_id
+LEFT JOIN product_units u ON u.product_id = p.id AND u.factor = 1 AND u.archived_at IS NULL
+LEFT JOIN units n ON n.id = u.unit_id
+LEFT JOIN product_prices x ON x.product_unit_id = u.id AND x.kind = 'sale' AND x.valid_to IS NULL''').get())
+        r.read<String>('id'): r
+    };
+    return [
+      for (final p in found)
+        if (details[p.id] case final r?)
+          (
+            product: p,
+            category: r.read<String?>('category'),
+            unit: r.read<String>('unit'),
+            price: r.read<int?>('price'),
+            available: r.read<int>('available'),
+          )
+    ];
   }
 
   /// Base unit first, then by size.

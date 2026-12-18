@@ -52,6 +52,9 @@ class Services {
     distribution = Distribution(database, audit, inventory);
     inbox = Inbox(database, audit, inventory, attachments: attachmentsDirectory);
     finance = Finance(database, audit);
+    officeInvoices = OfficeInvoices(database, audit, distribution: distribution, finance: finance);
+    excelImport = ExcelImport(
+        accounts: accounts, catalog: catalog, customers: customers, officeInvoices: officeInvoices);
     approvals = Approvals(database, audit, inbox: inbox, inventory: inventory, finance: finance);
     settlements = Settlements(database, audit, inventory: inventory, finance: finance);
   }
@@ -72,11 +75,14 @@ class Services {
   late final Reports reports;
   late final Notices notices;
   late final Distribution distribution;
+  late final OfficeInvoices officeInvoices;
+  late final ExcelImport excelImport;
   late final Inbox inbox;
   late final Finance finance;
   late final Approvals approvals;
   late final Settlements settlements;
   late final Licensing licensing;
+  late final recovery = Recovery(accounts, licensing);
 
   /// The licence as last checked. The database is told the same.
   final license = ValueNotifier<LicenseStatus>(const LicenseStatus(LicenseState.unlicensed));
@@ -103,17 +109,15 @@ class Services {
     }
     final passphrase = await store.read(recoveryPassphraseName);
     late final DesktopDatabase database;
-    database = await openDesktopDatabase(file, key, beforeMigration: () async {
-      // Released upgrades will back up here before changing anything.
-      throw const DatabaseOpenException('Upgrading is not supported by this version.');
-    });
+    // Kept beside the data, whatever folder backups go to: it opens only with
+    // this computer's key.
+    database = await openDesktopDatabase(file, key,
+        beforeMigration: () async => copyBeforeUpgrade(file, key!, Directory(p.join(dataDirectory.path, 'backups'))));
     final services = Services._(database, store, dataDirectory, key);
     services.licensing = Licensing(database, services.audit,
         secrets: (read: store.read, write: store.write),
         trustedKeys: licenseKeys ?? builtInLicenseKeys(),
-        fingerprint: computerFingerprint,
-        platform: Platform.operatingSystem,
-        appVersion: '0.2.0');
+        fingerprint: computerFingerprint);
     await services.licensing.reapply();
     await services.refreshLicense();
     services._licenseTimer = Timer.periodic(const Duration(hours: 1), (_) => services.refreshLicense());

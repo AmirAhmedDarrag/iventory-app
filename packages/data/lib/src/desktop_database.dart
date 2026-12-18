@@ -3,14 +3,15 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 part 'desktop_database.g.dart';
 
-const desktopSchemaVersion = 1;
+const desktopSchemaVersion = 3;
 
 @DriftDatabase(include: {'desktop.drift'})
 class DesktopDatabase extends _$DesktopDatabase {
   DesktopDatabase(super.executor);
 
   /// Set from the licence by [Licensing.enforce]; the desktop app applies it at
-  /// startup and every hour. False stops new documents, postings, trips and pairing.
+  /// startup and every hour. False stops new documents, postings, trips and pairing,
+  /// behind the activation page that then covers the screen.
   bool licensed = true;
   int? maxRepDevices;
 
@@ -24,8 +25,30 @@ class DesktopDatabase extends _$DesktopDatabase {
           await _seed();
         },
         onUpgrade: (m, from, to) async {
-          // No released versions yet. Steps are added here, one per version.
-          throw StateError('No migration from schema $from to $to');
+          // One step per version, each for a database that had the one before.
+          if (from < 2) {
+            await m.createTable(preparedInvoices);
+            await m.createIndex(ixPreparedTrip);
+            await m.createTable(preparedInvoiceItems);
+          }
+          if (from < 3) {
+            // Collections may also be paid by e-wallet or InstaPay: the table is rebuilt
+            // with the wider list. Nothing else is touched, and nothing is lost.
+            await customStatement('PRAGMA foreign_keys = OFF');
+            await customStatement('''
+CREATE TABLE collections_new (
+  id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE, op_id TEXT UNIQUE REFERENCES sync_operations(op_id),
+  customer_id TEXT NOT NULL REFERENCES customers(id), representative_id TEXT REFERENCES representatives(id),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay')), bank_reference TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending_review','posted','rejected','reversed')),
+  collected_at INTEGER NOT NULL, posted_at INTEGER
+) STRICT''');
+            await customStatement('INSERT INTO collections_new SELECT id, number, op_id, customer_id, representative_id, '
+                'amount, method, bank_reference, status, collected_at, posted_at FROM collections');
+            await customStatement('DROP TABLE collections');
+            await customStatement('ALTER TABLE collections_new RENAME TO collections');
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

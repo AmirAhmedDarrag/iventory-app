@@ -15,7 +15,7 @@ typedef Vault = ({
   Future<void> Function(String key, String value) write,
 });
 
-enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, invalid, notEmpty }
+enum AdminError { weakPassword, wrongPassword, locked, noKey, keyExists, badRequest, oldLicense, invalid, notEmpty, badReset, unknownComputer }
 
 class AdminException implements Exception {
   const AdminException(this.error);
@@ -26,6 +26,8 @@ class AdminException implements Exception {
 
 /// What a licence allows. [endsAt] is used by custom licences only.
 typedef Terms = ({LicenseType type, DateTime? endsAt, int maxRepDevices, List<String> features});
+
+typedef Expiring = ({LicenseRow license, Customer customer});
 
 const trialDays = 14;
 
@@ -187,6 +189,22 @@ class AdminStore {
 
   // ---------------------------------------------------------------- Licences
 
+  /// Licences of active customers that end within [days], or lately ended, soonest first.
+  Future<List<Expiring>> expiring({int days = 30}) async {
+    final span = Duration(days: days).inMilliseconds;
+    final query = db.select(db.licenses).join([
+      innerJoin(db.customers, db.customers.id.equalsExp(db.licenses.customerId)),
+    ])
+      ..where(db.customers.status.equals('active') &
+          db.licenses.status.isNotValue('revoked') &
+          db.licenses.expiresAt.isBetweenValues(_now - span, _now + span))
+      ..orderBy([OrderingTerm.asc(db.licenses.expiresAt)]);
+    return [
+      for (final row in await query.get())
+        (license: row.readTable(db.licenses), customer: row.readTable(db.customers))
+    ];
+  }
+
   Future<List<LicenseRow>> licenses(String customerId) =>
       (db.select(db.licenses)..where((l) => l.customerId.equals(customerId))).get();
 
@@ -195,10 +213,12 @@ class AdminStore {
         ..orderBy([(i) => OrderingTerm.desc(i.sequence)]))
       .get();
 
-  Future<ActivationRequest> readRequest(String text) async {
+  /// The fingerprint behind the code on the customer's activation page. The code
+  /// carries a checksum, so a mistyped one is refused.
+  String readDevice(String code) {
     try {
-      return await verifyActivationRequest(text);
-    } on LicenseException {
+      return DeviceCode.toFingerprintHex(code);
+    } on FormatException {
       throw const AdminException(AdminError.badRequest);
     }
   }
@@ -214,11 +234,10 @@ class AdminStore {
           required int? expiresAt,
           required int devices,
           required List<String> features,
-          required String installId,
-          required Map<String, Object?> fingerprint}) =>
+          required String device}) =>
       {
         'kind': 'license',
-        'formatVersion': 1,
+        'formatVersion': 2,
         'productId': productId,
         'licenseId': licenseId,
         'sequence': sequence,
@@ -230,8 +249,7 @@ class AdminStore {
         'expiresAt': expiresAt,
         'maxRepDevices': devices,
         'features': features,
-        'installId': installId,
-        'fingerprint': fingerprint,
+        'device': device,
       };
 
   void _check(Terms terms, DateTime? end) {
@@ -259,16 +277,16 @@ class AdminStore {
     await _log('license.$reason', licenseId, {'sequence': sequence});
   }
 
-  /// A licence for the computer that made [requestText]. With [replacing], the
+  /// A licence for the computer whose code is [deviceCode]. With [replacing], the
   /// same licence moves to that computer.
   Future<String> issue(
       {required String customerId,
-      required String requestText,
+      required String deviceCode,
       required Terms terms,
       required String passphrase,
       String? replacing}) async {
     final signer = await _requireKey();
-    final request = await readRequest(requestText);
+    final device = readDevice(deviceCode);
     final customer = await _customer(customerId);
     final old = replacing == null
         ? null
@@ -288,27 +306,26 @@ class AdminStore {
             expiresAt: end?.millisecondsSinceEpoch,
             devices: terms.maxRepDevices,
             features: terms.features,
-            installId: request.installId,
-            fingerprint: request.fingerprint),
+            device: device),
         passphrase);
     await db.transaction(() async {
       await db.into(db.activationRequests).insert(ActivationRequestsCompanion.insert(
           id: _id(),
           customerId: customerId,
-          installId: request.installId,
-          raw: requestText,
-          businessName: request.businessName,
-          appVersion: request.appVersion,
-          platform: request.platform,
-          requestedAt: request.requestedAt,
+          installId: device,
+          raw: deviceCode.trim(),
+          businessName: customer.businessName ?? customer.name,
+          appVersion: '',
+          platform: '',
+          requestedAt: _now,
           importedAt: _now,
           status: 'used'));
       await db.into(db.licenses).insertOnConflictUpdate(LicensesCompanion.insert(
           licenseId: licenseId,
           customerId: customerId,
-          installId: request.installId,
-          fingerprintJson: jsonEncode(request.fingerprint),
-          platform: request.platform,
+          installId: device,
+          fingerprintJson: '{}',
+          platform: '',
           licenseType: terms.type.name,
           startsAt: start.millisecondsSinceEpoch,
           expiresAt: Value(end?.millisecondsSinceEpoch),
@@ -328,6 +345,8 @@ class AdminStore {
       {required String licenseId, required Terms terms, required String passphrase, required bool renew}) async {
     final signer = await _requireKey();
     final old = await (db.select(db.licenses)..where((l) => l.licenseId.equals(licenseId))).getSingle();
+    // Issued by 0.2 or 1.0, before device codes: it needs a transfer instead.
+    if (old.installId.length != 64) throw const AdminException(AdminError.oldLicense);
     final customer = await _customer(old.customerId);
     final now = _clock().toUtc();
     var from = now;
@@ -347,8 +366,7 @@ class AdminStore {
             expiresAt: end?.millisecondsSinceEpoch,
             devices: terms.maxRepDevices,
             features: terms.features,
-            installId: old.installId,
-            fingerprint: jsonDecode(old.fingerprintJson) as Map<String, Object?>),
+            device: old.installId),
         passphrase);
     await db.transaction(() async {
       await (db.update(db.licenses)..where((l) => l.licenseId.equals(licenseId))).write(LicensesCompanion(
@@ -383,6 +401,45 @@ class AdminStore {
           .write(LicensesCompanion(status: const Value('revoked'), sequence: Value(sequence)));
       await _record(licenseId, sequence, signer.keyId, file, 'revocation', reason.trim());
     });
+    return file;
+  }
+
+  // ---------------------------------------------------------------- Sign-in recovery
+
+  /// Whose computer a recovery code came from, so that the product owner can
+  /// call them before answering.
+  Future<Customer> resetCustomer(String code) async {
+    final String device;
+    try {
+      device = ResetCode.decode(code).device;
+    } on FormatException {
+      throw const AdminException(AdminError.badReset);
+    }
+    final query = db.select(db.licenses).join([
+      innerJoin(db.customers, db.customers.id.equalsExp(db.licenses.customerId)),
+    ])
+      ..where(db.licenses.installId.equals(device))
+      // 'active' comes before 'revoked'.
+      ..orderBy([OrderingTerm.asc(db.licenses.status), OrderingTerm.desc(db.licenses.startsAt)])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.readTable(db.customers) ?? (throw const AdminException(AdminError.unknownComputer));
+  }
+
+  /// The signed answer that lets the owner on that computer choose a new
+  /// password. It holds no password and works once.
+  Future<String> signReset({required String code, required String passphrase}) async {
+    final signer = await _requireKey();
+    final customer = await resetCustomer(code);
+    final (:device, :request) = ResetCode.decode(code);
+    final file = await signer.sign({
+      'kind': 'password_reset',
+      'productId': productId,
+      'device': device,
+      'request': request,
+      'issuedAt': _now,
+    }, passphrase);
+    await _log('password_reset.signed', customer.id);
     return file;
   }
 

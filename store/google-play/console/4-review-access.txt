@@ -1,0 +1,25 @@
+App access (Sign-in details)
+============================
+اختر: All or some functionality is restricted
+ثم أضف تعليمات واحدة بالنص التالي. اترك خانتي اسم المستخدم وكلمة المرور فارغتين،
+وإن طلبتهما جوجل فاكتب: not needed
+
+التطبيق فيه تجربة ببيانات نموذجية تعمل على الهاتف وحده في أي وقت ومن أي مكان، فلا يحتاج
+المراجع إلى كمبيوتر ولا شبكة ولا كلمة مرور. القبول في النهاية قرار جوجل.
+
+--- Instruction name ---
+Open the demo (no account needed)
+
+--- Any other instructions ---
+No username, password, network or other device is needed.
+1. Open the app. For English, tap "English" at the top of the first screen.
+2. Tap "Open the demo" at the bottom of that screen.
+3. The app opens signed in, with sample customers, stock and a trip. All screens can be used:
+   confirm the load, open a customer, check in, sell, collect, return, expenses, records, receipts.
+4. "Leave" in the bar at the top ends the demo and erases it.
+
+In real use the phone pairs once, over the company's own Wi-Fi, with the company's computer running
+the Khazanti desktop program, by scanning a QR code. There is no public server and no public
+sign-up. The demo runs on the phone only and sends nothing.
+
+Support: [SUPPORT EMAIL]

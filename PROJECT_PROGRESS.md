@@ -1,9 +1,13 @@
 # Project Progress
 
 ## Current state
-**Phase 10 (release): started, not complete.** Test builds exist for macOS and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
+**Phase 10 (release): started, not complete.** Test builds exist for macOS, Windows and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
+
+**Redesign (December 2026):** on `redesign/brand-v2`. See the [report](docs/FINAL_REPORT.md), which also holds the latest test counts.
 
 ### Done
+- [x] Office staff accounts by role, new passwords, changing one's own password
+- [x] New identity and design system; every screen of the three applications rebuilt
 - [x] Foundation: encrypted databases, accounts, audit, backup, local HTTPS server, pairing (Phase 2)
 - [x] Desktop core: products, warehouses, receiving, ledger, counts, customers, dashboard (Phase 3)
 - [x] Distribution: routes, trips, loading with barcode, handover, returns to warehouse (Phase 4)
@@ -23,17 +27,25 @@
 - [x] Trip, related operations and question history on approval cards
 - [x] Transfers, set-asides and write-offs by non-approvers wait for approval
 - [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
-- [x] Activation request, signed licence and revocation, checked offline against built-in public keys (Phase 8)
-- [x] Desktop enforcement: device binding, expiry and grace, clock rollback, phone limit
+- [x] Device code, signed licence and revocation, checked offline against built-in public keys (Phase 8)
+- [x] Desktop enforcement: shut without a running licence, device binding, clock rollback, phone limit
 - [x] Sixteen reports with date ranges, sales chart, Excel and PDF export (Phase 9)
 - [x] Restore screen (also on a new computer), photos inside backups, fallback when the backup folder is missing
 - [x] Notifications bell
+- [x] Office invoices: prepared for a trip or sold to any customer, A4 printing, business heading and logo
+- [x] Entering data from an Excel workbook, checked first, all or nothing
+- [x] Google Play folder and first App Bundle of the representative app
+- [x] Demo of the representative app with sample data, without a desktop
+- [x] Recovering the owner's sign-in through the product owner
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 42, domain 8, license_format 3, design_system 2, server 9, phone 23, licensing end to end 14 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. The admin app screen test last ran in Phase 8.
+`flutter analyze` clean · tests: data 66, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
 
 ### Not done or not verified
+- **Google Play review:** the demo gives a reviewer a way in; whether Google accepts it is not known until the bundle is submitted.
+- Recovering the owner's sign-in needs both applications at 1.2.0. Scanning its QR with a camera and choosing the answer through the file dialog were not tried.
+- The Excel template was opened by macOS's own preview, not by Microsoft Excel. The Play bundle has not been uploaded. Desktop 1.2.0 has not been opened on data made by a real 1.0.0 installation; the upgrade is covered by a test.
 - PDFs are produced, but saving through the file dialog, the share sheet and real printers were not tried.
 - The desktop card for a waiting transfer or write-off is covered by logic tests, not a screen test.
 - The new adjustment table was added to database schema 1, as nothing has been released. A development database made earlier must be deleted.
@@ -45,11 +57,11 @@
 - PDF report pages are pictures: the text cannot be selected. Saving through the file dialog was not tried.
 - The sales chart was not seen with data. Reports were not tried on large volumes; the screen shows the first 300 rows.
 - Profit excludes expenses and reversed invoices. Notifications are inside the application only.
-- Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
-- **A desktop build now needs `--dart-define=LICENSE_KEYS=…`** or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
+- Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows:** built and tested on GitHub's Windows Server 2022, never on an ordinary PC. **Android:** built, never run.
+- **A desktop build needs the owner's public key** (`ownerLicenseKeys`) or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
 - Admin app: QR scanning with the camera, sharing files, restoring a backup from its screen and Android were not tried. It is Arabic only, without biometrics.
-- Licensed modules are not defined yet. Windows hardware readings never ran.
-- The real signing key has not been created; do it on the owner's phone and back it up.
+- Licensed modules are not defined yet. Windows hardware readings ran on GitHub's computer only.
+- The owner's signing key exists and its public half is in the desktop build. A backup of it is the owner's to keep.
 - IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
 
@@ -74,7 +86,7 @@ Each phase ends with tests, analysis, updated docs, a summary and a request befo
 | Risk | Effect | Response |
 |---|---|---|
 | Arabic PDF layout | badly ordered tables | shaping verified; build a right-to-left table helper |
-| No Windows machine | Windows untested | provide a PC or CI before Phase 3 ends |
+| No Windows machine | tried only on GitHub's computer; phones, printers and file dialogs untried there | try the installer on an ordinary PC |
 | ~13 GB free disk | builds fail | free space |
 | Apple Developer account | no iOS devices or notarized Mac build | confirm before Phase 5 |
 | Offline revocation is weak | unpaid lifetime customers keep working | prefer time-limited licences |

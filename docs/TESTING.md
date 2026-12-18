@@ -14,12 +14,20 @@ Desktop screens on macOS, with temporary data:
 cd apps/desktop && flutter test integration_test/foundation_test.dart -d macos
 ```
 ```bash
-cd apps/desktop && flutter test integration_test/business_test.dart -d macos
+cd apps/desktop && flutter test integration_test/screens_test.dart -d macos
 ```
+On Windows, `.github/workflows/windows.yml` runs the tests of the packages and the desktop, the three screen runs, and an install, open and uninstall of the installer.
+
 Phone against a desktop, on a simulator on the same Mac: run `dart run tool/dev_server.dart` in `packages/server` (it holds a small trip to sell from), then pass the printed code:
 ```bash
 cd apps/representative && flutter test integration_test/pairing_test.dart -d <simulator-id> --dart-define=CODE=<code>
 ```
+The demo needs no server:
+```bash
+cd apps/representative && flutter test integration_test/demo_test.dart -d <simulator-id>
+```
+The pictures of the Google Play listing come from the same server started with `store ar` or `store en`, and `integration_test/store_shots_test.dart` with `--dart-define=LANGUAGE=ar` or `en`; then `python3 store/google-play/graphics/build.py`.
+
 The integration run removes the app from the simulator when it ends.
 
 ## Levels

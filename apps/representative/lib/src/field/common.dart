@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
@@ -9,13 +10,14 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../demo.dart';
 import '../rep_controller.dart';
 import '../screens.dart';
 
 /// Isolated so numbers and codes keep their order inside Arabic text.
 String ltr(String text) => '\u2066$text\u2069';
 
-String money(int piasters) => ltr(formatHundredths(piasters));
+String money(int piasters) => ltr(formatMoney(piasters));
 
 int? parseMoney(TextEditingController c) => c.text.trim().isEmpty ? 0 : parseHundredths(c.text);
 
@@ -31,10 +33,16 @@ String dateTime(int millis) {
 }
 
 String fieldErrorText(Strings s, Object error) => switch (error) {
+      FieldException(error: FieldError.required, detail: 'cash') => s.enterCash,
+      FieldException(error: FieldError.required, detail: 'count') => s.fillCounts,
+      FieldException(error: FieldError.required, detail: 'line') => s.incompleteLine,
+      FieldException(error: FieldError.invalid, detail: 'submitted') => s.settlementWaiting,
       FieldException(error: FieldError.required) => s.errRequired,
       FieldException(error: FieldError.invalid) => s.errInvalid,
       FieldException(error: FieldError.noPrice) => s.errNoPrice,
+      FieldException(error: FieldError.outOfStock, detail: final String product) => '${s.errOutOfStock}: $product',
       FieldException(error: FieldError.outOfStock) => s.errOutOfStock,
+      FieldException(error: FieldError.outOfWholeUnits) => s.errOutOfWhole,
       FieldException(error: FieldError.discountLimit) => s.errDiscount,
       FieldException(error: FieldError.belowMinimum) => s.errBelowMinimum,
       FieldException(error: FieldError.creditNotAllowed) => s.errNoCredit,
@@ -91,24 +99,42 @@ class _LiveState<T> extends State<Live<T>> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: ErrorText(fieldErrorText(Strings.of(context), snapshot.error!)));
+            return Center(
+                child: Padding(
+                    padding: const EdgeInsets.all(Space.m),
+                    child: ErrorText(fieldErrorText(Strings.of(context), snapshot.error!))));
           }
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snapshot.hasData) return const Waiting();
           return widget.builder(context, snapshot.data as T);
         },
       );
 }
 
-/// A full screen form that stays open, with the reason, when saving fails.
+/// A full screen form that stays open, with the reason, when saving fails. The
+/// button stays above the keyboard, where a thumb finds it.
 class FormScreen extends StatefulWidget {
   const FormScreen(
-      {super.key, required this.title, required this.children, required this.onSave, this.saveLabel});
+      {super.key,
+      required this.title,
+      this.subtitle,
+      required this.children,
+      required this.onSave,
+      this.saveLabel,
+      this.summary,
+      this.unsaved = false});
   final String title;
+  final String? subtitle;
   final List<Widget> Function(BuildContext context, StateSetter setState) children;
 
   /// What it returns is handed back to whoever opened the form.
   final Future<Object?> Function() onSave;
   final String? saveLabel;
+
+  /// What saving would do, in sight above the button.
+  final Widget? summary;
+
+  /// Leaving would lose work, so it asks first.
+  final bool unsaved;
 
   @override
   State<FormScreen> createState() => _FormScreenState();
@@ -142,13 +168,42 @@ class _FormScreenState extends State<FormScreen> {
     }
   }
 
+  Future<void> _askToLeave() async {
+    final s = Strings.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.discardTitle),
+        content: Text(s.discardBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(s.leave)),
+          FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(s.stay)),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.pop(context);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
-        body: SafeArea(
-          child: Column(children: [
+  Widget build(BuildContext context) => PopScope(
+        // A finished save pops with its result and is never stopped.
+        canPop: !widget.unsaved || _busy,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _askToLeave();
+        },
+        child: Scaffold(
+          backgroundColor: context.k.surface,
+          appBar: AppBar(
+              title: widget.subtitle == null
+                  ? Text(widget.title)
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.title, style: context.type.titleMedium),
+                      Text(widget.subtitle!, style: context.type.bodySmall),
+                    ])),
+          body: Column(children: [
             Expanded(
               child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(Space.m),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (final child in widget.children(context, setState)) ...[
@@ -158,15 +213,35 @@ class _FormScreenState extends State<FormScreen> {
                 ]),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(Space.m),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                ErrorText(_error),
-                FilledButton(
-                    onPressed: _busy ? null : _save, child: Text(widget.saveLabel ?? Strings.of(context).save)),
-              ]),
-            ),
+            ActionBar(children: [
+              if (_error != null) ...[ErrorText(_error), const SizedBox(height: Space.s)],
+              if (widget.summary != null) ...[widget.summary!, const SizedBox(height: Space.s)],
+              FilledButton(
+                  onPressed: _busy ? null : _save, child: Text(widget.saveLabel ?? Strings.of(context).save)),
+            ]),
           ]),
+        ),
+      );
+}
+
+/// What can be done here, at the bottom of the screen.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+            color: context.k.surface, border: Border(top: BorderSide(color: context.k.rule))),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.sm),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children),
+          ),
         ),
       );
 }
@@ -174,57 +249,140 @@ class _FormScreenState extends State<FormScreen> {
 Future<T?> push<T>(BuildContext context, Widget screen) =>
     Navigator.push<T>(context, MaterialPageRoute(builder: (_) => screen));
 
-TextField input(TextEditingController controller, String label, {bool number = false, ValueChanged<String>? onChanged}) =>
+TextField input(TextEditingController controller, String label,
+        {bool number = false,
+        bool phone = false,
+        bool autofocus = false,
+        String? helper,
+        ValueChanged<String>? onChanged}) =>
     TextField(
         controller: controller,
-        keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : null,
-        textDirection: number ? TextDirection.ltr : null,
+        autofocus: autofocus,
+        keyboardType: number
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : phone
+                ? TextInputType.phone
+                : null,
+        textDirection: phone ? TextDirection.ltr : null,
+        textInputAction: TextInputAction.next,
         onChanged: onChanged,
-        decoration: InputDecoration(labelText: label));
+        decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2));
 
-Widget dropdown<T>(String label, T? value, Map<T, String> options, ValueChanged<T?> onChanged) =>
-    DropdownButtonFormField<T>(
-        key: ValueKey('$label/$value/${options.length}'),
-        initialValue: options.containsKey(value) ? value : null,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          for (final MapEntry(key: k, value: v) in options.entries)
-            DropdownMenuItem(value: k, child: Text(v, overflow: TextOverflow.ellipsis))
-        ],
-        onChanged: onChanged);
+/// Short lists open in place, long ones in a list that can be searched.
+Widget dropdown<T>(BuildContext context, String label, T? value, Map<T, String> options, ValueChanged<T?> onChanged) {
+  final s = Strings.of(context);
+  return Picker<T>(
+      key: ValueKey(label),
+      label: label,
+      value: value,
+      options: options,
+      searchLabel: s.searchShort,
+      emptyLabel: s.noMatches,
+      onChanged: onChanged);
+}
+
+/// A row of a list with a named figure at its end. Unlike a list tile it grows
+/// with the phone's text size.
+class FigureRow extends StatelessWidget {
+  const FigureRow(
+      {super.key, this.leading, required this.title, this.subtitle, this.label, this.figure, required this.onTap});
+  final Widget? leading, subtitle;
+  final String title;
+  final String? label, figure;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.sm),
+            child: Row(children: [
+              if (leading != null) ...[leading!, const SizedBox(width: Space.sm)],
+              Expanded(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: context.type.bodyLarge),
+                      if (subtitle != null)
+                        DefaultTextStyle.merge(style: context.type.bodySmall, child: subtitle!),
+                    ]),
+              ),
+              if (figure != null) ...[
+                const SizedBox(width: Space.sm),
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  if (label != null) Text(label!, style: context.type.labelSmall),
+                  Text(figure!, style: context.type.titleMedium),
+                ]),
+              ],
+            ]),
+          ),
+        ),
+      );
+}
 
 /// Photos are copied into the app's own folder and kept until the desktop has them.
-class PhotoPicker extends StatelessWidget {
+class PhotoPicker extends ConsumerWidget {
   const PhotoPicker(this.paths, {super.key, required this.onChanged});
   final List<String> paths;
   final VoidCallback onChanged;
 
-  Future<void> _add(BuildContext context, ImageSource source) async {
+  Future<void> _add(WidgetRef ref, ImageSource source) async {
+    final demo = ref.read(demoProvider);
     final picked = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 75);
     if (picked == null) return;
-    final support = await getApplicationSupportDirectory();
-    final folder = Directory(p.join(support.path, 'attachments'));
+    final folder = demo?.photos ??
+        Directory(p.join((await getApplicationSupportDirectory()).path, 'attachments'));
     await folder.create(recursive: true);
     final target = p.join(folder.path, '${DateTime.now().microsecondsSinceEpoch}${p.extension(picked.path)}');
     await File(picked.path).copy(target);
+    if (demo != null) await File(picked.path).delete();
     paths.add(target);
     onChanged();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     return Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
       OutlinedButton.icon(
-          onPressed: () => _add(context, ImageSource.camera),
+          onPressed: () => _add(ref, ImageSource.camera),
           icon: const Icon(Icons.photo_camera_outlined),
           label: Text(s.takePhoto)),
       OutlinedButton.icon(
-          onPressed: () => _add(context, ImageSource.gallery),
+          onPressed: () => _add(ref, ImageSource.gallery),
           icon: const Icon(Icons.photo_outlined),
           label: Text(s.choosePhoto)),
-      if (paths.isNotEmpty) Text('${s.photos}: ${paths.length}'),
+      for (final path in paths)
+        Stack(children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.input),
+              child: Image.file(File(path),
+                  width: 72,
+                  height: 72,
+                  cacheWidth: 216,
+                  fit: BoxFit.cover,
+                  semanticLabel: s.photos,
+                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined))),
+          PositionedDirectional(
+            top: 0,
+            end: 0,
+            child: IconButton.filled(
+                style: IconButton.styleFrom(foregroundColor: context.k.onAction),
+                tooltip: s.remove,
+                iconSize: IconSize.small,
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  paths.remove(path);
+                  onChanged();
+                  // Not sent yet, so nothing else refers to it.
+                  File(path).delete().ignore();
+                },
+                icon: const Icon(Icons.close)),
+          ),
+        ]),
     ]);
   }
 }

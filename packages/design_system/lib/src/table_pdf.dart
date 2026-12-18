@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'theme.dart';
+import 'tokens.dart';
 
 /// A table on landscape A4 pages, header repeated on each.
 ///
@@ -46,11 +46,12 @@ Future<List<int>> tablePdf({
       ..drawRect(ui.Rect.fromLTWH(0, 0, width, height), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
 
     void write(String text, double left, double y, double space,
-        {double size = 8.5, bool bold = false, Color color = const Color(0xFF111111), bool centre = false}) {
+        {double size = 8.5, bool bold = false, Color color = Palette.ink, bool centre = false}) {
       final painter = TextPainter(
           text: TextSpan(
               text: text,
-              style: TextStyle(fontSize: size, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+              style: TextStyle(
+                  fontFamily: Palette.fontFamily, fontSize: size, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
           textDirection: direction,
           textAlign: centre ? TextAlign.center : TextAlign.start,
           maxLines: 1,
@@ -61,11 +62,11 @@ Future<List<int>> tablePdf({
         ..dispose();
     }
 
-    write(title, margin, 22, width - 2 * margin, size: 16, bold: true, color: BrandColors.deepGreen);
-    write(subtitle, margin, 46, width - 2 * margin, size: 9, color: const Color(0xFF555555));
+    write(title, margin, 22, width - 2 * margin, size: 16, bold: true, color: Palette.ink);
+    write(subtitle, margin, 46, width - 2 * margin, size: 9, color: const Color(0xFF4C6269));
     write('${page + 1} / $pages', margin, height - 20, width - 2 * margin, size: 8);
 
-    void line(List<String> cells, double y, {bool bold = false, Color color = const Color(0xFF111111)}) {
+    void line(List<String> cells, double y, {bool bold = false, Color color = Palette.ink}) {
       var x = rightToLeft ? width - margin : margin;
       for (var i = 0; i < cells.length; i++) {
         if (rightToLeft) x -= widths[i];
@@ -75,10 +76,10 @@ Future<List<int>> tablePdf({
     }
 
     canvas.drawRect(ui.Rect.fromLTWH(margin, top, width - 2 * margin, rowHeight),
-        ui.Paint()..color = BrandColors.deepGreen);
+        ui.Paint()..color = Palette.ink);
     line(columns, top, bold: true, color: const Color(0xFFFFFFFF));
     final rule = ui.Paint()
-      ..color = const ui.Color(0xFFDDDDDD)
+      ..color = const ui.Color(0xFFD9E1E2)
       ..strokeWidth = 0.6;
     var y = top + rowHeight;
     for (var i = page * perPage; i < min(lines.length, (page + 1) * perPage); i++) {

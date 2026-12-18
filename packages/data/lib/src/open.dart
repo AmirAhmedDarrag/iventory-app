@@ -64,6 +64,34 @@ Future<DesktopDatabase> openDesktopDatabase(File file, String key,
   return database;
 }
 
+/// A copy of the closed database as it is before an upgrade, still locked with
+/// its own key, checked by opening it. Answers the copy.
+File copyBeforeUpgrade(File file, String key, Directory directory) {
+  directory.createSync(recursive: true);
+  final int version;
+  final source = sqlite3.open(file.path);
+  try {
+    unlockDatabase(source, key);
+    version = source.userVersion;
+    // Everything still in the log goes into the one file that is copied.
+    source.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+  } finally {
+    source.close();
+  }
+  final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+  final copy = file.copySync('${directory.path}${Platform.pathSeparator}before-upgrade-v$version-$stamp.db');
+  final check = sqlite3.open(copy.path, mode: OpenMode.readOnly);
+  try {
+    unlockDatabase(check, key);
+    if (check.userVersion != version || check.select('PRAGMA quick_check').single.values.first != 'ok') {
+      throw const DatabaseOpenException('The copy made before upgrading cannot be read.');
+    }
+  } finally {
+    check.close();
+  }
+  return copy;
+}
+
 Future<RepresentativeDatabase> openRepresentativeDatabase(File file, String key) async {
   final database = RepresentativeDatabase(_executor(file, key));
   await database.customSelect('SELECT 1').get();
