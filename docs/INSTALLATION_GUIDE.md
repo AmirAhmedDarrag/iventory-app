@@ -8,7 +8,7 @@
 | Xcode 27.2, CocoaPods 1.17.0 | installed; iOS 27.2 simulator runtime not installed (an iOS 26.5 simulator is available) | macOS, iOS |
 | Android SDK 36.1.0 | installed; `flutter doctor` reports some licences not accepted, arm64 release builds succeed | Android |
 | Free disk space | about 13 GB | release builds nearly filled it; run `flutter clean` between platforms |
-| Windows machine or CI runner | not available here | Windows builds and testing |
+| Windows machine or CI runner | GitHub, `.github/workflows/windows.yml` | Windows builds and testing |
 | Apple Developer Program | unknown | iOS devices, macOS notarization |
 
 A desktop release must be built with the owner's public key ([Licensing](LICENSING.md) §11). On first opening it shows the device code: send it to the owner and import the file they return.

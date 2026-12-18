@@ -8,7 +8,7 @@
 | Android representative 1.2.0 and admin 1.2.0 (32 and 64-bit) | built in release mode and signed with their own release keys; not yet opened on a device |
 | Google Play bundle of the representative 1.2.0 (code 4) | built and signed with the representative key; target API 36, native code aligned for 16 KB pages; not uploaded. Everything for the listing is in [`store/google-play`](../store/google-play/README.txt) |
 | iOS representative and admin | compile in release mode without signing; no installable file |
-| Windows desktop | **not built**: needs a Windows PC or CI runner |
+| Windows desktop 1.2.0 | installer built by GitHub (`.github/workflows/windows.yml`), not code-signed; installed, opened and uninstalled there on Windows Server 2022; not tried on a customer's PC |
 
 ## Before the first real release
 1. **Licence key: done on 2026-12-14**, the owner's public key is in the code. For a new key: In the admin app create the signing key, back it up, and put the value of the `LICENSE_KEYS=...` line it shows in `ownerLicenseKeys` (`apps/desktop/lib/src/fingerprint.dart`). A desktop built without it cannot be activated.
@@ -20,7 +20,7 @@
    keyPassword=...
    ```
 3. **Apple.** An Apple Developer Program membership, for installing on iPhones and for signing and notarizing the Mac application. Without notarization macOS warns or refuses to open a downloaded copy.
-4. **Windows.** A Windows PC with Flutter and Visual Studio (desktop C++). A code-signing certificate avoids the SmartScreen warning.
+4. **Windows.** A code-signing certificate avoids the SmartScreen warning.
 5. Raise `version:` in each `apps/*/pubspec.yaml`.
 
 ## Build commands
@@ -29,6 +29,11 @@ From the application's folder. Desktop (on the matching computer):
 flutter build macos --release
 flutter build windows --release
 ```
+Without a Windows PC, GitHub tests and builds it; the installer is in the run's `khazanti-windows-setup` file for seven days, and goes in `dist/`:
+```bash
+gh workflow run windows.yml --ref <branch>
+```
+`workflow run` works once the file is on `main`; until then a push that changes `apps/desktop/windows` starts it.
 Phones:
 ```bash
 flutter build apk --release --target-platform android-arm,android-arm64
@@ -38,4 +43,4 @@ flutter build ipa --release
 The admin application is for the owner only and is never given to customers.
 
 ## Release gates
-[TESTING.md](TESTING.md). Still open: a run on a real Windows PC, Android phone and iPhone; restore on a second computer; Arabic printing on real 80 mm and A4 printers.
+[TESTING.md](TESTING.md). Still open: a run on an ordinary Windows PC, a real Android phone and iPhone; restore on a second computer; Arabic printing on real 80 mm and A4 printers.

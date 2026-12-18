@@ -1,7 +1,7 @@
 # Project Progress
 
 ## Current state
-**Phase 10 (release): started, not complete.** Test builds exist for macOS and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
+**Phase 10 (release): started, not complete.** Test builds exist for macOS, Windows and Android; see [Release Guide](docs/RELEASE.md). The phase is done only when signed builds are installed on real hardware.
 
 **Redesign (December 2026):** on `redesign/brand-v2`. See the [report](docs/FINAL_REPORT.md), which also holds the latest test counts.
 
@@ -57,10 +57,10 @@
 - PDF report pages are pictures: the text cannot be selected. Saving through the file dialog was not tried.
 - The sales chart was not seen with data. Reports were not tried on large volumes; the screen shows the first 300 rows.
 - Profit excludes expenses and reversed invoices. Notifications are inside the application only.
-- Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows and Android:** never built or run.
+- Real devices, Wi-Fi, mDNS, camera and share sheet not tried. **Windows:** built and tested on GitHub's Windows Server 2022, never on an ordinary PC. **Android:** built, never run.
 - **A desktop build needs the owner's public key** (`ownerLicenseKeys`) or it cannot be activated ([Licensing §11](docs/LICENSING.md)).
 - Admin app: QR scanning with the camera, sharing files, restoring a backup from its screen and Android were not tried. It is Arabic only, without biometrics.
-- Licensed modules are not defined yet. Windows hardware readings never ran in this application.
+- Licensed modules are not defined yet. Windows hardware readings ran on GitHub's computer only.
 - The owner's signing key exists and its public half is in the desktop build. A backup of it is the owner's to keep.
 - IBM Plex not bundled.
 - Open business decisions: end of [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
@@ -86,7 +86,7 @@ Each phase ends with tests, analysis, updated docs, a summary and a request befo
 | Risk | Effect | Response |
 |---|---|---|
 | Arabic PDF layout | badly ordered tables | shaping verified; build a right-to-left table helper |
-| No Windows machine | Windows untested | provide a PC or CI before Phase 3 ends |
+| No Windows machine | tried only on GitHub's computer; phones, printers and file dialogs untried there | try the installer on an ordinary PC |
 | ~13 GB free disk | builds fail | free space |
 | Apple Developer account | no iOS devices or notarized Mac build | confirm before Phase 5 |
 | Offline revocation is weak | unpaid lifetime customers keep working | prefer time-limited licences |

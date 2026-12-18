@@ -52,7 +52,7 @@ Placeholders such as "To be filled by O.E.M." are ignored.
 | Disk, memory, graphics or network replaced | nothing |
 | Main board or processor replaced, or a new computer | sends the new device code; the owner transfers the licence |
 
-A backup restored on another computer does not carry the activation. The old computer cannot be disabled remotely. The Windows reading comes from the clinic application, where CI runs it on Windows; it has never run inside this one.
+A backup restored on another computer does not carry the activation. The old computer cannot be disabled remotely. The Windows reading gave a device code on GitHub's Windows computer (2026-12-14); not yet on an ordinary PC.
 
 ## 7. Clock rollback
 The desktop keeps a trusted time: the highest of the previous value, the current clock and the audit entries written since the last imported licence. It is stored in the encrypted database and in the OS secure store, and every check uses it instead of the clock. If the clock is more than 48 h behind it, a warning is shown. Importing a newly issued licence resets it, which repairs a clock that was once set into the future.

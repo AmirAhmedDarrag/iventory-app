@@ -85,5 +85,5 @@ Pages open by role: owner all; manager all but users and settings; accountant ap
 | macOS | release build made; all desktop tests run in the real window |
 | iOS | both applications run on the iPhone 17 Pro simulator, iOS 26.5 |
 | Android | debug builds of both applications made; **not run** on a device or emulator |
-| Windows | **never built or run**; there is no Windows machine. The window code was edited and is unverified |
+| Windows | built and tested by GitHub on Windows Server 2022: all tests, the three screen runs, and install, open and uninstall. Never run on an ordinary PC. Data in `%APPDATA%\Khazanti\Khazanti` |
 | Real phones, tablets, printers, scanners, Wi-Fi discovery | not tried |

@@ -16,6 +16,8 @@ cd apps/desktop && flutter test integration_test/foundation_test.dart -d macos
 ```bash
 cd apps/desktop && flutter test integration_test/business_test.dart -d macos
 ```
+On Windows, `.github/workflows/windows.yml` runs the tests of the packages and the desktop, the three screen runs, and an install, open and uninstall of the installer.
+
 Phone against a desktop, on a simulator on the same Mac: run `dart run tool/dev_server.dart` in `packages/server` (it holds a small trip to sell from), then pass the printed code:
 ```bash
 cd apps/representative && flutter test integration_test/pairing_test.dart -d <simulator-id> --dart-define=CODE=<code>

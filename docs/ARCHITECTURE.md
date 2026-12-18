@@ -59,7 +59,7 @@ Versions seen on pub.dev on 2026-12-13; they are pinned when added.
 |---|---|
 | Arabic PDF with mixed Latin text | shaping correct; tables do not mirror column order, so it must be done by hand; narrow columns wrap badly |
 | Certificate generation and pinning | works (macOS, iOS simulator); Android untested |
-| Encrypted database via build hooks | works on macOS and iOS simulator; Windows and Android untested |
+| Encrypted database via build hooks | works on macOS, Windows and iOS simulator; Android untested |
 | Hardware identifiers | not done |
 | mDNS on a real iPhone and Wi-Fi | not done |
 

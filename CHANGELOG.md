@@ -3,6 +3,7 @@
 ## Unreleased
 ### Added
 - **1.2.0 of the three applications.**
+- The Windows desktop and its installer, built and tested by GitHub. One copy opens at a time, the window fits small screens, and the installer lets phones through the firewall on private networks.
 - "Forgot your username or password?" on the desktop's sign-in page: the owner sends a recovery code, the product owner signs an answer in License Administration, and the owner sees the username and chooses a new password. Works offline, once, on that computer only.
 - A demo of the representative app with sample data, opened from its first screen without a desktop. It runs in memory, sends nothing, and is erased on leaving.
 - **1.1.0 of the desktop and the representative app.** The desktop database moves to version 2 by itself, after copying the old one.
@@ -11,6 +12,7 @@
 - The business name, a line and a logo, entered at first run, on invoices, receipts and vouchers.
 - Entering every kind of record from one Excel workbook, with an example to download, a check that lists problems by row, and all-or-nothing entry.
 - The Google Play folder of the representative app (`store/google-play`): bundle, icon, pictures, texts in Arabic and English, privacy policy and answers for the console.
+- The user guide grew to 41 pages: installing on Windows and Mac with pictures from Windows 10 and 11 style screens, making the network private, updating and moving to a new computer, stock states, phones, trips, exceptions and the messages a representative may see.
 - Arabic user guide (`docs/user-guide`) and a silent promo video (`brand/promo`), both built from screenshots with sample data.
 - The owner's public licence key is built into the desktop.
 - Activation by device code: the desktop opens on an activation page and needs a licence file or code for this computer. Without a running licence it stays shut, with no grace period; data is kept. Licences issued earlier are not accepted.
