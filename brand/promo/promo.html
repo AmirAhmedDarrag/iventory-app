@@ -118,7 +118,7 @@ scene(20.6,26.6,'fa',r=>{
 
 /* 6 · invoices with the business's own name: the dot lands in the logo */
 scene(26.6,33.2,'wash',r=>{
-  const c=lines(r,'cap',330,['فواتير باسمك','ولوجو شركتك'],.75),s=lines(r,'sub',590,['اطبعها قبل خروج المندوب،','أو بع مباشرة من المكتب.'],1.1);
+  const c=lines(r,'cap',330,['فواتير باسمك','وحساب العميل عليها'],.75),s=lines(r,'sub',590,['بلوجو شركتك وكشف حساب كامل،','وتعاينها قبل الطباعة أو الواتساب.'],1.1);
   const W1=680,k=W1/1400,box=el(r,'',{left:'90px',top:'90px',width:px(W1+80),height:'990px',overflow:'hidden'});
   const sheet=el(box,'',{left:'40px',top:0,width:px(W1),height:px(1979*k),background:'#fff',boxShadow:'0 24px 60px rgba(5,28,35,.22)'},'<img src="img/invoice.png" style="left:0;top:0;width:100%">');
   el(sheet,'',{left:px(1180*k),top:px(61*k),width:px(140*k),height:px(140*k),background:'#fff'});
@@ -132,7 +132,7 @@ scene(26.6,33.2,'wash',r=>{
 
 /* 7 · the representative */
 scene(33.2,41.4,'paper',r=>{
-  const c=lines(r,'cap',300,['المندوب يبيع','بدون إنترنت'],.75),s=lines(r,'sub',560,['يزور ويبيع ويحصّل من هاتفه،','والإيصال جاهز قبل أن يغادر.'],1.1);
+  const c=lines(r,'cap',300,['المندوب يبيع','بدون إنترنت'],.75),s=lines(r,'sub',560,['يزور ويبيع ويحصّل من هاتفه،','وإيصال PDF جاهز يرسله للعميل.'],1.1);
   const band=el(r,'',{left:0,top:0,bottom:0,width:'900px',background:'var(--ink)',borderBottomRightRadius:'300px'});
   const w=420,h=(w-22)*2185/1005+22,P=phone(r,w,240,98,['home','customer','sale','receipt']);
   const ph=(w-22)*2185/1005,tap=ring(P);

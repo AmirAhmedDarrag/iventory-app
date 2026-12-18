@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -12,6 +13,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/screens/audit_words.dart';
+import 'package:khazanti_desktop/src/screens/common.dart' show showPaperPreview;
 import 'package:khazanti_desktop/src/screens/excel_screen.dart';
 import 'package:khazanti_desktop/src/screens/office_invoice.dart';
 import 'package:khazanti_desktop/src/screens/pages.dart';
@@ -298,8 +300,18 @@ void main() {
       OfficeLineInput(productUnitId: teaUnit, quantity: 12),
       OfficeLineInput(productUnitId: sugarUnit, quantity: 5, discount: 1000),
     ]);
-    File('${Directory.systemTemp.path}/khazanti-sale.pdf').writeAsBytesSync(await soldInvoicePdf(
-        s, await services.officeInvoices.paper(sale), head: await letterhead(), arabic: true));
+    final salePages = <Uint8List>[];
+    final salePdf = await soldInvoicePdf(s, await services.officeInvoices.paper(sale),
+        head: await letterhead(), arabic: true, onPage: salePages.add);
+    File('${Directory.systemTemp.path}/khazanti-sale.pdf').writeAsBytesSync(salePdf);
+    File('${Directory.systemTemp.path}/khazanti-all-paper-sale.png').writeAsBytesSync(salePages.first);
+    // The invoice is seen first, with its buttons, before anything is saved.
+    unawaited(showPaperPreview(tester.element(find.byType(Scaffold).first),
+        name: 'INV-000001.pdf', bytes: salePdf, pages: salePages, phone: '01000000000'));
+    await tester.pumpAndSettle();
+    await shot('preview');
+    await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(s.paperHead));
     await waitFor(find.text(s.paperHeadHint));
     await tester.pumpAndSettle();
@@ -343,9 +355,14 @@ void main() {
     await shot('office-invoices');
     final made = await services.officeInvoices.ofTrip(next);
     expect(made.map((v) => v.invoice.total), [made.first.invoice.total, 10 * 3250 + 2 * 18500 - 2000]);
+    final tripPages = <Uint8List>[];
     final paper = await officeInvoicesPdf(s, made,
-        trip: (await services.distribution.trips(id: next)).single, 
-        head: await letterhead(), arabic: true);
+        trip: (await services.distribution.trips(id: next)).single,
+        head: await letterhead(),
+        arabic: true,
+        balances: {for (final v in made) v.customer.id: 125000},
+        onPage: tripPages.add);
+    File('${Directory.systemTemp.path}/khazanti-all-paper-trip.png').writeAsBytesSync(tripPages.first);
     File('${Directory.systemTemp.path}/khazanti-invoices.pdf').writeAsBytesSync(paper);
 
     // Excel: the example, a file with mistakes in it, and a good one.
