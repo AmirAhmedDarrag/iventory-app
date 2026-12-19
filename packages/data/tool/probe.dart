@@ -14,10 +14,6 @@ void main() {
   say('override set');
   final db = sqlite3.openInMemory();
   say('opened, version ${sqlite3.version}');
-  db.execute("PRAGMA cipher = 'chacha20'");
-  say('cipher set');
-  db.execute("PRAGMA key = 'secret'");
-  say('key set');
   db.execute('CREATE TABLE t (a INTEGER)');
   db.execute('INSERT INTO t VALUES (1)');
   say('rows: ${db.select('SELECT count(*) AS n FROM t').first['n']}');
@@ -26,7 +22,10 @@ void main() {
   if (file.existsSync()) file.deleteSync();
   final disk = sqlite3.open(file.path);
   say('file opened');
+  disk.execute("PRAGMA cipher = 'chacha20'");
+  say('cipher set');
   disk.execute("PRAGMA key = 'secret'");
+  say('key set');
   disk.execute('CREATE TABLE t (a INTEGER)');
   say('file written');
   disk.dispose();
