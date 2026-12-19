@@ -64,9 +64,18 @@ jobs:
 
       - name: Tests without screens
         run: |
-          foreach ($package in 'domain', 'license_format', 'data', 'server') {
+          foreach ($package in 'domain', 'license_format', 'server') {
             Push-Location "packages/$package"; dart test; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           }
+          Push-Location packages/data
+          $failed = @()
+          foreach ($file in Get-ChildItem test -Filter *_test.dart) {
+            Write-Host "== $($file.Name)"
+            dart test -r expanded $file.FullName
+            if ($LASTEXITCODE) { $failed += $file.Name }
+          }
+          Pop-Location
+          if ($failed) { Write-Host "Failed: $failed"; exit 1 }
           Push-Location packages/design_system; flutter test; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           Push-Location apps/desktop; flutter test; if ($LASTEXITCODE) { exit 1 }
 
@@ -108,7 +117,7 @@ jobs:
           $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
           $new = 'GetSystemTimePreciseAsFileTime','WaitOnAddress','WakeByAddressSingle','WakeByAddressAll','SetThreadDescription','GetThreadDescription','GetDpiForWindow','GetDpiForSystem','SetProcessDpiAwarenessContext','EnableNonClientDpiScaling','AreDpiAwarenessContextsEqual','GetSystemMetricsForDpi','AdjustWindowRectExForDpi','GetDpiAwarenessContextForWindow','CreateFile2','GetOverlappedResultEx','PathCchCanonicalize','DiscardVirtualMemory','SetThreadpoolTimerEx','GetCurrentPackageFamilyName','GetPackagesByPackageFamily','api-ms-win-core-synch-l1-2-0','api-ms-win-core-winrt','api-ms-win-core-psm','ext-ms-win'
           $bad = @()
-          foreach ($file in Get-ChildItem build -Recurse -Include *.dll, Khazanti.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*Release*' -and $_.FullName -like '*runner*' }) {
+          foreach ($file in Get-ChildItem apps/desktop/build -Recurse -Include *.dll, Khazanti.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*Release*' -and $_.FullName -like '*runner*' }) {
             $imports = & $dumpbin /nologo /imports $file.FullName | Out-String
             $found = $new | Where-Object { $imports -match [regex]::Escape($_) }
             Write-Host ("{0,-40} {1}" -f $file.Name, ($(if ($found) { 'NEEDS: ' + ($found -join ', ') } else { 'ok' })))
