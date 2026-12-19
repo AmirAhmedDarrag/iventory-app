@@ -62,6 +62,16 @@ jobs:
           Pop-Location
           "KHAZANTI_SQLITE=$work\src\khazanti_sqlite3.dll" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
+      - name: SQLite probe
+        continue-on-error: true
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          & $dumpbin /nologo /exports $env:KHAZANTI_SQLITE | Select-String 'sqlite3_(open|key|rekey|create_function_v2|vfs_register|config)$'
+          Push-Location packages/data
+          dart run tool/probe.dart
+          Pop-Location
+
       - name: Tests without screens
         run: |
           foreach ($package in 'domain', 'license_format', 'server') {
