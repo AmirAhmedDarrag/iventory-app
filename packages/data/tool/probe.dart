@@ -5,8 +5,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void say(String text) {
-  stdout.writeln(text);
-  stdout.flush();
+  stderr.writeln(text);
 }
 
 void main() {
