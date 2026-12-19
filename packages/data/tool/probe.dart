@@ -25,7 +25,7 @@ void main() {
   db.dispose();
   final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}probe.db');
   if (file.existsSync()) file.deleteSync();
-  final disk = openSqlite(file.path);
+  final disk = sqlite3.open(file.path);
   say('file opened');
   disk.execute("PRAGMA key = 'secret'");
   disk.execute('CREATE TABLE t (a INTEGER)');
