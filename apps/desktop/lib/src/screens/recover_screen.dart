@@ -101,20 +101,18 @@ class _RecoverState extends ConsumerState<RecoverScreen> {
               NoticeBar(s.forgotStaff),
             ]
           : [
-              RadioGroup<User>(
-                groupValue: _user,
-                onChanged: (user) => setState(() => _user = user),
-                child: Column(children: [
-                  for (final user in _owners)
-                    _owners.length == 1
-                        ? FactRow(s.username, user.username, last: true)
-                        : RadioListTile<User>(
-                            contentPadding: EdgeInsets.zero,
-                            value: user,
-                            title: Text(user.username),
-                            subtitle: Text(user.displayName)),
-                ]),
-              ),
+              Column(children: [
+                for (final user in _owners)
+                  _owners.length == 1
+                      ? FactRow(s.username, user.username, last: true)
+                      : RadioListTile<User>(
+                          contentPadding: EdgeInsets.zero,
+                          value: user,
+                          groupValue: _user,
+                          onChanged: (picked) => setState(() => _user = picked),
+                          title: Text(user.username),
+                          subtitle: Text(user.displayName)),
+              ]),
               PasswordField(
                   controller: _password,
                   label: s.newPassword,

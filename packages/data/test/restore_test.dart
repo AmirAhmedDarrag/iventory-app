@@ -26,6 +26,8 @@ void main() {
     final backup = await BackupService(db, audit, databaseKey: 'key')
         .create(Directory(p.join(old.path, 'backups')), 'recovery words', BackupKind.manual);
     await db.close();
+    // The background isolate finishes its checkpoint just after close() returns.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     final bytes = backup.readAsBytesSync();
     final before = target.readAsBytesSync();
 

@@ -338,7 +338,7 @@ class _InvoicesState extends ConsumerState<_Invoices> {
           width: 620,
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text([summary.customer, ?summary.representative, formatTime(context, invoice.issuedAt)].join(' · '),
+              Text([summary.customer, if (summary.representative != null) summary.representative!, formatTime(context, invoice.issuedAt)].join(' · '),
                   style: context.type.bodyMedium!.copyWith(color: context.k.muted)),
               const SizedBox(height: Space.m),
               LedgerTable<InvoiceLine>(shrink: true, rows: lines, columns: [

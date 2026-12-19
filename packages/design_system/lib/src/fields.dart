@@ -40,7 +40,7 @@ class _SearchFieldState extends State<SearchField> {
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
                 : IconButton(
-                    tooltip: widget.clearTooltip ?? MaterialLocalizations.of(context).clearButtonTooltip,
+                    tooltip: widget.clearTooltip ?? MaterialLocalizations.of(context).deleteButtonTooltip,
                     icon: const Icon(Icons.close, size: IconSize.normal),
                     onPressed: () {
                       _controller.clear();
@@ -152,7 +152,7 @@ class _PickerState<T> extends State<Picker<T>> {
     if (options.length <= Picker._dropdownLimit) {
       return DropdownButtonFormField<T>(
         key: ValueKey((value, options.length)),
-        initialValue: options.containsKey(value) ? value : null,
+        value: options.containsKey(value) ? value : null,
         isExpanded: true,
         style: context.type.bodyLarge,
         borderRadius: BorderRadius.circular(Radii.card),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'sqlite_library.dart';
 
 import 'desktop_database.dart';
 import 'representative_database.dart';
@@ -27,16 +28,16 @@ void unlockDatabase(Database db, String key) {
 }
 
 int schemaVersionOf(File file, String key) {
-  final db = sqlite3.open(file.path);
+  final db = openSqlite(file.path);
   try {
     unlockDatabase(db, key);
     return db.userVersion;
   } finally {
-    db.close();
+    db.dispose();
   }
 }
 
-QueryExecutor _executor(File file, String key) => NativeDatabase.createInBackground(file, setup: (db) {
+QueryExecutor _executor(File file, String key) => NativeDatabase.createInBackground(file, isolateSetup: useBundledSqlite, setup: (db) {
       unlockDatabase(db, key);
       db.execute('PRAGMA journal_mode = WAL');
       db.execute('PRAGMA synchronous = FULL');
@@ -69,25 +70,25 @@ Future<DesktopDatabase> openDesktopDatabase(File file, String key,
 File copyBeforeUpgrade(File file, String key, Directory directory) {
   directory.createSync(recursive: true);
   final int version;
-  final source = sqlite3.open(file.path);
+  final source = openSqlite(file.path);
   try {
     unlockDatabase(source, key);
     version = source.userVersion;
     // Everything still in the log goes into the one file that is copied.
     source.execute('PRAGMA wal_checkpoint(TRUNCATE)');
   } finally {
-    source.close();
+    source.dispose();
   }
   final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
   final copy = file.copySync('${directory.path}${Platform.pathSeparator}before-upgrade-v$version-$stamp.db');
-  final check = sqlite3.open(copy.path, mode: OpenMode.readOnly);
+  final check = openSqlite(copy.path, mode: OpenMode.readOnly);
   try {
     unlockDatabase(check, key);
     if (check.userVersion != version || check.select('PRAGMA quick_check').single.values.first != 'ok') {
       throw const DatabaseOpenException('The copy made before upgrading cannot be read.');
     }
   } finally {
-    check.close();
+    check.dispose();
   }
   return copy;
 }

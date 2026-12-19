@@ -2,10 +2,9 @@ name: khazanti_desktop
 description: Khazanti desktop application.
 publish_to: none
 version: 1.3.1+6
-resolution: workspace
 
 environment:
-  sdk: ^3.13.0
+  sdk: '>=3.3.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -18,29 +17,29 @@ dependencies:
     path: ../../packages/domain
   khazanti_protocol:
     path: ../../packages/protocol
-  bonsoir: ^7.1.6
+  bonsoir: any
   drift: any
-  ffi: ^2.1.3
+  ffi: any
   khazanti_license_format:
     path: ../../packages/license_format
-  file_selector: ^1.0.3
-  flutter_riverpod: ^3.5.0
-  flutter_secure_storage: ^11.2.0
-  path: ^1.9.1
-  path_provider: ^2.1.6
-  qr_flutter: ^4.1.0
+  file_selector: any
+  flutter_riverpod: any
+  flutter_secure_storage: any
+  path: any
+  path_provider: any
+  qr_flutter: any
   khazanti_data:
     path: ../../packages/data
   khazanti_server:
     path: ../../packages/server
 
 dev_dependencies:
-  cryptography: ^2.9.0
+  cryptography: any
   integration_test:
     sdk: flutter
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: any
 
 flutter:
   uses-material-design: true

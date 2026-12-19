@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
+import 'sqlite_library.dart';
 import 'package:uuid/uuid.dart';
 
 import 'audit.dart';
@@ -90,7 +91,7 @@ class BackupService {
   static Future<int> verify(File file, String passphrase) {
     final path = file.path;
     return Isolate.run(() {
-      final db = sqlite3.open(path, mode: OpenMode.readOnly);
+      final db = openSqlite(path, mode: OpenMode.readOnly);
       try {
         unlockDatabase(db, passphrase);
         if (db.select('PRAGMA integrity_check').first.values.first != 'ok') {
@@ -103,7 +104,7 @@ class BackupService {
       } on SqliteException {
         throw const BackupException('wrong passphrase or damaged file');
       } finally {
-        db.close();
+        db.dispose();
       }
     });
   }
@@ -113,7 +114,7 @@ class BackupService {
     final version = await verify(file, passphrase);
     final path = file.path;
     return Isolate.run(() {
-      final db = sqlite3.open(path, mode: OpenMode.readOnly);
+      final db = openSqlite(path, mode: OpenMode.readOnly);
       try {
         unlockDatabase(db, passphrase);
         bool has(String table) =>
@@ -130,14 +131,14 @@ class BackupService {
           photos: has('backup_files') ? count('backup_files') : 0,
         );
       } finally {
-        db.close();
+        db.dispose();
       }
     });
   }
 
   /// Adds the manifest and the photos to the staged copy.
   static Future<void> _pack(String path, String passphrase, String? folder, int createdAt) => Isolate.run(() {
-        final db = sqlite3.open(path);
+        final db = openSqlite(path);
         try {
           unlockDatabase(db, passphrase);
           db.execute('CREATE TABLE backup_manifest (created_at INTEGER NOT NULL)');
@@ -149,13 +150,13 @@ class BackupService {
             }
           }
         } finally {
-          db.close();
+          db.dispose();
         }
       });
 
   /// Writes the photos out, points the records at them and drops the extra tables.
   static Future<void> _unpack(String path, String key, String? folder) => Isolate.run(() {
-        final db = sqlite3.open(path);
+        final db = openSqlite(path);
         try {
           unlockDatabase(db, key);
           if (db.select("SELECT 1 FROM sqlite_master WHERE name = 'backup_files'").isNotEmpty) {
@@ -172,7 +173,7 @@ class BackupService {
             db.execute('DROP TABLE backup_manifest');
           }
         } finally {
-          db.close();
+          db.dispose();
         }
       });
 
@@ -193,7 +194,7 @@ class BackupService {
     final epoch = const Uuid().v4();
     final path = staged.path;
     await Isolate.run(() {
-      final db = sqlite3.open(path);
+      final db = openSqlite(path);
       try {
         unlockDatabase(db, databaseKey);
         db.execute(
@@ -201,7 +202,7 @@ class BackupService {
             'ON CONFLICT("key") DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
             [epoch, DateTime.now().toUtc().millisecondsSinceEpoch]);
       } finally {
-        db.close();
+        db.dispose();
       }
     });
     if (database.existsSync()) {
@@ -216,12 +217,12 @@ class BackupService {
   }
 
   static Future<void> _rekey(String path, {required String from, required String to}) => Isolate.run(() {
-        final db = sqlite3.open(path);
+        final db = openSqlite(path);
         try {
           unlockDatabase(db, from);
           db.execute('PRAGMA rekey = ${sqlText(to)}');
         } finally {
-          db.close();
+          db.dispose();
         }
       });
 }

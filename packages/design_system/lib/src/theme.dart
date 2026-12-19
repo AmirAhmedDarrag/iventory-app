@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
@@ -59,11 +58,9 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
     surface: k.surface,
     onSurface: k.text,
     onSurfaceVariant: k.muted,
-    surfaceContainerLowest: k.surface,
-    surfaceContainerLow: k.surface,
-    surfaceContainer: k.surface,
-    surfaceContainerHigh: k.surface,
-    surfaceContainerHighest: k.sunken,
+    background: k.page,
+    onBackground: k.text,
+    surfaceVariant: k.sunken,
     outline: k.ruleStrong,
     outlineVariant: k.rule,
     inverseSurface: Palette.ink,
@@ -74,14 +71,14 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
     scrim: const Color(0xFF041116),
   );
 
-  Color? hover(Set<WidgetState> states) => states.contains(WidgetState.pressed)
-      ? k.action.withValues(alpha: .14)
-      : states.contains(WidgetState.hovered) || states.contains(WidgetState.focused)
-          ? k.action.withValues(alpha: .08)
+  Color? hover(Set<MaterialState> states) => states.contains(MaterialState.pressed)
+      ? k.action.withOpacity(.14)
+      : states.contains(MaterialState.hovered) || states.contains(MaterialState.focused)
+          ? k.action.withOpacity(.08)
           : null;
   // A ring that is there for the keyboard and not only a tint.
-  BorderSide? ring(Set<WidgetState> states, BorderSide? otherwise) =>
-      states.contains(WidgetState.focused) ? BorderSide(color: Palette.mango, width: 2) : otherwise;
+  BorderSide? ring(Set<MaterialState> states, BorderSide? otherwise) =>
+      states.contains(MaterialState.focused) ? BorderSide(color: Palette.mango, width: 2) : otherwise;
 
   OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(Radii.input), borderSide: BorderSide(color: color, width: width));
@@ -100,12 +97,12 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
     splashFactory: _pointer ? NoSplash.splashFactory : InkSparkle.splashFactory,
     iconTheme: IconThemeData(color: k.muted, size: IconSize.normal),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.android: ZoomPageTransitionsBuilder(),
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
       TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
     }),
-    appBarTheme: AppBarThemeData(
+    appBarTheme: AppBarTheme(
       backgroundColor: k.surface,
       foregroundColor: k.text,
       surfaceTintColor: Colors.transparent,
@@ -118,42 +115,42 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
     ),
     filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(control),
-            padding: WidgetStatePropertyAll(controlPadding),
-            shape: WidgetStatePropertyAll(shape),
-            textStyle: WidgetStatePropertyAll(type.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
-            iconSize: const WidgetStatePropertyAll(IconSize.normal),
-            side: WidgetStateProperty.resolveWith((s) => ring(s, null)))),
+            minimumSize: MaterialStatePropertyAll(control),
+            padding: MaterialStatePropertyAll(controlPadding),
+            shape: MaterialStatePropertyAll(shape),
+            textStyle: MaterialStatePropertyAll(type.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
+            iconSize: const MaterialStatePropertyAll(IconSize.normal),
+            side: MaterialStateProperty.resolveWith((s) => ring(s, null)))),
     outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(control),
-            padding: WidgetStatePropertyAll(controlPadding),
-            shape: WidgetStatePropertyAll(shape),
-            backgroundColor: WidgetStatePropertyAll(k.surface),
-            foregroundColor: WidgetStateProperty.resolveWith(
-                (s) => s.contains(WidgetState.disabled) ? k.muted.withValues(alpha: .55) : k.text),
-            overlayColor: WidgetStateProperty.resolveWith(hover),
-            textStyle: WidgetStatePropertyAll(type.labelLarge),
-            iconSize: const WidgetStatePropertyAll(IconSize.normal),
-            side: WidgetStateProperty.resolveWith((s) => ring(
+            minimumSize: MaterialStatePropertyAll(control),
+            padding: MaterialStatePropertyAll(controlPadding),
+            shape: MaterialStatePropertyAll(shape),
+            backgroundColor: MaterialStatePropertyAll(k.surface),
+            foregroundColor: MaterialStateProperty.resolveWith(
+                (s) => s.contains(MaterialState.disabled) ? k.muted.withOpacity(.55) : k.text),
+            overlayColor: MaterialStateProperty.resolveWith(hover),
+            textStyle: MaterialStatePropertyAll(type.labelLarge),
+            iconSize: const MaterialStatePropertyAll(IconSize.normal),
+            side: MaterialStateProperty.resolveWith((s) => ring(
                 s,
                 BorderSide(
-                    color: s.contains(WidgetState.disabled) ? k.rule : k.ruleStrong.withValues(alpha: .7)))))),
+                    color: s.contains(MaterialState.disabled) ? k.rule : k.ruleStrong.withOpacity(.7)))))),
     textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(48, control.height)),
-            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Space.sm)),
-            shape: WidgetStatePropertyAll(shape),
-            overlayColor: WidgetStateProperty.resolveWith(hover),
-            textStyle: WidgetStatePropertyAll(type.labelLarge),
-            iconSize: const WidgetStatePropertyAll(IconSize.normal),
-            side: WidgetStateProperty.resolveWith((s) => ring(s, null)))),
+            minimumSize: MaterialStatePropertyAll(Size(48, control.height)),
+            padding: const MaterialStatePropertyAll(EdgeInsets.symmetric(horizontal: Space.sm)),
+            shape: MaterialStatePropertyAll(shape),
+            overlayColor: MaterialStateProperty.resolveWith(hover),
+            textStyle: MaterialStatePropertyAll(type.labelLarge),
+            iconSize: const MaterialStatePropertyAll(IconSize.normal),
+            side: MaterialStateProperty.resolveWith((s) => ring(s, null)))),
     iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size.square(control.height)),
-            iconSize: WidgetStatePropertyAll(_pointer ? IconSize.normal : IconSize.large),
-            shape: WidgetStatePropertyAll(shape),
-            side: WidgetStateProperty.resolveWith((s) => ring(s, null)))),
+            minimumSize: MaterialStatePropertyAll(Size.square(control.height)),
+            iconSize: MaterialStatePropertyAll(_pointer ? IconSize.normal : IconSize.large),
+            shape: MaterialStatePropertyAll(shape),
+            side: MaterialStateProperty.resolveWith((s) => ring(s, null)))),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: k.action,
         foregroundColor: k.onAction,
@@ -161,16 +158,16 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
         highlightElevation: 2,
         extendedTextStyle: type.labelLarge!.copyWith(fontWeight: FontWeight.w600),
         shape: shape),
-    inputDecorationTheme: InputDecorationThemeData(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: k.surface,
       isDense: _pointer,
       contentPadding: EdgeInsets.symmetric(horizontal: Space.sm, vertical: _pointer ? 13 : 16),
       labelStyle: type.bodyMedium!.copyWith(color: k.muted),
-      floatingLabelStyle: WidgetStateTextStyle.resolveWith((s) => type.bodyMedium!.copyWith(
-          color: s.contains(WidgetState.error)
+      floatingLabelStyle: MaterialStateTextStyle.resolveWith((s) => type.bodyMedium!.copyWith(
+          color: s.contains(MaterialState.error)
               ? k.bad.ink
-              : s.contains(WidgetState.focused)
+              : s.contains(MaterialState.focused)
                   ? k.action
                   : k.muted)),
       hintStyle: type.bodyMedium!.copyWith(color: k.muted),
@@ -180,13 +177,13 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       prefixIconColor: k.muted,
       suffixIconColor: k.muted,
       border: border(k.ruleStrong),
-      enabledBorder: border(k.ruleStrong.withValues(alpha: .7)),
+      enabledBorder: border(k.ruleStrong.withOpacity(.7)),
       disabledBorder: border(k.rule),
       focusedBorder: border(k.action, 2),
       errorBorder: border(k.bad.ink),
       focusedErrorBorder: border(k.bad.ink, 2),
     ),
-    cardTheme: CardThemeData(
+    cardTheme: CardTheme(
       elevation: 0,
       margin: EdgeInsets.zero,
       color: k.surface,
@@ -194,12 +191,11 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card), side: BorderSide(color: k.rule)),
     ),
-    dialogTheme: DialogThemeData(
+    dialogTheme: DialogTheme(
       backgroundColor: k.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 12,
-      shadowColor: Palette.ink.withValues(alpha: .35),
-      barrierColor: const Color(0xFF041116).withValues(alpha: .5),
+      shadowColor: Palette.ink.withOpacity(.35),
       titleTextStyle: type.titleLarge,
       contentTextStyle: type.bodyMedium,
       shape: RoundedRectangleBorder(
@@ -217,9 +213,9 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       color: k.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 6,
-      shadowColor: Palette.ink.withValues(alpha: .3),
+      shadowColor: Palette.ink.withOpacity(.3),
       textStyle: type.bodyMedium,
-      labelTextStyle: WidgetStatePropertyAll(type.bodyMedium),
+      labelTextStyle: MaterialStatePropertyAll(type.bodyMedium),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card), side: BorderSide(color: k.rule)),
     ),
@@ -232,7 +228,7 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       horizontalTitleGap: Space.sm,
     ),
     dividerTheme: DividerThemeData(color: k.rule, thickness: 1, space: 1),
-    tabBarTheme: TabBarThemeData(
+    tabBarTheme: TabBarTheme(
       labelColor: k.text,
       unselectedLabelColor: k.muted,
       labelStyle: type.labelLarge!.copyWith(fontWeight: FontWeight.w600),
@@ -240,7 +236,7 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       indicatorColor: k.action,
       indicatorSize: TabBarIndicatorSize.tab,
       dividerColor: k.rule,
-      overlayColor: WidgetStateProperty.resolveWith(hover),
+      overlayColor: MaterialStateProperty.resolveWith(hover),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: k.surface,
@@ -258,11 +254,11 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
       height: 68,
       indicatorColor: k.actionGround,
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card)),
-      iconTheme: WidgetStateProperty.resolveWith((s) =>
-          IconThemeData(size: IconSize.large, color: s.contains(WidgetState.selected) ? k.action : k.muted)),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => type.labelSmall!.copyWith(
-          color: s.contains(WidgetState.selected) ? k.text : k.muted,
-          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500)),
+      iconTheme: MaterialStateProperty.resolveWith((s) =>
+          IconThemeData(size: IconSize.large, color: s.contains(MaterialState.selected) ? k.action : k.muted)),
+      labelTextStyle: MaterialStateProperty.resolveWith((s) => type.labelSmall!.copyWith(
+          color: s.contains(MaterialState.selected) ? k.text : k.muted,
+          fontWeight: s.contains(MaterialState.selected) ? FontWeight.w600 : FontWeight.w500)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -280,20 +276,20 @@ ThemeData khazantiTheme(Brightness brightness, {KColors? colors}) {
     ),
     badgeTheme: const BadgeThemeData(backgroundColor: Palette.mango, textColor: Palette.ink),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: k.action, linearTrackColor: k.quiet.ground, linearMinHeight: 6, strokeCap: StrokeCap.round),
+        color: k.action, linearTrackColor: k.quiet.ground, linearMinHeight: 6),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? k.onAction : k.ruleStrong),
-      trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? k.action : k.sunken),
-      trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? k.action : k.ruleStrong),
+      thumbColor: MaterialStateProperty.resolveWith(
+          (s) => s.contains(MaterialState.selected) ? k.onAction : k.ruleStrong),
+      trackColor: MaterialStateProperty.resolveWith(
+          (s) => s.contains(MaterialState.selected) ? k.action : k.sunken),
+      trackOutlineColor: MaterialStateProperty.resolveWith(
+          (s) => s.contains(MaterialState.selected) ? k.action : k.ruleStrong),
     ),
     checkboxTheme: CheckboxThemeData(
         side: BorderSide(color: k.ruleStrong, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3))),
     scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStatePropertyAll(k.ruleStrong.withValues(alpha: .6)),
+        thumbColor: MaterialStatePropertyAll(k.ruleStrong.withOpacity(.6)),
         radius: const Radius.circular(Radii.small)),
     expansionTileTheme: ExpansionTileThemeData(
         shape: const Border(), collapsedShape: const Border(), iconColor: k.muted, textColor: k.text),

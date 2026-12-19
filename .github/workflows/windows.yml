@@ -27,21 +27,47 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Flutter 3.47.9
+      # Flutter 3.19 is the last release that runs on Windows 7 and 8.
+      - name: Flutter 3.19.5
         run: |
-          git clone --quiet --depth 1 --branch 3.47.9 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          git clone --quiet --depth 1 --branch 3.19.5 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
           "$env:RUNNER_TEMP\flutter\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - name: Packages
         run: |
           flutter --version
-          flutter pub get --enforce-lockfile
+          foreach ($folder in 'packages/domain', 'packages/license_format', 'packages/protocol', 'packages/data', 'packages/server', 'packages/l10n', 'packages/design_system', 'apps/desktop') {
+            Push-Location $folder; flutter pub get; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          }
+
+      # The databases are encrypted with SQLite3 Multiple Ciphers. Flutter 3.19 cannot
+      # build it for us, so it is compiled here with the static C runtime, which
+      # needs nothing installed on the old computer.
+      - name: SQLite with encryption
+        run: |
+          $version = '2.8.0'
+          $work = "$env:RUNNER_TEMP\sqlite3mc"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $zip = "sqlite3mc-$version-sqlite-3.54.1-amalgamation.zip"
+          Invoke-WebRequest "https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v$version/$zip" -OutFile "$work\$zip"
+          Invoke-WebRequest "https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v$version/sqlite3mc-$version-SHA256SUMS" -OutFile "$work\sums.txt"
+          $expected = ((Select-String -Path "$work\sums.txt" -Pattern ([regex]::Escape($zip))).Line -split '\s+')[0]
+          $actual = (Get-FileHash "$work\$zip" -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw "checksum differs: $expected $actual" }
+          Expand-Archive "$work\$zip" "$work\src"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          Push-Location "$work\src"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /MT /LD sqlite3mc_amalgamation.c /DSQLITE_API=__declspec(dllexport) /DSQLITE_ENABLE_FTS5 /DSQLITE_ENABLE_RTREE /DSQLITE_ENABLE_MATH_FUNCTIONS /DSQLITE_ENABLE_DBSTAT_VTAB /DSQLITE_USE_URI=1 /DSQLITE_THREADSAFE=1 /DSQLITE_ENABLE_COLUMN_METADATA /Fe:khazanti_sqlite3.dll"
+          if ($LASTEXITCODE) { throw 'the compiler failed' }
+          Pop-Location
+          "KHAZANTI_SQLITE=$work\src\khazanti_sqlite3.dll" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - name: Tests without screens
         run: |
           foreach ($package in 'domain', 'license_format', 'data', 'server') {
             Push-Location "packages/$package"; dart test; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           }
+          Push-Location packages/design_system; flutter test; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           Push-Location apps/desktop; flutter test; if ($LASTEXITCODE) { exit 1 }
 
       # GitHub's screen is 1024 x 768, where the side menu shows icons only.
@@ -66,11 +92,29 @@ jobs:
         run: |
           flutter build windows --release
           if ($LASTEXITCODE) { exit 1 }
+          Copy-Item $env:KHAZANTI_SQLITE build/windows/x64/runner/Release/khazanti_sqlite3.dll
           # The C++ runtime goes beside the program: a new Windows may not have it.
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
           Copy-Item "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\vcruntime140*.dll" build/windows/x64/runner/Release
           Get-ChildItem build/windows/x64/runner/Release | Format-Table Name, Length
+
+      # Windows 7 is not here to try the program on. This lists what each file asks
+      # of Windows, and fails on a call that only Windows 8 or 10 has.
+      - name: Windows 7 check
+        if: ${{ !cancelled() }}
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          $new = 'GetSystemTimePreciseAsFileTime','WaitOnAddress','WakeByAddressSingle','WakeByAddressAll','SetThreadDescription','GetThreadDescription','GetDpiForWindow','GetDpiForSystem','SetProcessDpiAwarenessContext','EnableNonClientDpiScaling','AreDpiAwarenessContextsEqual','GetSystemMetricsForDpi','AdjustWindowRectExForDpi','GetDpiAwarenessContextForWindow','CreateFile2','GetOverlappedResultEx','PathCchCanonicalize','DiscardVirtualMemory','SetThreadpoolTimerEx','GetCurrentPackageFamilyName','GetPackagesByPackageFamily','api-ms-win-core-synch-l1-2-0','api-ms-win-core-winrt','api-ms-win-core-psm','ext-ms-win'
+          $bad = @()
+          foreach ($file in Get-ChildItem build -Recurse -Include *.dll, Khazanti.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*Release*' -and $_.FullName -like '*runner*' }) {
+            $imports = & $dumpbin /nologo /imports $file.FullName | Out-String
+            $found = $new | Where-Object { $imports -match [regex]::Escape($_) }
+            Write-Host ("{0,-40} {1}" -f $file.Name, ($(if ($found) { 'NEEDS: ' + ($found -join ', ') } else { 'ok' })))
+            if ($found) { $bad += $file.Name }
+          }
+          if ($bad) { Write-Warning "Not for Windows 7: $bad" }
 
       - name: Installer
         id: installer
@@ -79,7 +123,9 @@ jobs:
         run: |
           $version = (Select-String -Path pubspec.yaml -Pattern '^version: ([0-9.]+)').Matches[0].Groups[1].Value
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          # 6.2.2: the installer it makes still opens on Windows 7.
+          choco install innosetup --version 6.2.2 --yes --no-progress --allow-downgrade --force
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup 6.2.2 was not installed' }
           & $iscc "/DVersion=$version" "/DSource=$PWD\build\windows\x64\runner\Release" "/DOutput=$env:RUNNER_TEMP\installer" windows\installer\khazanti.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-FileHash "$env:RUNNER_TEMP\installer\*.exe" | Format-List

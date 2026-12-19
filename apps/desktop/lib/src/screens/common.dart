@@ -164,7 +164,15 @@ Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {
     final folder = await Directory(p.join((await getTemporaryDirectory()).path, 'whatsapp')).create(recursive: true);
     final file = await File(p.join(folder.path, name)).writeAsBytes(bytes, flush: true);
     if (Platform.isWindows) {
-      await Process.run('powershell', ['-NoProfile', '-Command', "Set-Clipboard -LiteralPath '${file.path.replaceAll("'", "''")}'"]);
+      // Windows 7 has PowerShell 2, which has no Set-Clipboard.
+      final path = file.path.replaceAll("'", "''");
+      await Process.run('powershell', [
+        '-STA',
+        '-NoProfile',
+        '-Command',
+        "Add-Type -AssemblyName System.Windows.Forms; \$list = New-Object System.Collections.Specialized.StringCollection; "
+            "\$list.Add('$path') | Out-Null; [System.Windows.Forms.Clipboard]::SetFileDropList(\$list)"
+      ]);
     } else if (Platform.isMacOS) {
       await Process.run('osascript', ['-e', 'set the clipboard to (POSIX file "${file.path}")']);
     }
@@ -437,7 +445,7 @@ class DeskPage extends StatelessWidget {
                       children: [
                         Wrap(spacing: Space.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           Semantics(header: true, child: Text(title, style: context.type.headlineSmall)),
-                          ?badge,
+                          if (badge != null) badge!,
                         ]),
                         if (note != null) Text(note!, style: context.type.bodySmall),
                       ]),
@@ -490,7 +498,7 @@ class TabbedPage extends StatelessWidget {
               final controller = DefaultTabController.of(context);
               return ListenableBuilder(
                   listenable: controller,
-                  builder: (_, _) =>
+                  builder: (_, __) =>
                       KeyedSubtree(key: ValueKey(controller.index), child: tabs[controller.index].$2));
             })),
           ]),

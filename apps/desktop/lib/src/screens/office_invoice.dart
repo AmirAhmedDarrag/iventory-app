@@ -513,7 +513,7 @@ class _OfficeInvoiceState extends ConsumerState<OfficeInvoiceDialog> {
         if (_customer == null) throw const RecordException(RecordError.required, 'customer');
         // A line still in the fields counts without pressing "add line".
         final pending = await _typed();
-        final lines = [for (final l in _lines) l.line, ?pending?.line];
+        final lines = [for (final l in _lines) l.line, if (pending != null) pending.line];
         if (_selling) {
           if (_warehouse == null) throw const RecordException(RecordError.required, 'warehouse');
           widget.sold!(await _office.sell(ref.actor,
@@ -615,7 +615,7 @@ class _OfficeInvoiceState extends ConsumerState<OfficeInvoiceDialog> {
           ListenableBuilder(
               listenable: Listenable.merge([_quantity, _price, _discount]),
               builder: (context, _) => Text(
-                  money(InvoiceTotals([..._lines.map((l) => l.amounts), ?_pendingAmounts()]).total),
+                  money(InvoiceTotals([..._lines.map((l) => l.amounts), if (_pendingAmounts() != null) _pendingAmounts()!]).total),
                   style: context.type.titleLarge)),
         ]),
         if (_selling) ...[

@@ -166,7 +166,7 @@ class NavEntry extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          hoverColor: selected ? null : k.panelRule.withValues(alpha: .7),
+          hoverColor: selected ? null : k.panelRule.withOpacity(.7),
           focusColor: selected ? null : k.panelRule,
           child: SizedBox(
             height: 36,
@@ -188,7 +188,7 @@ class NavEntry extends StatelessWidget {
                             style: context.type.labelLarge!.copyWith(
                                 color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
                       ),
-                      ?badge,
+                      if (badge != null) badge,
                     ]),
                   ),
           ),
@@ -299,7 +299,6 @@ class _Account extends ConsumerWidget {
       child: PopupMenuButton<_AccountChoice>(
         tooltip: s.account,
         position: PopupMenuPosition.over,
-        borderRadius: BorderRadius.circular(Radii.card),
         onSelected: (choice) => switch (choice) {
           _AccountChoice.language => switchLanguage(ref),
           _AccountChoice.system => setAppearance(ref, ThemeMode.system),

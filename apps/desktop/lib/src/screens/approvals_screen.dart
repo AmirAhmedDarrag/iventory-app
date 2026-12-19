@@ -224,7 +224,7 @@ class _QueueState extends ConsumerState<_Queue> {
                 : ListView.separated(
                     padding: pagePadding,
                     itemCount: cards.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+                    separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
                     itemBuilder: (_, i) => cards[i]),
           ),
         ]);
@@ -345,7 +345,7 @@ class _QueueState extends ConsumerState<_Queue> {
                           height: 80,
                           cacheWidth: 240,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
+                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
                     ),
                   ),
               ]),
@@ -462,7 +462,7 @@ class _Exceptions extends ConsumerWidget {
           : ListView.separated(
               padding: pagePadding,
               itemCount: items.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
+              separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
               itemBuilder: (context, i) {
                 if (i == 0) return NoticeBar(s.rejectedInvoiceGoods, tone: StatusTone.warning);
                 final item = items[i - 1];

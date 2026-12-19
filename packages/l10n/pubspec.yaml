@@ -1,10 +1,9 @@
 name: khazanti_l10n
 description: Arabic and English text and formatting.
 publish_to: none
-resolution: workspace
 
 environment:
-  sdk: ^3.13.0
+  sdk: '>=3.3.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -16,4 +15,4 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: any

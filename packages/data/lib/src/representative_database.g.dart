@@ -10,238 +10,169 @@ class LocalUser extends Table with TableInfo<LocalUser, LocalUserData> {
   LocalUser(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   late final GeneratedColumn<String> userId = GeneratedColumn<String>(
-    'user_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _representativeIdMeta = const VerificationMeta(
-    'representativeId',
-  );
+      'user_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _representativeIdMeta =
+      const VerificationMeta('representativeId');
   late final GeneratedColumn<String> representativeId = GeneratedColumn<String>(
-    'representative_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _usernameMeta = const VerificationMeta(
-    'username',
-  );
+      'representative_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _usernameMeta =
+      const VerificationMeta('username');
   late final GeneratedColumn<String> username = GeneratedColumn<String>(
-    'username',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _displayNameMeta = const VerificationMeta(
-    'displayName',
-  );
+      'username', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _displayNameMeta =
+      const VerificationMeta('displayName');
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-    'display_name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _offlineVerifierMeta = const VerificationMeta(
-    'offlineVerifier',
-  );
+      'display_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _offlineVerifierMeta =
+      const VerificationMeta('offlineVerifier');
   late final GeneratedColumn<String> offlineVerifier = GeneratedColumn<String>(
-    'offline_verifier',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _permissionsJsonMeta = const VerificationMeta(
-    'permissionsJson',
-  );
+      'offline_verifier', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _permissionsJsonMeta =
+      const VerificationMeta('permissionsJson');
   late final GeneratedColumn<String> permissionsJson = GeneratedColumn<String>(
-    'permissions_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _maxDiscountBpMeta = const VerificationMeta(
-    'maxDiscountBp',
-  );
+      'permissions_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _maxDiscountBpMeta =
+      const VerificationMeta('maxDiscountBp');
   late final GeneratedColumn<int> maxDiscountBp = GeneratedColumn<int>(
-    'max_discount_bp',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _mayOverridePriceMeta = const VerificationMeta(
-    'mayOverridePrice',
-  );
+      'max_discount_bp', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _mayOverridePriceMeta =
+      const VerificationMeta('mayOverridePrice');
   late final GeneratedColumn<int> mayOverridePrice = GeneratedColumn<int>(
-    'may_override_price',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _maySellOnCreditMeta = const VerificationMeta(
-    'maySellOnCredit',
-  );
+      'may_override_price', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _maySellOnCreditMeta =
+      const VerificationMeta('maySellOnCredit');
   late final GeneratedColumn<int> maySellOnCredit = GeneratedColumn<int>(
-    'may_sell_on_credit',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _serverCheckedAtMeta = const VerificationMeta(
-    'serverCheckedAt',
-  );
+      'may_sell_on_credit', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _serverCheckedAtMeta =
+      const VerificationMeta('serverCheckedAt');
   late final GeneratedColumn<int> serverCheckedAt = GeneratedColumn<int>(
-    'server_checked_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'server_checked_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    userId,
-    representativeId,
-    username,
-    displayName,
-    offlineVerifier,
-    permissionsJson,
-    maxDiscountBp,
-    mayOverridePrice,
-    maySellOnCredit,
-    serverCheckedAt,
-  ];
+        userId,
+        representativeId,
+        username,
+        displayName,
+        offlineVerifier,
+        permissionsJson,
+        maxDiscountBp,
+        mayOverridePrice,
+        maySellOnCredit,
+        serverCheckedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_user';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalUserData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalUserData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('user_id')) {
-      context.handle(
-        _userIdMeta,
-        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
-      );
+      context.handle(_userIdMeta,
+          userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
     } else if (isInserting) {
       context.missing(_userIdMeta);
     }
     if (data.containsKey('representative_id')) {
       context.handle(
-        _representativeIdMeta,
-        representativeId.isAcceptableOrUnknown(
-          data['representative_id']!,
           _representativeIdMeta,
-        ),
-      );
+          representativeId.isAcceptableOrUnknown(
+              data['representative_id']!, _representativeIdMeta));
     } else if (isInserting) {
       context.missing(_representativeIdMeta);
     }
     if (data.containsKey('username')) {
-      context.handle(
-        _usernameMeta,
-        username.isAcceptableOrUnknown(data['username']!, _usernameMeta),
-      );
+      context.handle(_usernameMeta,
+          username.isAcceptableOrUnknown(data['username']!, _usernameMeta));
     } else if (isInserting) {
       context.missing(_usernameMeta);
     }
     if (data.containsKey('display_name')) {
       context.handle(
-        _displayNameMeta,
-        displayName.isAcceptableOrUnknown(
-          data['display_name']!,
           _displayNameMeta,
-        ),
-      );
+          displayName.isAcceptableOrUnknown(
+              data['display_name']!, _displayNameMeta));
     } else if (isInserting) {
       context.missing(_displayNameMeta);
     }
     if (data.containsKey('offline_verifier')) {
       context.handle(
-        _offlineVerifierMeta,
-        offlineVerifier.isAcceptableOrUnknown(
-          data['offline_verifier']!,
           _offlineVerifierMeta,
-        ),
-      );
+          offlineVerifier.isAcceptableOrUnknown(
+              data['offline_verifier']!, _offlineVerifierMeta));
     } else if (isInserting) {
       context.missing(_offlineVerifierMeta);
     }
     if (data.containsKey('permissions_json')) {
       context.handle(
-        _permissionsJsonMeta,
-        permissionsJson.isAcceptableOrUnknown(
-          data['permissions_json']!,
           _permissionsJsonMeta,
-        ),
-      );
+          permissionsJson.isAcceptableOrUnknown(
+              data['permissions_json']!, _permissionsJsonMeta));
     } else if (isInserting) {
       context.missing(_permissionsJsonMeta);
     }
     if (data.containsKey('max_discount_bp')) {
       context.handle(
-        _maxDiscountBpMeta,
-        maxDiscountBp.isAcceptableOrUnknown(
-          data['max_discount_bp']!,
           _maxDiscountBpMeta,
-        ),
-      );
+          maxDiscountBp.isAcceptableOrUnknown(
+              data['max_discount_bp']!, _maxDiscountBpMeta));
     } else if (isInserting) {
       context.missing(_maxDiscountBpMeta);
     }
     if (data.containsKey('may_override_price')) {
       context.handle(
-        _mayOverridePriceMeta,
-        mayOverridePrice.isAcceptableOrUnknown(
-          data['may_override_price']!,
           _mayOverridePriceMeta,
-        ),
-      );
+          mayOverridePrice.isAcceptableOrUnknown(
+              data['may_override_price']!, _mayOverridePriceMeta));
     } else if (isInserting) {
       context.missing(_mayOverridePriceMeta);
     }
     if (data.containsKey('may_sell_on_credit')) {
       context.handle(
-        _maySellOnCreditMeta,
-        maySellOnCredit.isAcceptableOrUnknown(
-          data['may_sell_on_credit']!,
           _maySellOnCreditMeta,
-        ),
-      );
+          maySellOnCredit.isAcceptableOrUnknown(
+              data['may_sell_on_credit']!, _maySellOnCreditMeta));
     } else if (isInserting) {
       context.missing(_maySellOnCreditMeta);
     }
     if (data.containsKey('server_checked_at')) {
       context.handle(
-        _serverCheckedAtMeta,
-        serverCheckedAt.isAcceptableOrUnknown(
-          data['server_checked_at']!,
           _serverCheckedAtMeta,
-        ),
-      );
+          serverCheckedAt.isAcceptableOrUnknown(
+              data['server_checked_at']!, _serverCheckedAtMeta));
     } else if (isInserting) {
       context.missing(_serverCheckedAtMeta);
     }
@@ -254,46 +185,26 @@ class LocalUser extends Table with TableInfo<LocalUser, LocalUserData> {
   LocalUserData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalUserData(
-      userId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}user_id'],
-      )!,
+      userId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
       representativeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}representative_id'],
-      )!,
-      username: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}username'],
-      )!,
-      displayName: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}display_name'],
-      )!,
+          DriftSqlType.string, data['${effectivePrefix}representative_id'])!,
+      username: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}username'])!,
+      displayName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}display_name'])!,
       offlineVerifier: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}offline_verifier'],
-      )!,
+          DriftSqlType.string, data['${effectivePrefix}offline_verifier'])!,
       permissionsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}permissions_json'],
-      )!,
-      maxDiscountBp: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}max_discount_bp'],
-      )!,
+          DriftSqlType.string, data['${effectivePrefix}permissions_json'])!,
+      maxDiscountBp: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}max_discount_bp'])!,
       mayOverridePrice: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}may_override_price'],
-      )!,
+          DriftSqlType.int, data['${effectivePrefix}may_override_price'])!,
       maySellOnCredit: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}may_sell_on_credit'],
-      )!,
-      serverCheckedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}server_checked_at'],
-      )!,
+          DriftSqlType.int, data['${effectivePrefix}may_sell_on_credit'])!,
+      serverCheckedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}server_checked_at'])!,
     );
   }
 
@@ -319,18 +230,17 @@ class LocalUserData extends DataClass implements Insertable<LocalUserData> {
   final int mayOverridePrice;
   final int maySellOnCredit;
   final int serverCheckedAt;
-  const LocalUserData({
-    required this.userId,
-    required this.representativeId,
-    required this.username,
-    required this.displayName,
-    required this.offlineVerifier,
-    required this.permissionsJson,
-    required this.maxDiscountBp,
-    required this.mayOverridePrice,
-    required this.maySellOnCredit,
-    required this.serverCheckedAt,
-  });
+  const LocalUserData(
+      {required this.userId,
+      required this.representativeId,
+      required this.username,
+      required this.displayName,
+      required this.offlineVerifier,
+      required this.permissionsJson,
+      required this.maxDiscountBp,
+      required this.mayOverridePrice,
+      required this.maySellOnCredit,
+      required this.serverCheckedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -362,10 +272,8 @@ class LocalUserData extends DataClass implements Insertable<LocalUserData> {
     );
   }
 
-  factory LocalUserData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalUserData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalUserData(
       userId: serializer.fromJson<String>(json['user_id']),
@@ -397,29 +305,29 @@ class LocalUserData extends DataClass implements Insertable<LocalUserData> {
     };
   }
 
-  LocalUserData copyWith({
-    String? userId,
-    String? representativeId,
-    String? username,
-    String? displayName,
-    String? offlineVerifier,
-    String? permissionsJson,
-    int? maxDiscountBp,
-    int? mayOverridePrice,
-    int? maySellOnCredit,
-    int? serverCheckedAt,
-  }) => LocalUserData(
-    userId: userId ?? this.userId,
-    representativeId: representativeId ?? this.representativeId,
-    username: username ?? this.username,
-    displayName: displayName ?? this.displayName,
-    offlineVerifier: offlineVerifier ?? this.offlineVerifier,
-    permissionsJson: permissionsJson ?? this.permissionsJson,
-    maxDiscountBp: maxDiscountBp ?? this.maxDiscountBp,
-    mayOverridePrice: mayOverridePrice ?? this.mayOverridePrice,
-    maySellOnCredit: maySellOnCredit ?? this.maySellOnCredit,
-    serverCheckedAt: serverCheckedAt ?? this.serverCheckedAt,
-  );
+  LocalUserData copyWith(
+          {String? userId,
+          String? representativeId,
+          String? username,
+          String? displayName,
+          String? offlineVerifier,
+          String? permissionsJson,
+          int? maxDiscountBp,
+          int? mayOverridePrice,
+          int? maySellOnCredit,
+          int? serverCheckedAt}) =>
+      LocalUserData(
+        userId: userId ?? this.userId,
+        representativeId: representativeId ?? this.representativeId,
+        username: username ?? this.username,
+        displayName: displayName ?? this.displayName,
+        offlineVerifier: offlineVerifier ?? this.offlineVerifier,
+        permissionsJson: permissionsJson ?? this.permissionsJson,
+        maxDiscountBp: maxDiscountBp ?? this.maxDiscountBp,
+        mayOverridePrice: mayOverridePrice ?? this.mayOverridePrice,
+        maySellOnCredit: maySellOnCredit ?? this.maySellOnCredit,
+        serverCheckedAt: serverCheckedAt ?? this.serverCheckedAt,
+      );
   LocalUserData copyWithCompanion(LocalUserCompanion data) {
     return LocalUserData(
       userId: data.userId.present ? data.userId.value : this.userId,
@@ -427,9 +335,8 @@ class LocalUserData extends DataClass implements Insertable<LocalUserData> {
           ? data.representativeId.value
           : this.representativeId,
       username: data.username.present ? data.username.value : this.username,
-      displayName: data.displayName.present
-          ? data.displayName.value
-          : this.displayName,
+      displayName:
+          data.displayName.present ? data.displayName.value : this.displayName,
       offlineVerifier: data.offlineVerifier.present
           ? data.offlineVerifier.value
           : this.offlineVerifier,
@@ -470,17 +377,16 @@ class LocalUserData extends DataClass implements Insertable<LocalUserData> {
 
   @override
   int get hashCode => Object.hash(
-    userId,
-    representativeId,
-    username,
-    displayName,
-    offlineVerifier,
-    permissionsJson,
-    maxDiscountBp,
-    mayOverridePrice,
-    maySellOnCredit,
-    serverCheckedAt,
-  );
+      userId,
+      representativeId,
+      username,
+      displayName,
+      offlineVerifier,
+      permissionsJson,
+      maxDiscountBp,
+      mayOverridePrice,
+      maySellOnCredit,
+      serverCheckedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -534,16 +440,16 @@ class LocalUserCompanion extends UpdateCompanion<LocalUserData> {
     required int maySellOnCredit,
     required int serverCheckedAt,
     this.rowid = const Value.absent(),
-  }) : userId = Value(userId),
-       representativeId = Value(representativeId),
-       username = Value(username),
-       displayName = Value(displayName),
-       offlineVerifier = Value(offlineVerifier),
-       permissionsJson = Value(permissionsJson),
-       maxDiscountBp = Value(maxDiscountBp),
-       mayOverridePrice = Value(mayOverridePrice),
-       maySellOnCredit = Value(maySellOnCredit),
-       serverCheckedAt = Value(serverCheckedAt);
+  })  : userId = Value(userId),
+        representativeId = Value(representativeId),
+        username = Value(username),
+        displayName = Value(displayName),
+        offlineVerifier = Value(offlineVerifier),
+        permissionsJson = Value(permissionsJson),
+        maxDiscountBp = Value(maxDiscountBp),
+        mayOverridePrice = Value(mayOverridePrice),
+        maySellOnCredit = Value(maySellOnCredit),
+        serverCheckedAt = Value(serverCheckedAt);
   static Insertable<LocalUserData> custom({
     Expression<String>? userId,
     Expression<String>? representativeId,
@@ -572,19 +478,18 @@ class LocalUserCompanion extends UpdateCompanion<LocalUserData> {
     });
   }
 
-  LocalUserCompanion copyWith({
-    Value<String>? userId,
-    Value<String>? representativeId,
-    Value<String>? username,
-    Value<String>? displayName,
-    Value<String>? offlineVerifier,
-    Value<String>? permissionsJson,
-    Value<int>? maxDiscountBp,
-    Value<int>? mayOverridePrice,
-    Value<int>? maySellOnCredit,
-    Value<int>? serverCheckedAt,
-    Value<int>? rowid,
-  }) {
+  LocalUserCompanion copyWith(
+      {Value<String>? userId,
+      Value<String>? representativeId,
+      Value<String>? username,
+      Value<String>? displayName,
+      Value<String>? offlineVerifier,
+      Value<String>? permissionsJson,
+      Value<int>? maxDiscountBp,
+      Value<int>? mayOverridePrice,
+      Value<int>? maySellOnCredit,
+      Value<int>? serverCheckedAt,
+      Value<int>? rowid}) {
     return LocalUserCompanion(
       userId: userId ?? this.userId,
       representativeId: representativeId ?? this.representativeId,
@@ -665,22 +570,16 @@ class LocalSettings extends Table with TableInfo<LocalSettings, LocalSetting> {
   LocalSettings(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _keyMeta = const VerificationMeta('key');
   late final GeneratedColumn<String> key = GeneratedColumn<String>(
-    'key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'key', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _valueMeta = const VerificationMeta('value');
   late final GeneratedColumn<String> value = GeneratedColumn<String>(
-    'value',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'value', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [key, value];
   @override
@@ -689,25 +588,19 @@ class LocalSettings extends Table with TableInfo<LocalSettings, LocalSetting> {
   String get actualTableName => $name;
   static const String $name = 'local_settings';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalSetting> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalSetting> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('key')) {
       context.handle(
-        _keyMeta,
-        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
-      );
+          _keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
     } else if (isInserting) {
       context.missing(_keyMeta);
     }
     if (data.containsKey('value')) {
       context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
+          _valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
     } else if (isInserting) {
       context.missing(_valueMeta);
     }
@@ -720,14 +613,10 @@ class LocalSettings extends Table with TableInfo<LocalSettings, LocalSetting> {
   LocalSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalSetting(
-      key: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}key'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}value'],
-      )!,
+      key: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}key'])!,
+      value: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}value'])!,
     );
   }
 
@@ -755,13 +644,14 @@ class LocalSetting extends DataClass implements Insertable<LocalSetting> {
   }
 
   LocalSettingsCompanion toCompanion(bool nullToAbsent) {
-    return LocalSettingsCompanion(key: Value(key), value: Value(value));
+    return LocalSettingsCompanion(
+      key: Value(key),
+      value: Value(value),
+    );
   }
 
-  factory LocalSetting.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalSetting.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalSetting(
       key: serializer.fromJson<String>(json['key']),
@@ -777,8 +667,10 @@ class LocalSetting extends DataClass implements Insertable<LocalSetting> {
     };
   }
 
-  LocalSetting copyWith({String? key, String? value}) =>
-      LocalSetting(key: key ?? this.key, value: value ?? this.value);
+  LocalSetting copyWith({String? key, String? value}) => LocalSetting(
+        key: key ?? this.key,
+        value: value ?? this.value,
+      );
   LocalSetting copyWithCompanion(LocalSettingsCompanion data) {
     return LocalSetting(
       key: data.key.present ? data.key.value : this.key,
@@ -818,8 +710,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSetting> {
     required String key,
     required String value,
     this.rowid = const Value.absent(),
-  }) : key = Value(key),
-       value = Value(value);
+  })  : key = Value(key),
+        value = Value(value);
   static Insertable<LocalSetting> custom({
     Expression<String>? key,
     Expression<String>? value,
@@ -832,11 +724,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSetting> {
     });
   }
 
-  LocalSettingsCompanion copyWith({
-    Value<String>? key,
-    Value<String>? value,
-    Value<int>? rowid,
-  }) {
+  LocalSettingsCompanion copyWith(
+      {Value<String>? key, Value<String>? value, Value<int>? rowid}) {
     return LocalSettingsCompanion(
       key: key ?? this.key,
       value: value ?? this.value,
@@ -878,42 +767,29 @@ class LocalCategories extends Table
   LocalCategories(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _parentIdMeta = const VerificationMeta(
-    'parentId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _parentIdMeta =
+      const VerificationMeta('parentId');
   late final GeneratedColumn<String> parentId = GeneratedColumn<String>(
-    'parent_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'parent_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _nameArMeta = const VerificationMeta('nameAr');
   late final GeneratedColumn<String> nameAr = GeneratedColumn<String>(
-    'name_ar',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name_ar', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
   late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
-    'name_en',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'name_en', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [id, parentId, nameAr, nameEn];
   @override
@@ -922,10 +798,8 @@ class LocalCategories extends Table
   String get actualTableName => $name;
   static const String $name = 'local_categories';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalCategory> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalCategory> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -934,24 +808,18 @@ class LocalCategories extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('parent_id')) {
-      context.handle(
-        _parentIdMeta,
-        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
-      );
+      context.handle(_parentIdMeta,
+          parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta));
     }
     if (data.containsKey('name_ar')) {
-      context.handle(
-        _nameArMeta,
-        nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta),
-      );
+      context.handle(_nameArMeta,
+          nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta));
     } else if (isInserting) {
       context.missing(_nameArMeta);
     }
     if (data.containsKey('name_en')) {
-      context.handle(
-        _nameEnMeta,
-        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
-      );
+      context.handle(_nameEnMeta,
+          nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta));
     }
     return context;
   }
@@ -962,22 +830,14 @@ class LocalCategories extends Table
   LocalCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalCategory(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      parentId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}parent_id'],
-      ),
-      nameAr: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_ar'],
-      )!,
-      nameEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_en'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      parentId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}parent_id']),
+      nameAr: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_ar'])!,
+      nameEn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_en']),
     );
   }
 
@@ -997,12 +857,8 @@ class LocalCategory extends DataClass implements Insertable<LocalCategory> {
   final String? parentId;
   final String nameAr;
   final String? nameEn;
-  const LocalCategory({
-    required this.id,
-    this.parentId,
-    required this.nameAr,
-    this.nameEn,
-  });
+  const LocalCategory(
+      {required this.id, this.parentId, required this.nameAr, this.nameEn});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1024,16 +880,13 @@ class LocalCategory extends DataClass implements Insertable<LocalCategory> {
           ? const Value.absent()
           : Value(parentId),
       nameAr: Value(nameAr),
-      nameEn: nameEn == null && nullToAbsent
-          ? const Value.absent()
-          : Value(nameEn),
+      nameEn:
+          nameEn == null && nullToAbsent ? const Value.absent() : Value(nameEn),
     );
   }
 
-  factory LocalCategory.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalCategory.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalCategory(
       id: serializer.fromJson<String>(json['id']),
@@ -1053,17 +906,17 @@ class LocalCategory extends DataClass implements Insertable<LocalCategory> {
     };
   }
 
-  LocalCategory copyWith({
-    String? id,
-    Value<String?> parentId = const Value.absent(),
-    String? nameAr,
-    Value<String?> nameEn = const Value.absent(),
-  }) => LocalCategory(
-    id: id ?? this.id,
-    parentId: parentId.present ? parentId.value : this.parentId,
-    nameAr: nameAr ?? this.nameAr,
-    nameEn: nameEn.present ? nameEn.value : this.nameEn,
-  );
+  LocalCategory copyWith(
+          {String? id,
+          Value<String?> parentId = const Value.absent(),
+          String? nameAr,
+          Value<String?> nameEn = const Value.absent()}) =>
+      LocalCategory(
+        id: id ?? this.id,
+        parentId: parentId.present ? parentId.value : this.parentId,
+        nameAr: nameAr ?? this.nameAr,
+        nameEn: nameEn.present ? nameEn.value : this.nameEn,
+      );
   LocalCategory copyWithCompanion(LocalCategoriesCompanion data) {
     return LocalCategory(
       id: data.id.present ? data.id.value : this.id,
@@ -1115,8 +968,8 @@ class LocalCategoriesCompanion extends UpdateCompanion<LocalCategory> {
     required String nameAr,
     this.nameEn = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       nameAr = Value(nameAr);
+  })  : id = Value(id),
+        nameAr = Value(nameAr);
   static Insertable<LocalCategory> custom({
     Expression<String>? id,
     Expression<String>? parentId,
@@ -1133,13 +986,12 @@ class LocalCategoriesCompanion extends UpdateCompanion<LocalCategory> {
     });
   }
 
-  LocalCategoriesCompanion copyWith({
-    Value<String>? id,
-    Value<String?>? parentId,
-    Value<String>? nameAr,
-    Value<String?>? nameEn,
-    Value<int>? rowid,
-  }) {
+  LocalCategoriesCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? parentId,
+      Value<String>? nameAr,
+      Value<String?>? nameEn,
+      Value<int>? rowid}) {
     return LocalCategoriesCompanion(
       id: id ?? this.id,
       parentId: parentId ?? this.parentId,
@@ -1190,40 +1042,28 @@ class LocalUnits extends Table with TableInfo<LocalUnits, LocalUnit> {
   LocalUnits(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _nameArMeta = const VerificationMeta('nameAr');
   late final GeneratedColumn<String> nameAr = GeneratedColumn<String>(
-    'name_ar',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name_ar', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
   late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
-    'name_en',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name_en', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _symbolMeta = const VerificationMeta('symbol');
   late final GeneratedColumn<String> symbol = GeneratedColumn<String>(
-    'symbol',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'symbol', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [id, nameAr, nameEn, symbol];
   @override
@@ -1232,10 +1072,8 @@ class LocalUnits extends Table with TableInfo<LocalUnits, LocalUnit> {
   String get actualTableName => $name;
   static const String $name = 'local_units';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalUnit> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalUnit> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -1244,26 +1082,20 @@ class LocalUnits extends Table with TableInfo<LocalUnits, LocalUnit> {
       context.missing(_idMeta);
     }
     if (data.containsKey('name_ar')) {
-      context.handle(
-        _nameArMeta,
-        nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta),
-      );
+      context.handle(_nameArMeta,
+          nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta));
     } else if (isInserting) {
       context.missing(_nameArMeta);
     }
     if (data.containsKey('name_en')) {
-      context.handle(
-        _nameEnMeta,
-        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
-      );
+      context.handle(_nameEnMeta,
+          nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta));
     } else if (isInserting) {
       context.missing(_nameEnMeta);
     }
     if (data.containsKey('symbol')) {
-      context.handle(
-        _symbolMeta,
-        symbol.isAcceptableOrUnknown(data['symbol']!, _symbolMeta),
-      );
+      context.handle(_symbolMeta,
+          symbol.isAcceptableOrUnknown(data['symbol']!, _symbolMeta));
     } else if (isInserting) {
       context.missing(_symbolMeta);
     }
@@ -1276,22 +1108,14 @@ class LocalUnits extends Table with TableInfo<LocalUnits, LocalUnit> {
   LocalUnit map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalUnit(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      nameAr: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_ar'],
-      )!,
-      nameEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_en'],
-      )!,
-      symbol: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}symbol'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      nameAr: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_ar'])!,
+      nameEn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_en'])!,
+      symbol: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}symbol'])!,
     );
   }
 
@@ -1311,12 +1135,11 @@ class LocalUnit extends DataClass implements Insertable<LocalUnit> {
   final String nameAr;
   final String nameEn;
   final String symbol;
-  const LocalUnit({
-    required this.id,
-    required this.nameAr,
-    required this.nameEn,
-    required this.symbol,
-  });
+  const LocalUnit(
+      {required this.id,
+      required this.nameAr,
+      required this.nameEn,
+      required this.symbol});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1336,10 +1159,8 @@ class LocalUnit extends DataClass implements Insertable<LocalUnit> {
     );
   }
 
-  factory LocalUnit.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalUnit.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalUnit(
       id: serializer.fromJson<String>(json['id']),
@@ -1359,17 +1180,14 @@ class LocalUnit extends DataClass implements Insertable<LocalUnit> {
     };
   }
 
-  LocalUnit copyWith({
-    String? id,
-    String? nameAr,
-    String? nameEn,
-    String? symbol,
-  }) => LocalUnit(
-    id: id ?? this.id,
-    nameAr: nameAr ?? this.nameAr,
-    nameEn: nameEn ?? this.nameEn,
-    symbol: symbol ?? this.symbol,
-  );
+  LocalUnit copyWith(
+          {String? id, String? nameAr, String? nameEn, String? symbol}) =>
+      LocalUnit(
+        id: id ?? this.id,
+        nameAr: nameAr ?? this.nameAr,
+        nameEn: nameEn ?? this.nameEn,
+        symbol: symbol ?? this.symbol,
+      );
   LocalUnit copyWithCompanion(LocalUnitsCompanion data) {
     return LocalUnit(
       id: data.id.present ? data.id.value : this.id,
@@ -1421,10 +1239,10 @@ class LocalUnitsCompanion extends UpdateCompanion<LocalUnit> {
     required String nameEn,
     required String symbol,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       nameAr = Value(nameAr),
-       nameEn = Value(nameEn),
-       symbol = Value(symbol);
+  })  : id = Value(id),
+        nameAr = Value(nameAr),
+        nameEn = Value(nameEn),
+        symbol = Value(symbol);
   static Insertable<LocalUnit> custom({
     Expression<String>? id,
     Expression<String>? nameAr,
@@ -1441,13 +1259,12 @@ class LocalUnitsCompanion extends UpdateCompanion<LocalUnit> {
     });
   }
 
-  LocalUnitsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? nameAr,
-    Value<String>? nameEn,
-    Value<String>? symbol,
-    Value<int>? rowid,
-  }) {
+  LocalUnitsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? nameAr,
+      Value<String>? nameEn,
+      Value<String>? symbol,
+      Value<int>? rowid}) {
     return LocalUnitsCompanion(
       id: id ?? this.id,
       nameAr: nameAr ?? this.nameAr,
@@ -1498,127 +1315,90 @@ class LocalProducts extends Table with TableInfo<LocalProducts, LocalProduct> {
   LocalProducts(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _skuMeta = const VerificationMeta('sku');
   late final GeneratedColumn<String> sku = GeneratedColumn<String>(
-    'sku',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'sku', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _nameArMeta = const VerificationMeta('nameAr');
   late final GeneratedColumn<String> nameAr = GeneratedColumn<String>(
-    'name_ar',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name_ar', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
   late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
-    'name_en',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
+      'name_en', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
   late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
-    'category_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _baseUnitIdMeta = const VerificationMeta(
-    'baseUnitId',
-  );
+      'category_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _baseUnitIdMeta =
+      const VerificationMeta('baseUnitId');
   late final GeneratedColumn<String> baseUnitId = GeneratedColumn<String>(
-    'base_unit_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _taxRateBpMeta = const VerificationMeta(
-    'taxRateBp',
-  );
+      'base_unit_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _taxRateBpMeta =
+      const VerificationMeta('taxRateBp');
   late final GeneratedColumn<int> taxRateBp = GeneratedColumn<int>(
-    'tax_rate_bp',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _tracksBatchesMeta = const VerificationMeta(
-    'tracksBatches',
-  );
+      'tax_rate_bp', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _tracksBatchesMeta =
+      const VerificationMeta('tracksBatches');
   late final GeneratedColumn<int> tracksBatches = GeneratedColumn<int>(
-    'tracks_batches',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'tracks_batches', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _imagePathMeta = const VerificationMeta(
-    'imagePath',
-  );
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _imagePathMeta =
+      const VerificationMeta('imagePath');
   late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
-    'image_path',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'image_path', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    sku,
-    nameAr,
-    nameEn,
-    categoryId,
-    baseUnitId,
-    taxRateBp,
-    tracksBatches,
-    status,
-    imagePath,
-  ];
+        id,
+        sku,
+        nameAr,
+        nameEn,
+        categoryId,
+        baseUnitId,
+        taxRateBp,
+        tracksBatches,
+        status,
+        imagePath
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_products';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalProduct> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalProduct> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -1628,75 +1408,59 @@ class LocalProducts extends Table with TableInfo<LocalProducts, LocalProduct> {
     }
     if (data.containsKey('sku')) {
       context.handle(
-        _skuMeta,
-        sku.isAcceptableOrUnknown(data['sku']!, _skuMeta),
-      );
+          _skuMeta, sku.isAcceptableOrUnknown(data['sku']!, _skuMeta));
     } else if (isInserting) {
       context.missing(_skuMeta);
     }
     if (data.containsKey('name_ar')) {
-      context.handle(
-        _nameArMeta,
-        nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta),
-      );
+      context.handle(_nameArMeta,
+          nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta));
     } else if (isInserting) {
       context.missing(_nameArMeta);
     }
     if (data.containsKey('name_en')) {
-      context.handle(
-        _nameEnMeta,
-        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
-      );
+      context.handle(_nameEnMeta,
+          nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta));
     }
     if (data.containsKey('category_id')) {
       context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
     }
     if (data.containsKey('base_unit_id')) {
       context.handle(
-        _baseUnitIdMeta,
-        baseUnitId.isAcceptableOrUnknown(
-          data['base_unit_id']!,
           _baseUnitIdMeta,
-        ),
-      );
+          baseUnitId.isAcceptableOrUnknown(
+              data['base_unit_id']!, _baseUnitIdMeta));
     } else if (isInserting) {
       context.missing(_baseUnitIdMeta);
     }
     if (data.containsKey('tax_rate_bp')) {
       context.handle(
-        _taxRateBpMeta,
-        taxRateBp.isAcceptableOrUnknown(data['tax_rate_bp']!, _taxRateBpMeta),
-      );
+          _taxRateBpMeta,
+          taxRateBp.isAcceptableOrUnknown(
+              data['tax_rate_bp']!, _taxRateBpMeta));
     } else if (isInserting) {
       context.missing(_taxRateBpMeta);
     }
     if (data.containsKey('tracks_batches')) {
       context.handle(
-        _tracksBatchesMeta,
-        tracksBatches.isAcceptableOrUnknown(
-          data['tracks_batches']!,
           _tracksBatchesMeta,
-        ),
-      );
+          tracksBatches.isAcceptableOrUnknown(
+              data['tracks_batches']!, _tracksBatchesMeta));
     } else if (isInserting) {
       context.missing(_tracksBatchesMeta);
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
     if (data.containsKey('image_path')) {
-      context.handle(
-        _imagePathMeta,
-        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
-      );
+      context.handle(_imagePathMeta,
+          imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta));
     }
     return context;
   }
@@ -1707,46 +1471,26 @@ class LocalProducts extends Table with TableInfo<LocalProducts, LocalProduct> {
   LocalProduct map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalProduct(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sku: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sku'],
-      )!,
-      nameAr: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_ar'],
-      )!,
-      nameEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_en'],
-      ),
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category_id'],
-      ),
-      baseUnitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}base_unit_id'],
-      )!,
-      taxRateBp: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tax_rate_bp'],
-      )!,
-      tracksBatches: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tracks_batches'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
-      imagePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}image_path'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sku: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sku'])!,
+      nameAr: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_ar'])!,
+      nameEn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_en']),
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id']),
+      baseUnitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}base_unit_id'])!,
+      taxRateBp: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}tax_rate_bp'])!,
+      tracksBatches: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}tracks_batches'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      imagePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}image_path']),
     );
   }
 
@@ -1772,18 +1516,17 @@ class LocalProduct extends DataClass implements Insertable<LocalProduct> {
   final int tracksBatches;
   final String status;
   final String? imagePath;
-  const LocalProduct({
-    required this.id,
-    required this.sku,
-    required this.nameAr,
-    this.nameEn,
-    this.categoryId,
-    required this.baseUnitId,
-    required this.taxRateBp,
-    required this.tracksBatches,
-    required this.status,
-    this.imagePath,
-  });
+  const LocalProduct(
+      {required this.id,
+      required this.sku,
+      required this.nameAr,
+      this.nameEn,
+      this.categoryId,
+      required this.baseUnitId,
+      required this.taxRateBp,
+      required this.tracksBatches,
+      required this.status,
+      this.imagePath});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1811,9 +1554,8 @@ class LocalProduct extends DataClass implements Insertable<LocalProduct> {
       id: Value(id),
       sku: Value(sku),
       nameAr: Value(nameAr),
-      nameEn: nameEn == null && nullToAbsent
-          ? const Value.absent()
-          : Value(nameEn),
+      nameEn:
+          nameEn == null && nullToAbsent ? const Value.absent() : Value(nameEn),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
@@ -1827,10 +1569,8 @@ class LocalProduct extends DataClass implements Insertable<LocalProduct> {
     );
   }
 
-  factory LocalProduct.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalProduct.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalProduct(
       id: serializer.fromJson<String>(json['id']),
@@ -1862,41 +1602,39 @@ class LocalProduct extends DataClass implements Insertable<LocalProduct> {
     };
   }
 
-  LocalProduct copyWith({
-    String? id,
-    String? sku,
-    String? nameAr,
-    Value<String?> nameEn = const Value.absent(),
-    Value<String?> categoryId = const Value.absent(),
-    String? baseUnitId,
-    int? taxRateBp,
-    int? tracksBatches,
-    String? status,
-    Value<String?> imagePath = const Value.absent(),
-  }) => LocalProduct(
-    id: id ?? this.id,
-    sku: sku ?? this.sku,
-    nameAr: nameAr ?? this.nameAr,
-    nameEn: nameEn.present ? nameEn.value : this.nameEn,
-    categoryId: categoryId.present ? categoryId.value : this.categoryId,
-    baseUnitId: baseUnitId ?? this.baseUnitId,
-    taxRateBp: taxRateBp ?? this.taxRateBp,
-    tracksBatches: tracksBatches ?? this.tracksBatches,
-    status: status ?? this.status,
-    imagePath: imagePath.present ? imagePath.value : this.imagePath,
-  );
+  LocalProduct copyWith(
+          {String? id,
+          String? sku,
+          String? nameAr,
+          Value<String?> nameEn = const Value.absent(),
+          Value<String?> categoryId = const Value.absent(),
+          String? baseUnitId,
+          int? taxRateBp,
+          int? tracksBatches,
+          String? status,
+          Value<String?> imagePath = const Value.absent()}) =>
+      LocalProduct(
+        id: id ?? this.id,
+        sku: sku ?? this.sku,
+        nameAr: nameAr ?? this.nameAr,
+        nameEn: nameEn.present ? nameEn.value : this.nameEn,
+        categoryId: categoryId.present ? categoryId.value : this.categoryId,
+        baseUnitId: baseUnitId ?? this.baseUnitId,
+        taxRateBp: taxRateBp ?? this.taxRateBp,
+        tracksBatches: tracksBatches ?? this.tracksBatches,
+        status: status ?? this.status,
+        imagePath: imagePath.present ? imagePath.value : this.imagePath,
+      );
   LocalProduct copyWithCompanion(LocalProductsCompanion data) {
     return LocalProduct(
       id: data.id.present ? data.id.value : this.id,
       sku: data.sku.present ? data.sku.value : this.sku,
       nameAr: data.nameAr.present ? data.nameAr.value : this.nameAr,
       nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
-      baseUnitId: data.baseUnitId.present
-          ? data.baseUnitId.value
-          : this.baseUnitId,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      baseUnitId:
+          data.baseUnitId.present ? data.baseUnitId.value : this.baseUnitId,
       taxRateBp: data.taxRateBp.present ? data.taxRateBp.value : this.taxRateBp,
       tracksBatches: data.tracksBatches.present
           ? data.tracksBatches.value
@@ -1924,18 +1662,8 @@ class LocalProduct extends DataClass implements Insertable<LocalProduct> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    sku,
-    nameAr,
-    nameEn,
-    categoryId,
-    baseUnitId,
-    taxRateBp,
-    tracksBatches,
-    status,
-    imagePath,
-  );
+  int get hashCode => Object.hash(id, sku, nameAr, nameEn, categoryId,
+      baseUnitId, taxRateBp, tracksBatches, status, imagePath);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1989,13 +1717,13 @@ class LocalProductsCompanion extends UpdateCompanion<LocalProduct> {
     required String status,
     this.imagePath = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       sku = Value(sku),
-       nameAr = Value(nameAr),
-       baseUnitId = Value(baseUnitId),
-       taxRateBp = Value(taxRateBp),
-       tracksBatches = Value(tracksBatches),
-       status = Value(status);
+  })  : id = Value(id),
+        sku = Value(sku),
+        nameAr = Value(nameAr),
+        baseUnitId = Value(baseUnitId),
+        taxRateBp = Value(taxRateBp),
+        tracksBatches = Value(tracksBatches),
+        status = Value(status);
   static Insertable<LocalProduct> custom({
     Expression<String>? id,
     Expression<String>? sku,
@@ -2024,19 +1752,18 @@ class LocalProductsCompanion extends UpdateCompanion<LocalProduct> {
     });
   }
 
-  LocalProductsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? sku,
-    Value<String>? nameAr,
-    Value<String?>? nameEn,
-    Value<String?>? categoryId,
-    Value<String>? baseUnitId,
-    Value<int>? taxRateBp,
-    Value<int>? tracksBatches,
-    Value<String>? status,
-    Value<String?>? imagePath,
-    Value<int>? rowid,
-  }) {
+  LocalProductsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? sku,
+      Value<String>? nameAr,
+      Value<String?>? nameEn,
+      Value<String?>? categoryId,
+      Value<String>? baseUnitId,
+      Value<int>? taxRateBp,
+      Value<int>? tracksBatches,
+      Value<String>? status,
+      Value<String?>? imagePath,
+      Value<int>? rowid}) {
     return LocalProductsCompanion(
       id: id ?? this.id,
       sku: sku ?? this.sku,
@@ -2118,83 +1845,54 @@ class LocalProductUnits extends Table
   LocalProductUnits(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
   late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
-    'unit_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'unit_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _factorMeta = const VerificationMeta('factor');
   late final GeneratedColumn<int> factor = GeneratedColumn<int>(
-    'factor',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (factor > 0)',
-  );
-  static const VerificationMeta _barcodeMeta = const VerificationMeta(
-    'barcode',
-  );
+      'factor', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (factor > 0)');
+  static const VerificationMeta _barcodeMeta =
+      const VerificationMeta('barcode');
   late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
-    'barcode',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _isDefaultSaleMeta = const VerificationMeta(
-    'isDefaultSale',
-  );
+      'barcode', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _isDefaultSaleMeta =
+      const VerificationMeta('isDefaultSale');
   late final GeneratedColumn<int> isDefaultSale = GeneratedColumn<int>(
-    'is_default_sale',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'is_default_sale', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    productId,
-    unitId,
-    factor,
-    barcode,
-    isDefaultSale,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, productId, unitId, factor, barcode, isDefaultSale];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_product_units';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalProductUnit> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalProductUnit> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -2203,43 +1901,32 @@ class LocalProductUnits extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('unit_id')) {
-      context.handle(
-        _unitIdMeta,
-        unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta),
-      );
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
     } else if (isInserting) {
       context.missing(_unitIdMeta);
     }
     if (data.containsKey('factor')) {
-      context.handle(
-        _factorMeta,
-        factor.isAcceptableOrUnknown(data['factor']!, _factorMeta),
-      );
+      context.handle(_factorMeta,
+          factor.isAcceptableOrUnknown(data['factor']!, _factorMeta));
     } else if (isInserting) {
       context.missing(_factorMeta);
     }
     if (data.containsKey('barcode')) {
-      context.handle(
-        _barcodeMeta,
-        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
-      );
+      context.handle(_barcodeMeta,
+          barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta));
     }
     if (data.containsKey('is_default_sale')) {
       context.handle(
-        _isDefaultSaleMeta,
-        isDefaultSale.isAcceptableOrUnknown(
-          data['is_default_sale']!,
           _isDefaultSaleMeta,
-        ),
-      );
+          isDefaultSale.isAcceptableOrUnknown(
+              data['is_default_sale']!, _isDefaultSaleMeta));
     } else if (isInserting) {
       context.missing(_isDefaultSaleMeta);
     }
@@ -2252,30 +1939,18 @@ class LocalProductUnits extends Table
   LocalProductUnit map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalProductUnit(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      unitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}unit_id'],
-      )!,
-      factor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}factor'],
-      )!,
-      barcode: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}barcode'],
-      ),
-      isDefaultSale: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}is_default_sale'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id'])!,
+      factor: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}factor'])!,
+      barcode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}barcode']),
+      isDefaultSale: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}is_default_sale'])!,
     );
   }
 
@@ -2298,14 +1973,13 @@ class LocalProductUnit extends DataClass
   final int factor;
   final String? barcode;
   final int isDefaultSale;
-  const LocalProductUnit({
-    required this.id,
-    required this.productId,
-    required this.unitId,
-    required this.factor,
-    this.barcode,
-    required this.isDefaultSale,
-  });
+  const LocalProductUnit(
+      {required this.id,
+      required this.productId,
+      required this.unitId,
+      required this.factor,
+      this.barcode,
+      required this.isDefaultSale});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2333,10 +2007,8 @@ class LocalProductUnit extends DataClass
     );
   }
 
-  factory LocalProductUnit.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalProductUnit.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalProductUnit(
       id: serializer.fromJson<String>(json['id']),
@@ -2360,21 +2032,21 @@ class LocalProductUnit extends DataClass
     };
   }
 
-  LocalProductUnit copyWith({
-    String? id,
-    String? productId,
-    String? unitId,
-    int? factor,
-    Value<String?> barcode = const Value.absent(),
-    int? isDefaultSale,
-  }) => LocalProductUnit(
-    id: id ?? this.id,
-    productId: productId ?? this.productId,
-    unitId: unitId ?? this.unitId,
-    factor: factor ?? this.factor,
-    barcode: barcode.present ? barcode.value : this.barcode,
-    isDefaultSale: isDefaultSale ?? this.isDefaultSale,
-  );
+  LocalProductUnit copyWith(
+          {String? id,
+          String? productId,
+          String? unitId,
+          int? factor,
+          Value<String?> barcode = const Value.absent(),
+          int? isDefaultSale}) =>
+      LocalProductUnit(
+        id: id ?? this.id,
+        productId: productId ?? this.productId,
+        unitId: unitId ?? this.unitId,
+        factor: factor ?? this.factor,
+        barcode: barcode.present ? barcode.value : this.barcode,
+        isDefaultSale: isDefaultSale ?? this.isDefaultSale,
+      );
   LocalProductUnit copyWithCompanion(LocalProductUnitsCompanion data) {
     return LocalProductUnit(
       id: data.id.present ? data.id.value : this.id,
@@ -2441,11 +2113,11 @@ class LocalProductUnitsCompanion extends UpdateCompanion<LocalProductUnit> {
     this.barcode = const Value.absent(),
     required int isDefaultSale,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       productId = Value(productId),
-       unitId = Value(unitId),
-       factor = Value(factor),
-       isDefaultSale = Value(isDefaultSale);
+  })  : id = Value(id),
+        productId = Value(productId),
+        unitId = Value(unitId),
+        factor = Value(factor),
+        isDefaultSale = Value(isDefaultSale);
   static Insertable<LocalProductUnit> custom({
     Expression<String>? id,
     Expression<String>? productId,
@@ -2466,15 +2138,14 @@ class LocalProductUnitsCompanion extends UpdateCompanion<LocalProductUnit> {
     });
   }
 
-  LocalProductUnitsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? productId,
-    Value<String>? unitId,
-    Value<int>? factor,
-    Value<String?>? barcode,
-    Value<int>? isDefaultSale,
-    Value<int>? rowid,
-  }) {
+  LocalProductUnitsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? productId,
+      Value<String>? unitId,
+      Value<int>? factor,
+      Value<String?>? barcode,
+      Value<int>? isDefaultSale,
+      Value<int>? rowid}) {
     return LocalProductUnitsCompanion(
       id: id ?? this.id,
       productId: productId ?? this.productId,
@@ -2535,46 +2206,31 @@ class LocalBatches extends Table with TableInfo<LocalBatches, LocalBatche> {
   LocalBatches(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _batchNoMeta = const VerificationMeta(
-    'batchNo',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _batchNoMeta =
+      const VerificationMeta('batchNo');
   late final GeneratedColumn<String> batchNo = GeneratedColumn<String>(
-    'batch_no',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _expiryDateMeta = const VerificationMeta(
-    'expiryDate',
-  );
+      'batch_no', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _expiryDateMeta =
+      const VerificationMeta('expiryDate');
   late final GeneratedColumn<String> expiryDate = GeneratedColumn<String>(
-    'expiry_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'expiry_date', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [id, productId, batchNo, expiryDate];
   @override
@@ -2583,10 +2239,8 @@ class LocalBatches extends Table with TableInfo<LocalBatches, LocalBatche> {
   String get actualTableName => $name;
   static const String $name = 'local_batches';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalBatche> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalBatche> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -2595,26 +2249,22 @@ class LocalBatches extends Table with TableInfo<LocalBatches, LocalBatche> {
       context.missing(_idMeta);
     }
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('batch_no')) {
-      context.handle(
-        _batchNoMeta,
-        batchNo.isAcceptableOrUnknown(data['batch_no']!, _batchNoMeta),
-      );
+      context.handle(_batchNoMeta,
+          batchNo.isAcceptableOrUnknown(data['batch_no']!, _batchNoMeta));
     } else if (isInserting) {
       context.missing(_batchNoMeta);
     }
     if (data.containsKey('expiry_date')) {
       context.handle(
-        _expiryDateMeta,
-        expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
-      );
+          _expiryDateMeta,
+          expiryDate.isAcceptableOrUnknown(
+              data['expiry_date']!, _expiryDateMeta));
     }
     return context;
   }
@@ -2625,22 +2275,14 @@ class LocalBatches extends Table with TableInfo<LocalBatches, LocalBatche> {
   LocalBatche map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalBatche(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      batchNo: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}batch_no'],
-      )!,
-      expiryDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}expiry_date'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      batchNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_no'])!,
+      expiryDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}expiry_date']),
     );
   }
 
@@ -2660,12 +2302,11 @@ class LocalBatche extends DataClass implements Insertable<LocalBatche> {
   final String productId;
   final String batchNo;
   final String? expiryDate;
-  const LocalBatche({
-    required this.id,
-    required this.productId,
-    required this.batchNo,
-    this.expiryDate,
-  });
+  const LocalBatche(
+      {required this.id,
+      required this.productId,
+      required this.batchNo,
+      this.expiryDate});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2689,10 +2330,8 @@ class LocalBatche extends DataClass implements Insertable<LocalBatche> {
     );
   }
 
-  factory LocalBatche.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalBatche.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalBatche(
       id: serializer.fromJson<String>(json['id']),
@@ -2712,25 +2351,24 @@ class LocalBatche extends DataClass implements Insertable<LocalBatche> {
     };
   }
 
-  LocalBatche copyWith({
-    String? id,
-    String? productId,
-    String? batchNo,
-    Value<String?> expiryDate = const Value.absent(),
-  }) => LocalBatche(
-    id: id ?? this.id,
-    productId: productId ?? this.productId,
-    batchNo: batchNo ?? this.batchNo,
-    expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
-  );
+  LocalBatche copyWith(
+          {String? id,
+          String? productId,
+          String? batchNo,
+          Value<String?> expiryDate = const Value.absent()}) =>
+      LocalBatche(
+        id: id ?? this.id,
+        productId: productId ?? this.productId,
+        batchNo: batchNo ?? this.batchNo,
+        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+      );
   LocalBatche copyWithCompanion(LocalBatchesCompanion data) {
     return LocalBatche(
       id: data.id.present ? data.id.value : this.id,
       productId: data.productId.present ? data.productId.value : this.productId,
       batchNo: data.batchNo.present ? data.batchNo.value : this.batchNo,
-      expiryDate: data.expiryDate.present
-          ? data.expiryDate.value
-          : this.expiryDate,
+      expiryDate:
+          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
     );
   }
 
@@ -2776,9 +2414,9 @@ class LocalBatchesCompanion extends UpdateCompanion<LocalBatche> {
     required String batchNo,
     this.expiryDate = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       productId = Value(productId),
-       batchNo = Value(batchNo);
+  })  : id = Value(id),
+        productId = Value(productId),
+        batchNo = Value(batchNo);
   static Insertable<LocalBatche> custom({
     Expression<String>? id,
     Expression<String>? productId,
@@ -2795,13 +2433,12 @@ class LocalBatchesCompanion extends UpdateCompanion<LocalBatche> {
     });
   }
 
-  LocalBatchesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? productId,
-    Value<String>? batchNo,
-    Value<String?>? expiryDate,
-    Value<int>? rowid,
-  }) {
+  LocalBatchesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? productId,
+      Value<String>? batchNo,
+      Value<String?>? expiryDate,
+      Value<int>? rowid}) {
     return LocalBatchesCompanion(
       id: id ?? this.id,
       productId: productId ?? this.productId,
@@ -2852,106 +2489,68 @@ class LocalPrices extends Table with TableInfo<LocalPrices, LocalPrice> {
   LocalPrices(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _productUnitIdMeta = const VerificationMeta(
-    'productUnitId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _productUnitIdMeta =
+      const VerificationMeta('productUnitId');
   late final GeneratedColumn<String> productUnitId = GeneratedColumn<String>(
-    'product_unit_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'product_unit_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'customer_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'kind', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'amount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _minQtyMeta = const VerificationMeta('minQty');
   late final GeneratedColumn<int> minQty = GeneratedColumn<int>(
-    'min_qty',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 1',
-    defaultValue: const CustomExpression('1'),
-  );
-  static const VerificationMeta _validFromMeta = const VerificationMeta(
-    'validFrom',
-  );
+      'min_qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 1',
+      defaultValue: const CustomExpression('1'));
+  static const VerificationMeta _validFromMeta =
+      const VerificationMeta('validFrom');
   late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
-    'valid_from',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _validToMeta = const VerificationMeta(
-    'validTo',
-  );
+      'valid_from', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _validToMeta =
+      const VerificationMeta('validTo');
   late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
-    'valid_to',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'valid_to', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    productUnitId,
-    customerId,
-    kind,
-    amount,
-    minQty,
-    validFrom,
-    validTo,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, productUnitId, customerId, kind, amount, minQty, validFrom, validTo];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_prices';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalPrice> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalPrice> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -2961,56 +2560,43 @@ class LocalPrices extends Table with TableInfo<LocalPrices, LocalPrice> {
     }
     if (data.containsKey('product_unit_id')) {
       context.handle(
-        _productUnitIdMeta,
-        productUnitId.isAcceptableOrUnknown(
-          data['product_unit_id']!,
           _productUnitIdMeta,
-        ),
-      );
+          productUnitId.isAcceptableOrUnknown(
+              data['product_unit_id']!, _productUnitIdMeta));
     } else if (isInserting) {
       context.missing(_productUnitIdMeta);
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     }
     if (data.containsKey('kind')) {
       context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
     } else if (isInserting) {
       context.missing(_amountMeta);
     }
     if (data.containsKey('min_qty')) {
-      context.handle(
-        _minQtyMeta,
-        minQty.isAcceptableOrUnknown(data['min_qty']!, _minQtyMeta),
-      );
+      context.handle(_minQtyMeta,
+          minQty.isAcceptableOrUnknown(data['min_qty']!, _minQtyMeta));
     }
     if (data.containsKey('valid_from')) {
-      context.handle(
-        _validFromMeta,
-        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
-      );
+      context.handle(_validFromMeta,
+          validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta));
     } else if (isInserting) {
       context.missing(_validFromMeta);
     }
     if (data.containsKey('valid_to')) {
-      context.handle(
-        _validToMeta,
-        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
-      );
+      context.handle(_validToMeta,
+          validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta));
     }
     return context;
   }
@@ -3021,38 +2607,22 @@ class LocalPrices extends Table with TableInfo<LocalPrices, LocalPrice> {
   LocalPrice map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalPrice(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
       productUnitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_unit_id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      ),
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}amount'],
-      )!,
-      minQty: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}min_qty'],
-      )!,
-      validFrom: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}valid_from'],
-      )!,
-      validTo: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}valid_to'],
-      ),
+          DriftSqlType.string, data['${effectivePrefix}product_unit_id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id']),
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount'])!,
+      minQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}min_qty'])!,
+      validFrom: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}valid_from'])!,
+      validTo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}valid_to']),
     );
   }
 
@@ -3076,16 +2646,15 @@ class LocalPrice extends DataClass implements Insertable<LocalPrice> {
   final int minQty;
   final int validFrom;
   final int? validTo;
-  const LocalPrice({
-    required this.id,
-    required this.productUnitId,
-    this.customerId,
-    required this.kind,
-    required this.amount,
-    required this.minQty,
-    required this.validFrom,
-    this.validTo,
-  });
+  const LocalPrice(
+      {required this.id,
+      required this.productUnitId,
+      this.customerId,
+      required this.kind,
+      required this.amount,
+      required this.minQty,
+      required this.validFrom,
+      this.validTo});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3121,10 +2690,8 @@ class LocalPrice extends DataClass implements Insertable<LocalPrice> {
     );
   }
 
-  factory LocalPrice.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalPrice.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalPrice(
       id: serializer.fromJson<String>(json['id']),
@@ -3152,34 +2719,33 @@ class LocalPrice extends DataClass implements Insertable<LocalPrice> {
     };
   }
 
-  LocalPrice copyWith({
-    String? id,
-    String? productUnitId,
-    Value<String?> customerId = const Value.absent(),
-    String? kind,
-    int? amount,
-    int? minQty,
-    int? validFrom,
-    Value<int?> validTo = const Value.absent(),
-  }) => LocalPrice(
-    id: id ?? this.id,
-    productUnitId: productUnitId ?? this.productUnitId,
-    customerId: customerId.present ? customerId.value : this.customerId,
-    kind: kind ?? this.kind,
-    amount: amount ?? this.amount,
-    minQty: minQty ?? this.minQty,
-    validFrom: validFrom ?? this.validFrom,
-    validTo: validTo.present ? validTo.value : this.validTo,
-  );
+  LocalPrice copyWith(
+          {String? id,
+          String? productUnitId,
+          Value<String?> customerId = const Value.absent(),
+          String? kind,
+          int? amount,
+          int? minQty,
+          int? validFrom,
+          Value<int?> validTo = const Value.absent()}) =>
+      LocalPrice(
+        id: id ?? this.id,
+        productUnitId: productUnitId ?? this.productUnitId,
+        customerId: customerId.present ? customerId.value : this.customerId,
+        kind: kind ?? this.kind,
+        amount: amount ?? this.amount,
+        minQty: minQty ?? this.minQty,
+        validFrom: validFrom ?? this.validFrom,
+        validTo: validTo.present ? validTo.value : this.validTo,
+      );
   LocalPrice copyWithCompanion(LocalPricesCompanion data) {
     return LocalPrice(
       id: data.id.present ? data.id.value : this.id,
       productUnitId: data.productUnitId.present
           ? data.productUnitId.value
           : this.productUnitId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       kind: data.kind.present ? data.kind.value : this.kind,
       amount: data.amount.present ? data.amount.value : this.amount,
       minQty: data.minQty.present ? data.minQty.value : this.minQty,
@@ -3205,15 +2771,7 @@ class LocalPrice extends DataClass implements Insertable<LocalPrice> {
 
   @override
   int get hashCode => Object.hash(
-    id,
-    productUnitId,
-    customerId,
-    kind,
-    amount,
-    minQty,
-    validFrom,
-    validTo,
-  );
+      id, productUnitId, customerId, kind, amount, minQty, validFrom, validTo);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3259,11 +2817,11 @@ class LocalPricesCompanion extends UpdateCompanion<LocalPrice> {
     required int validFrom,
     this.validTo = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       productUnitId = Value(productUnitId),
-       kind = Value(kind),
-       amount = Value(amount),
-       validFrom = Value(validFrom);
+  })  : id = Value(id),
+        productUnitId = Value(productUnitId),
+        kind = Value(kind),
+        amount = Value(amount),
+        validFrom = Value(validFrom);
   static Insertable<LocalPrice> custom({
     Expression<String>? id,
     Expression<String>? productUnitId,
@@ -3288,17 +2846,16 @@ class LocalPricesCompanion extends UpdateCompanion<LocalPrice> {
     });
   }
 
-  LocalPricesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? productUnitId,
-    Value<String?>? customerId,
-    Value<String>? kind,
-    Value<int>? amount,
-    Value<int>? minQty,
-    Value<int>? validFrom,
-    Value<int?>? validTo,
-    Value<int>? rowid,
-  }) {
+  LocalPricesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? productUnitId,
+      Value<String?>? customerId,
+      Value<String>? kind,
+      Value<int>? amount,
+      Value<int>? minQty,
+      Value<int>? validFrom,
+      Value<int?>? validTo,
+      Value<int>? rowid}) {
     return LocalPricesCompanion(
       id: id ?? this.id,
       productUnitId: productUnitId ?? this.productUnitId,
@@ -3370,53 +2927,36 @@ class LocalPromotions extends Table
   LocalPromotions(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _ruleJsonMeta = const VerificationMeta(
-    'ruleJson',
-  );
+      'kind', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _ruleJsonMeta =
+      const VerificationMeta('ruleJson');
   late final GeneratedColumn<String> ruleJson = GeneratedColumn<String>(
-    'rule_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _startsAtMeta = const VerificationMeta(
-    'startsAt',
-  );
+      'rule_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _startsAtMeta =
+      const VerificationMeta('startsAt');
   late final GeneratedColumn<int> startsAt = GeneratedColumn<int>(
-    'starts_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'starts_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _endsAtMeta = const VerificationMeta('endsAt');
   late final GeneratedColumn<int> endsAt = GeneratedColumn<int>(
-    'ends_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'ends_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [id, kind, ruleJson, startsAt, endsAt];
   @override
@@ -3425,10 +2965,8 @@ class LocalPromotions extends Table
   String get actualTableName => $name;
   static const String $name = 'local_promotions';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalPromotion> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalPromotion> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -3438,33 +2976,25 @@ class LocalPromotions extends Table
     }
     if (data.containsKey('kind')) {
       context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('rule_json')) {
-      context.handle(
-        _ruleJsonMeta,
-        ruleJson.isAcceptableOrUnknown(data['rule_json']!, _ruleJsonMeta),
-      );
+      context.handle(_ruleJsonMeta,
+          ruleJson.isAcceptableOrUnknown(data['rule_json']!, _ruleJsonMeta));
     } else if (isInserting) {
       context.missing(_ruleJsonMeta);
     }
     if (data.containsKey('starts_at')) {
-      context.handle(
-        _startsAtMeta,
-        startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta),
-      );
+      context.handle(_startsAtMeta,
+          startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta));
     } else if (isInserting) {
       context.missing(_startsAtMeta);
     }
     if (data.containsKey('ends_at')) {
-      context.handle(
-        _endsAtMeta,
-        endsAt.isAcceptableOrUnknown(data['ends_at']!, _endsAtMeta),
-      );
+      context.handle(_endsAtMeta,
+          endsAt.isAcceptableOrUnknown(data['ends_at']!, _endsAtMeta));
     }
     return context;
   }
@@ -3475,26 +3005,16 @@ class LocalPromotions extends Table
   LocalPromotion map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalPromotion(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      ruleJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}rule_json'],
-      )!,
-      startsAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}starts_at'],
-      )!,
-      endsAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}ends_at'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      ruleJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}rule_json'])!,
+      startsAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}starts_at'])!,
+      endsAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}ends_at']),
     );
   }
 
@@ -3515,13 +3035,12 @@ class LocalPromotion extends DataClass implements Insertable<LocalPromotion> {
   final String ruleJson;
   final int startsAt;
   final int? endsAt;
-  const LocalPromotion({
-    required this.id,
-    required this.kind,
-    required this.ruleJson,
-    required this.startsAt,
-    this.endsAt,
-  });
+  const LocalPromotion(
+      {required this.id,
+      required this.kind,
+      required this.ruleJson,
+      required this.startsAt,
+      this.endsAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3541,16 +3060,13 @@ class LocalPromotion extends DataClass implements Insertable<LocalPromotion> {
       kind: Value(kind),
       ruleJson: Value(ruleJson),
       startsAt: Value(startsAt),
-      endsAt: endsAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(endsAt),
+      endsAt:
+          endsAt == null && nullToAbsent ? const Value.absent() : Value(endsAt),
     );
   }
 
-  factory LocalPromotion.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalPromotion.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalPromotion(
       id: serializer.fromJson<String>(json['id']),
@@ -3572,19 +3088,19 @@ class LocalPromotion extends DataClass implements Insertable<LocalPromotion> {
     };
   }
 
-  LocalPromotion copyWith({
-    String? id,
-    String? kind,
-    String? ruleJson,
-    int? startsAt,
-    Value<int?> endsAt = const Value.absent(),
-  }) => LocalPromotion(
-    id: id ?? this.id,
-    kind: kind ?? this.kind,
-    ruleJson: ruleJson ?? this.ruleJson,
-    startsAt: startsAt ?? this.startsAt,
-    endsAt: endsAt.present ? endsAt.value : this.endsAt,
-  );
+  LocalPromotion copyWith(
+          {String? id,
+          String? kind,
+          String? ruleJson,
+          int? startsAt,
+          Value<int?> endsAt = const Value.absent()}) =>
+      LocalPromotion(
+        id: id ?? this.id,
+        kind: kind ?? this.kind,
+        ruleJson: ruleJson ?? this.ruleJson,
+        startsAt: startsAt ?? this.startsAt,
+        endsAt: endsAt.present ? endsAt.value : this.endsAt,
+      );
   LocalPromotion copyWithCompanion(LocalPromotionsCompanion data) {
     return LocalPromotion(
       id: data.id.present ? data.id.value : this.id,
@@ -3642,10 +3158,10 @@ class LocalPromotionsCompanion extends UpdateCompanion<LocalPromotion> {
     required int startsAt,
     this.endsAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       kind = Value(kind),
-       ruleJson = Value(ruleJson),
-       startsAt = Value(startsAt);
+  })  : id = Value(id),
+        kind = Value(kind),
+        ruleJson = Value(ruleJson),
+        startsAt = Value(startsAt);
   static Insertable<LocalPromotion> custom({
     Expression<String>? id,
     Expression<String>? kind,
@@ -3664,14 +3180,13 @@ class LocalPromotionsCompanion extends UpdateCompanion<LocalPromotion> {
     });
   }
 
-  LocalPromotionsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? kind,
-    Value<String>? ruleJson,
-    Value<int>? startsAt,
-    Value<int?>? endsAt,
-    Value<int>? rowid,
-  }) {
+  LocalPromotionsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? kind,
+      Value<String>? ruleJson,
+      Value<int>? startsAt,
+      Value<int?>? endsAt,
+      Value<int>? rowid}) {
     return LocalPromotionsCompanion(
       id: id ?? this.id,
       kind: kind ?? this.kind,
@@ -3728,127 +3243,90 @@ class LocalCustomers extends Table
   LocalCustomers(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _codeMeta = const VerificationMeta('code');
   late final GeneratedColumn<String> code = GeneratedColumn<String>(
-    'code',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'code', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
+      'name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _categoryMeta =
+      const VerificationMeta('category');
   late final GeneratedColumn<String> category = GeneratedColumn<String>(
-    'category',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'category', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
-    'phone',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _addressMeta = const VerificationMeta(
-    'address',
-  );
+      'phone', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _addressMeta =
+      const VerificationMeta('address');
   late final GeneratedColumn<String> address = GeneratedColumn<String>(
-    'address',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _latitudeMeta = const VerificationMeta(
-    'latitude',
-  );
+      'address', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
   late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
-    'latitude',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _longitudeMeta = const VerificationMeta(
-    'longitude',
-  );
+      'latitude', aliasedName, true,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
   late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
-    'longitude',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _creditLimitMeta = const VerificationMeta(
-    'creditLimit',
-  );
+      'longitude', aliasedName, true,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _creditLimitMeta =
+      const VerificationMeta('creditLimit');
   late final GeneratedColumn<int> creditLimit = GeneratedColumn<int>(
-    'credit_limit',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'credit_limit', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    code,
-    name,
-    category,
-    phone,
-    address,
-    latitude,
-    longitude,
-    creditLimit,
-    status,
-  ];
+        id,
+        code,
+        name,
+        category,
+        phone,
+        address,
+        latitude,
+        longitude,
+        creditLimit,
+        status
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_customers';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalCustomer> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalCustomer> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -3858,64 +3336,45 @@ class LocalCustomers extends Table
     }
     if (data.containsKey('code')) {
       context.handle(
-        _codeMeta,
-        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
-      );
+          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
     }
     if (data.containsKey('name')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
+      context.handle(_categoryMeta,
+          category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
     }
     if (data.containsKey('phone')) {
       context.handle(
-        _phoneMeta,
-        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
-      );
+          _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
     }
     if (data.containsKey('address')) {
-      context.handle(
-        _addressMeta,
-        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
-      );
+      context.handle(_addressMeta,
+          address.isAcceptableOrUnknown(data['address']!, _addressMeta));
     }
     if (data.containsKey('latitude')) {
-      context.handle(
-        _latitudeMeta,
-        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
-      );
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
     }
     if (data.containsKey('longitude')) {
-      context.handle(
-        _longitudeMeta,
-        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
-      );
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
     }
     if (data.containsKey('credit_limit')) {
       context.handle(
-        _creditLimitMeta,
-        creditLimit.isAcceptableOrUnknown(
-          data['credit_limit']!,
           _creditLimitMeta,
-        ),
-      );
+          creditLimit.isAcceptableOrUnknown(
+              data['credit_limit']!, _creditLimitMeta));
     } else if (isInserting) {
       context.missing(_creditLimitMeta);
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
@@ -3928,46 +3387,26 @@ class LocalCustomers extends Table
   LocalCustomer map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalCustomer(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      code: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}code'],
-      ),
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      category: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category'],
-      ),
-      phone: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}phone'],
-      ),
-      address: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}address'],
-      ),
-      latitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}latitude'],
-      ),
-      longitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}longitude'],
-      ),
-      creditLimit: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}credit_limit'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      code: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}code']),
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      category: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category']),
+      phone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}phone']),
+      address: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address']),
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}latitude']),
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}longitude']),
+      creditLimit: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}credit_limit'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
     );
   }
 
@@ -3993,18 +3432,17 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
   final double? longitude;
   final int creditLimit;
   final String status;
-  const LocalCustomer({
-    required this.id,
-    this.code,
-    required this.name,
-    this.category,
-    this.phone,
-    this.address,
-    this.latitude,
-    this.longitude,
-    required this.creditLimit,
-    required this.status,
-  });
+  const LocalCustomer(
+      {required this.id,
+      this.code,
+      required this.name,
+      this.category,
+      this.phone,
+      this.address,
+      this.latitude,
+      this.longitude,
+      required this.creditLimit,
+      required this.status});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4041,9 +3479,8 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
       category: category == null && nullToAbsent
           ? const Value.absent()
           : Value(category),
-      phone: phone == null && nullToAbsent
-          ? const Value.absent()
-          : Value(phone),
+      phone:
+          phone == null && nullToAbsent ? const Value.absent() : Value(phone),
       address: address == null && nullToAbsent
           ? const Value.absent()
           : Value(address),
@@ -4058,10 +3495,8 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
     );
   }
 
-  factory LocalCustomer.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalCustomer.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalCustomer(
       id: serializer.fromJson<String>(json['id']),
@@ -4093,29 +3528,29 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
     };
   }
 
-  LocalCustomer copyWith({
-    String? id,
-    Value<String?> code = const Value.absent(),
-    String? name,
-    Value<String?> category = const Value.absent(),
-    Value<String?> phone = const Value.absent(),
-    Value<String?> address = const Value.absent(),
-    Value<double?> latitude = const Value.absent(),
-    Value<double?> longitude = const Value.absent(),
-    int? creditLimit,
-    String? status,
-  }) => LocalCustomer(
-    id: id ?? this.id,
-    code: code.present ? code.value : this.code,
-    name: name ?? this.name,
-    category: category.present ? category.value : this.category,
-    phone: phone.present ? phone.value : this.phone,
-    address: address.present ? address.value : this.address,
-    latitude: latitude.present ? latitude.value : this.latitude,
-    longitude: longitude.present ? longitude.value : this.longitude,
-    creditLimit: creditLimit ?? this.creditLimit,
-    status: status ?? this.status,
-  );
+  LocalCustomer copyWith(
+          {String? id,
+          Value<String?> code = const Value.absent(),
+          String? name,
+          Value<String?> category = const Value.absent(),
+          Value<String?> phone = const Value.absent(),
+          Value<String?> address = const Value.absent(),
+          Value<double?> latitude = const Value.absent(),
+          Value<double?> longitude = const Value.absent(),
+          int? creditLimit,
+          String? status}) =>
+      LocalCustomer(
+        id: id ?? this.id,
+        code: code.present ? code.value : this.code,
+        name: name ?? this.name,
+        category: category.present ? category.value : this.category,
+        phone: phone.present ? phone.value : this.phone,
+        address: address.present ? address.value : this.address,
+        latitude: latitude.present ? latitude.value : this.latitude,
+        longitude: longitude.present ? longitude.value : this.longitude,
+        creditLimit: creditLimit ?? this.creditLimit,
+        status: status ?? this.status,
+      );
   LocalCustomer copyWithCompanion(LocalCustomersCompanion data) {
     return LocalCustomer(
       id: data.id.present ? data.id.value : this.id,
@@ -4126,9 +3561,8 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
       address: data.address.present ? data.address.value : this.address,
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
-      creditLimit: data.creditLimit.present
-          ? data.creditLimit.value
-          : this.creditLimit,
+      creditLimit:
+          data.creditLimit.present ? data.creditLimit.value : this.creditLimit,
       status: data.status.present ? data.status.value : this.status,
     );
   }
@@ -4151,18 +3585,8 @@ class LocalCustomer extends DataClass implements Insertable<LocalCustomer> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    code,
-    name,
-    category,
-    phone,
-    address,
-    latitude,
-    longitude,
-    creditLimit,
-    status,
-  );
+  int get hashCode => Object.hash(id, code, name, category, phone, address,
+      latitude, longitude, creditLimit, status);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4216,10 +3640,10 @@ class LocalCustomersCompanion extends UpdateCompanion<LocalCustomer> {
     required int creditLimit,
     required String status,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       name = Value(name),
-       creditLimit = Value(creditLimit),
-       status = Value(status);
+  })  : id = Value(id),
+        name = Value(name),
+        creditLimit = Value(creditLimit),
+        status = Value(status);
   static Insertable<LocalCustomer> custom({
     Expression<String>? id,
     Expression<String>? code,
@@ -4248,19 +3672,18 @@ class LocalCustomersCompanion extends UpdateCompanion<LocalCustomer> {
     });
   }
 
-  LocalCustomersCompanion copyWith({
-    Value<String>? id,
-    Value<String?>? code,
-    Value<String>? name,
-    Value<String?>? category,
-    Value<String?>? phone,
-    Value<String?>? address,
-    Value<double?>? latitude,
-    Value<double?>? longitude,
-    Value<int>? creditLimit,
-    Value<String>? status,
-    Value<int>? rowid,
-  }) {
+  LocalCustomersCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? code,
+      Value<String>? name,
+      Value<String?>? category,
+      Value<String?>? phone,
+      Value<String?>? address,
+      Value<double?>? latitude,
+      Value<double?>? longitude,
+      Value<int>? creditLimit,
+      Value<String>? status,
+      Value<int>? rowid}) {
     return LocalCustomersCompanion(
       id: id ?? this.id,
       code: code ?? this.code,
@@ -4340,37 +3763,26 @@ class LocalCustomerBalances extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   LocalCustomerBalances(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _postedBalanceMeta = const VerificationMeta(
-    'postedBalance',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _postedBalanceMeta =
+      const VerificationMeta('postedBalance');
   late final GeneratedColumn<int> postedBalance = GeneratedColumn<int>(
-    'posted_balance',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'posted_balance', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _asOfMeta = const VerificationMeta('asOf');
   late final GeneratedColumn<int> asOf = GeneratedColumn<int>(
-    'as_of',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'as_of', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [customerId, postedBalance, asOf];
   @override
@@ -4380,35 +3792,29 @@ class LocalCustomerBalances extends Table
   static const String $name = 'local_customer_balances';
   @override
   VerificationContext validateIntegrity(
-    Insertable<LocalCustomerBalance> instance, {
-    bool isInserting = false,
-  }) {
+      Insertable<LocalCustomerBalance> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('posted_balance')) {
       context.handle(
-        _postedBalanceMeta,
-        postedBalance.isAcceptableOrUnknown(
-          data['posted_balance']!,
           _postedBalanceMeta,
-        ),
-      );
+          postedBalance.isAcceptableOrUnknown(
+              data['posted_balance']!, _postedBalanceMeta));
     } else if (isInserting) {
       context.missing(_postedBalanceMeta);
     }
     if (data.containsKey('as_of')) {
       context.handle(
-        _asOfMeta,
-        asOf.isAcceptableOrUnknown(data['as_of']!, _asOfMeta),
-      );
+          _asOfMeta, asOf.isAcceptableOrUnknown(data['as_of']!, _asOfMeta));
     } else if (isInserting) {
       context.missing(_asOfMeta);
     }
@@ -4421,18 +3827,12 @@ class LocalCustomerBalances extends Table
   LocalCustomerBalance map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalCustomerBalance(
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      postedBalance: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}posted_balance'],
-      )!,
-      asOf: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}as_of'],
-      )!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      postedBalance: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}posted_balance'])!,
+      asOf: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}as_of'])!,
     );
   }
 
@@ -4452,11 +3852,10 @@ class LocalCustomerBalance extends DataClass
   final String customerId;
   final int postedBalance;
   final int asOf;
-  const LocalCustomerBalance({
-    required this.customerId,
-    required this.postedBalance,
-    required this.asOf,
-  });
+  const LocalCustomerBalance(
+      {required this.customerId,
+      required this.postedBalance,
+      required this.asOf});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4474,10 +3873,8 @@ class LocalCustomerBalance extends DataClass
     );
   }
 
-  factory LocalCustomerBalance.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalCustomerBalance.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalCustomerBalance(
       customerId: serializer.fromJson<String>(json['customer_id']),
@@ -4495,20 +3892,17 @@ class LocalCustomerBalance extends DataClass
     };
   }
 
-  LocalCustomerBalance copyWith({
-    String? customerId,
-    int? postedBalance,
-    int? asOf,
-  }) => LocalCustomerBalance(
-    customerId: customerId ?? this.customerId,
-    postedBalance: postedBalance ?? this.postedBalance,
-    asOf: asOf ?? this.asOf,
-  );
+  LocalCustomerBalance copyWith(
+          {String? customerId, int? postedBalance, int? asOf}) =>
+      LocalCustomerBalance(
+        customerId: customerId ?? this.customerId,
+        postedBalance: postedBalance ?? this.postedBalance,
+        asOf: asOf ?? this.asOf,
+      );
   LocalCustomerBalance copyWithCompanion(LocalCustomerBalancesCompanion data) {
     return LocalCustomerBalance(
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       postedBalance: data.postedBalance.present
           ? data.postedBalance.value
           : this.postedBalance,
@@ -4554,9 +3948,9 @@ class LocalCustomerBalancesCompanion
     required int postedBalance,
     required int asOf,
     this.rowid = const Value.absent(),
-  }) : customerId = Value(customerId),
-       postedBalance = Value(postedBalance),
-       asOf = Value(asOf);
+  })  : customerId = Value(customerId),
+        postedBalance = Value(postedBalance),
+        asOf = Value(asOf);
   static Insertable<LocalCustomerBalance> custom({
     Expression<String>? customerId,
     Expression<int>? postedBalance,
@@ -4571,12 +3965,11 @@ class LocalCustomerBalancesCompanion
     });
   }
 
-  LocalCustomerBalancesCompanion copyWith({
-    Value<String>? customerId,
-    Value<int>? postedBalance,
-    Value<int>? asOf,
-    Value<int>? rowid,
-  }) {
+  LocalCustomerBalancesCompanion copyWith(
+      {Value<String>? customerId,
+      Value<int>? postedBalance,
+      Value<int>? asOf,
+      Value<int>? rowid}) {
     return LocalCustomerBalancesCompanion(
       customerId: customerId ?? this.customerId,
       postedBalance: postedBalance ?? this.postedBalance,
@@ -4623,83 +4016,52 @@ class LocalCustomerHistory extends Table
   LocalCustomerHistory(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'kind', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
-    'occurredAt',
-  );
+      'amount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _occurredAtMeta =
+      const VerificationMeta('occurredAt');
   late final GeneratedColumn<int> occurredAt = GeneratedColumn<int>(
-    'occurred_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _linesJsonMeta = const VerificationMeta(
-    'linesJson',
-  );
+      'occurred_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _linesJsonMeta =
+      const VerificationMeta('linesJson');
   late final GeneratedColumn<String> linesJson = GeneratedColumn<String>(
-    'lines_json',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'lines_json', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    customerId,
-    kind,
-    number,
-    amount,
-    occurredAt,
-    linesJson,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, customerId, kind, number, amount, occurredAt, linesJson];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4707,9 +4069,8 @@ class LocalCustomerHistory extends Table
   static const String $name = 'local_customer_history';
   @override
   VerificationContext validateIntegrity(
-    Insertable<LocalCustomerHistoryData> instance, {
-    bool isInserting = false,
-  }) {
+      Insertable<LocalCustomerHistoryData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -4719,49 +4080,41 @@ class LocalCustomerHistory extends Table
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('kind')) {
       context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
     } else if (isInserting) {
       context.missing(_amountMeta);
     }
     if (data.containsKey('occurred_at')) {
       context.handle(
-        _occurredAtMeta,
-        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
-      );
+          _occurredAtMeta,
+          occurredAt.isAcceptableOrUnknown(
+              data['occurred_at']!, _occurredAtMeta));
     } else if (isInserting) {
       context.missing(_occurredAtMeta);
     }
     if (data.containsKey('lines_json')) {
-      context.handle(
-        _linesJsonMeta,
-        linesJson.isAcceptableOrUnknown(data['lines_json']!, _linesJsonMeta),
-      );
+      context.handle(_linesJsonMeta,
+          linesJson.isAcceptableOrUnknown(data['lines_json']!, _linesJsonMeta));
     }
     return context;
   }
@@ -4769,40 +4122,24 @@ class LocalCustomerHistory extends Table
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  LocalCustomerHistoryData map(
-    Map<String, dynamic> data, {
-    String? tablePrefix,
-  }) {
+  LocalCustomerHistoryData map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalCustomerHistoryData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}amount'],
-      )!,
-      occurredAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}occurred_at'],
-      )!,
-      linesJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lines_json'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount'])!,
+      occurredAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}occurred_at'])!,
+      linesJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lines_json']),
     );
   }
 
@@ -4826,15 +4163,14 @@ class LocalCustomerHistoryData extends DataClass
   final int amount;
   final int occurredAt;
   final String? linesJson;
-  const LocalCustomerHistoryData({
-    required this.id,
-    required this.customerId,
-    required this.kind,
-    required this.number,
-    required this.amount,
-    required this.occurredAt,
-    this.linesJson,
-  });
+  const LocalCustomerHistoryData(
+      {required this.id,
+      required this.customerId,
+      required this.kind,
+      required this.number,
+      required this.amount,
+      required this.occurredAt,
+      this.linesJson});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4864,10 +4200,8 @@ class LocalCustomerHistoryData extends DataClass
     );
   }
 
-  factory LocalCustomerHistoryData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalCustomerHistoryData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalCustomerHistoryData(
       id: serializer.fromJson<String>(json['id']),
@@ -4893,37 +4227,34 @@ class LocalCustomerHistoryData extends DataClass
     };
   }
 
-  LocalCustomerHistoryData copyWith({
-    String? id,
-    String? customerId,
-    String? kind,
-    String? number,
-    int? amount,
-    int? occurredAt,
-    Value<String?> linesJson = const Value.absent(),
-  }) => LocalCustomerHistoryData(
-    id: id ?? this.id,
-    customerId: customerId ?? this.customerId,
-    kind: kind ?? this.kind,
-    number: number ?? this.number,
-    amount: amount ?? this.amount,
-    occurredAt: occurredAt ?? this.occurredAt,
-    linesJson: linesJson.present ? linesJson.value : this.linesJson,
-  );
+  LocalCustomerHistoryData copyWith(
+          {String? id,
+          String? customerId,
+          String? kind,
+          String? number,
+          int? amount,
+          int? occurredAt,
+          Value<String?> linesJson = const Value.absent()}) =>
+      LocalCustomerHistoryData(
+        id: id ?? this.id,
+        customerId: customerId ?? this.customerId,
+        kind: kind ?? this.kind,
+        number: number ?? this.number,
+        amount: amount ?? this.amount,
+        occurredAt: occurredAt ?? this.occurredAt,
+        linesJson: linesJson.present ? linesJson.value : this.linesJson,
+      );
   LocalCustomerHistoryData copyWithCompanion(
-    LocalCustomerHistoryCompanion data,
-  ) {
+      LocalCustomerHistoryCompanion data) {
     return LocalCustomerHistoryData(
       id: data.id.present ? data.id.value : this.id,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       kind: data.kind.present ? data.kind.value : this.kind,
       number: data.number.present ? data.number.value : this.number,
       amount: data.amount.present ? data.amount.value : this.amount,
-      occurredAt: data.occurredAt.present
-          ? data.occurredAt.value
-          : this.occurredAt,
+      occurredAt:
+          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
       linesJson: data.linesJson.present ? data.linesJson.value : this.linesJson,
     );
   }
@@ -4987,12 +4318,12 @@ class LocalCustomerHistoryCompanion
     required int occurredAt,
     this.linesJson = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       customerId = Value(customerId),
-       kind = Value(kind),
-       number = Value(number),
-       amount = Value(amount),
-       occurredAt = Value(occurredAt);
+  })  : id = Value(id),
+        customerId = Value(customerId),
+        kind = Value(kind),
+        number = Value(number),
+        amount = Value(amount),
+        occurredAt = Value(occurredAt);
   static Insertable<LocalCustomerHistoryData> custom({
     Expression<String>? id,
     Expression<String>? customerId,
@@ -5015,16 +4346,15 @@ class LocalCustomerHistoryCompanion
     });
   }
 
-  LocalCustomerHistoryCompanion copyWith({
-    Value<String>? id,
-    Value<String>? customerId,
-    Value<String>? kind,
-    Value<String>? number,
-    Value<int>? amount,
-    Value<int>? occurredAt,
-    Value<String?>? linesJson,
-    Value<int>? rowid,
-  }) {
+  LocalCustomerHistoryCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? customerId,
+      Value<String>? kind,
+      Value<String>? number,
+      Value<int>? amount,
+      Value<int>? occurredAt,
+      Value<String?>? linesJson,
+      Value<int>? rowid}) {
     return LocalCustomerHistoryCompanion(
       id: id ?? this.id,
       customerId: customerId ?? this.customerId,
@@ -5091,31 +4421,22 @@ class LocalExpenseCategories extends Table
   LocalExpenseCategories(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _nameArMeta = const VerificationMeta('nameAr');
   late final GeneratedColumn<String> nameAr = GeneratedColumn<String>(
-    'name_ar',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name_ar', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
   late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
-    'name_en',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'name_en', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [id, nameAr, nameEn];
   @override
@@ -5125,9 +4446,8 @@ class LocalExpenseCategories extends Table
   static const String $name = 'local_expense_categories';
   @override
   VerificationContext validateIntegrity(
-    Insertable<LocalExpenseCategory> instance, {
-    bool isInserting = false,
-  }) {
+      Insertable<LocalExpenseCategory> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -5136,18 +4456,14 @@ class LocalExpenseCategories extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('name_ar')) {
-      context.handle(
-        _nameArMeta,
-        nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta),
-      );
+      context.handle(_nameArMeta,
+          nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta));
     } else if (isInserting) {
       context.missing(_nameArMeta);
     }
     if (data.containsKey('name_en')) {
-      context.handle(
-        _nameEnMeta,
-        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
-      );
+      context.handle(_nameEnMeta,
+          nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta));
     }
     return context;
   }
@@ -5158,18 +4474,12 @@ class LocalExpenseCategories extends Table
   LocalExpenseCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalExpenseCategory(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      nameAr: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_ar'],
-      )!,
-      nameEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_en'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      nameAr: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_ar'])!,
+      nameEn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name_en']),
     );
   }
 
@@ -5189,11 +4499,8 @@ class LocalExpenseCategory extends DataClass
   final String id;
   final String nameAr;
   final String? nameEn;
-  const LocalExpenseCategory({
-    required this.id,
-    required this.nameAr,
-    this.nameEn,
-  });
+  const LocalExpenseCategory(
+      {required this.id, required this.nameAr, this.nameEn});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5209,16 +4516,13 @@ class LocalExpenseCategory extends DataClass
     return LocalExpenseCategoriesCompanion(
       id: Value(id),
       nameAr: Value(nameAr),
-      nameEn: nameEn == null && nullToAbsent
-          ? const Value.absent()
-          : Value(nameEn),
+      nameEn:
+          nameEn == null && nullToAbsent ? const Value.absent() : Value(nameEn),
     );
   }
 
-  factory LocalExpenseCategory.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalExpenseCategory.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalExpenseCategory(
       id: serializer.fromJson<String>(json['id']),
@@ -5236,15 +4540,15 @@ class LocalExpenseCategory extends DataClass
     };
   }
 
-  LocalExpenseCategory copyWith({
-    String? id,
-    String? nameAr,
-    Value<String?> nameEn = const Value.absent(),
-  }) => LocalExpenseCategory(
-    id: id ?? this.id,
-    nameAr: nameAr ?? this.nameAr,
-    nameEn: nameEn.present ? nameEn.value : this.nameEn,
-  );
+  LocalExpenseCategory copyWith(
+          {String? id,
+          String? nameAr,
+          Value<String?> nameEn = const Value.absent()}) =>
+      LocalExpenseCategory(
+        id: id ?? this.id,
+        nameAr: nameAr ?? this.nameAr,
+        nameEn: nameEn.present ? nameEn.value : this.nameEn,
+      );
   LocalExpenseCategory copyWithCompanion(LocalExpenseCategoriesCompanion data) {
     return LocalExpenseCategory(
       id: data.id.present ? data.id.value : this.id,
@@ -5291,8 +4595,8 @@ class LocalExpenseCategoriesCompanion
     required String nameAr,
     this.nameEn = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       nameAr = Value(nameAr);
+  })  : id = Value(id),
+        nameAr = Value(nameAr);
   static Insertable<LocalExpenseCategory> custom({
     Expression<String>? id,
     Expression<String>? nameAr,
@@ -5307,12 +4611,11 @@ class LocalExpenseCategoriesCompanion
     });
   }
 
-  LocalExpenseCategoriesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? nameAr,
-    Value<String?>? nameEn,
-    Value<int>? rowid,
-  }) {
+  LocalExpenseCategoriesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? nameAr,
+      Value<String?>? nameEn,
+      Value<int>? rowid}) {
     return LocalExpenseCategoriesCompanion(
       id: id ?? this.id,
       nameAr: nameAr ?? this.nameAr,
@@ -5358,22 +4661,16 @@ class LocalRoutes extends Table with TableInfo<LocalRoutes, LocalRoute> {
   LocalRoutes(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [id, name];
   @override
@@ -5382,10 +4679,8 @@ class LocalRoutes extends Table with TableInfo<LocalRoutes, LocalRoute> {
   String get actualTableName => $name;
   static const String $name = 'local_routes';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalRoute> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalRoute> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -5395,9 +4690,7 @@ class LocalRoutes extends Table with TableInfo<LocalRoutes, LocalRoute> {
     }
     if (data.containsKey('name')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
@@ -5410,14 +4703,10 @@ class LocalRoutes extends Table with TableInfo<LocalRoutes, LocalRoute> {
   LocalRoute map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalRoute(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
     );
   }
 
@@ -5445,13 +4734,14 @@ class LocalRoute extends DataClass implements Insertable<LocalRoute> {
   }
 
   LocalRoutesCompanion toCompanion(bool nullToAbsent) {
-    return LocalRoutesCompanion(id: Value(id), name: Value(name));
+    return LocalRoutesCompanion(
+      id: Value(id),
+      name: Value(name),
+    );
   }
 
-  factory LocalRoute.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalRoute.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalRoute(
       id: serializer.fromJson<String>(json['id']),
@@ -5467,8 +4757,10 @@ class LocalRoute extends DataClass implements Insertable<LocalRoute> {
     };
   }
 
-  LocalRoute copyWith({String? id, String? name}) =>
-      LocalRoute(id: id ?? this.id, name: name ?? this.name);
+  LocalRoute copyWith({String? id, String? name}) => LocalRoute(
+        id: id ?? this.id,
+        name: name ?? this.name,
+      );
   LocalRoute copyWithCompanion(LocalRoutesCompanion data) {
     return LocalRoute(
       id: data.id.present ? data.id.value : this.id,
@@ -5506,8 +4798,8 @@ class LocalRoutesCompanion extends UpdateCompanion<LocalRoute> {
     required String id,
     required String name,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       name = Value(name);
+  })  : id = Value(id),
+        name = Value(name);
   static Insertable<LocalRoute> custom({
     Expression<String>? id,
     Expression<String>? name,
@@ -5520,11 +4812,8 @@ class LocalRoutesCompanion extends UpdateCompanion<LocalRoute> {
     });
   }
 
-  LocalRoutesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? name,
-    Value<int>? rowid,
-  }) {
+  LocalRoutesCompanion copyWith(
+      {Value<String>? id, Value<String>? name, Value<int>? rowid}) {
     return LocalRoutesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -5564,39 +4853,27 @@ class LocalRouteCustomers extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   LocalRouteCustomers(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _routeIdMeta = const VerificationMeta(
-    'routeId',
-  );
+  static const VerificationMeta _routeIdMeta =
+      const VerificationMeta('routeId');
   late final GeneratedColumn<String> routeId = GeneratedColumn<String>(
-    'route_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'route_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _visitOrderMeta = const VerificationMeta(
-    'visitOrder',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _visitOrderMeta =
+      const VerificationMeta('visitOrder');
   late final GeneratedColumn<int> visitOrder = GeneratedColumn<int>(
-    'visit_order',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'visit_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [routeId, customerId, visitOrder];
   @override
@@ -5605,33 +4882,29 @@ class LocalRouteCustomers extends Table
   String get actualTableName => $name;
   static const String $name = 'local_route_customers';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalRouteCustomer> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalRouteCustomer> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('route_id')) {
-      context.handle(
-        _routeIdMeta,
-        routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta),
-      );
+      context.handle(_routeIdMeta,
+          routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta));
     } else if (isInserting) {
       context.missing(_routeIdMeta);
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('visit_order')) {
       context.handle(
-        _visitOrderMeta,
-        visitOrder.isAcceptableOrUnknown(data['visit_order']!, _visitOrderMeta),
-      );
+          _visitOrderMeta,
+          visitOrder.isAcceptableOrUnknown(
+              data['visit_order']!, _visitOrderMeta));
     } else if (isInserting) {
       context.missing(_visitOrderMeta);
     }
@@ -5644,18 +4917,12 @@ class LocalRouteCustomers extends Table
   LocalRouteCustomer map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalRouteCustomer(
-      routeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}route_id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      visitOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}visit_order'],
-      )!,
+      routeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}route_id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      visitOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}visit_order'])!,
     );
   }
 
@@ -5667,9 +4934,8 @@ class LocalRouteCustomers extends Table
   @override
   bool get isStrict => true;
   @override
-  List<String> get customConstraints => const [
-    'PRIMARY KEY (route_id, customer_id)',
-  ];
+  List<String> get customConstraints =>
+      const ['PRIMARY KEY(route_id, customer_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -5679,11 +4945,10 @@ class LocalRouteCustomer extends DataClass
   final String routeId;
   final String customerId;
   final int visitOrder;
-  const LocalRouteCustomer({
-    required this.routeId,
-    required this.customerId,
-    required this.visitOrder,
-  });
+  const LocalRouteCustomer(
+      {required this.routeId,
+      required this.customerId,
+      required this.visitOrder});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5701,10 +4966,8 @@ class LocalRouteCustomer extends DataClass
     );
   }
 
-  factory LocalRouteCustomer.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalRouteCustomer.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalRouteCustomer(
       routeId: serializer.fromJson<String>(json['route_id']),
@@ -5722,24 +4985,20 @@ class LocalRouteCustomer extends DataClass
     };
   }
 
-  LocalRouteCustomer copyWith({
-    String? routeId,
-    String? customerId,
-    int? visitOrder,
-  }) => LocalRouteCustomer(
-    routeId: routeId ?? this.routeId,
-    customerId: customerId ?? this.customerId,
-    visitOrder: visitOrder ?? this.visitOrder,
-  );
+  LocalRouteCustomer copyWith(
+          {String? routeId, String? customerId, int? visitOrder}) =>
+      LocalRouteCustomer(
+        routeId: routeId ?? this.routeId,
+        customerId: customerId ?? this.customerId,
+        visitOrder: visitOrder ?? this.visitOrder,
+      );
   LocalRouteCustomer copyWithCompanion(LocalRouteCustomersCompanion data) {
     return LocalRouteCustomer(
       routeId: data.routeId.present ? data.routeId.value : this.routeId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
-      visitOrder: data.visitOrder.present
-          ? data.visitOrder.value
-          : this.visitOrder,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
+      visitOrder:
+          data.visitOrder.present ? data.visitOrder.value : this.visitOrder,
     );
   }
 
@@ -5780,9 +5039,9 @@ class LocalRouteCustomersCompanion extends UpdateCompanion<LocalRouteCustomer> {
     required String customerId,
     required int visitOrder,
     this.rowid = const Value.absent(),
-  }) : routeId = Value(routeId),
-       customerId = Value(customerId),
-       visitOrder = Value(visitOrder);
+  })  : routeId = Value(routeId),
+        customerId = Value(customerId),
+        visitOrder = Value(visitOrder);
   static Insertable<LocalRouteCustomer> custom({
     Expression<String>? routeId,
     Expression<String>? customerId,
@@ -5797,12 +5056,11 @@ class LocalRouteCustomersCompanion extends UpdateCompanion<LocalRouteCustomer> {
     });
   }
 
-  LocalRouteCustomersCompanion copyWith({
-    Value<String>? routeId,
-    Value<String>? customerId,
-    Value<int>? visitOrder,
-    Value<int>? rowid,
-  }) {
+  LocalRouteCustomersCompanion copyWith(
+      {Value<String>? routeId,
+      Value<String>? customerId,
+      Value<int>? visitOrder,
+      Value<int>? rowid}) {
     return LocalRouteCustomersCompanion(
       routeId: routeId ?? this.routeId,
       customerId: customerId ?? this.customerId,
@@ -5848,83 +5106,54 @@ class LocalTrips extends Table with TableInfo<LocalTrips, LocalTrip> {
   LocalTrips(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _routeIdMeta = const VerificationMeta(
-    'routeId',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _routeIdMeta =
+      const VerificationMeta('routeId');
   late final GeneratedColumn<String> routeId = GeneratedColumn<String>(
-    'route_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _scheduledDateMeta = const VerificationMeta(
-    'scheduledDate',
-  );
+      'route_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _scheduledDateMeta =
+      const VerificationMeta('scheduledDate');
   late final GeneratedColumn<String> scheduledDate = GeneratedColumn<String>(
-    'scheduled_date',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'scheduled_date', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _customersJsonMeta = const VerificationMeta(
-    'customersJson',
-  );
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _customersJsonMeta =
+      const VerificationMeta('customersJson');
   late final GeneratedColumn<String> customersJson = GeneratedColumn<String>(
-    'customers_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'customers_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    routeId,
-    scheduledDate,
-    status,
-    customersJson,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, number, routeId, scheduledDate, status, customersJson];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_trips';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalTrip> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalTrip> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -5933,46 +5162,34 @@ class LocalTrips extends Table with TableInfo<LocalTrips, LocalTrip> {
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('route_id')) {
-      context.handle(
-        _routeIdMeta,
-        routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta),
-      );
+      context.handle(_routeIdMeta,
+          routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta));
     }
     if (data.containsKey('scheduled_date')) {
       context.handle(
-        _scheduledDateMeta,
-        scheduledDate.isAcceptableOrUnknown(
-          data['scheduled_date']!,
           _scheduledDateMeta,
-        ),
-      );
+          scheduledDate.isAcceptableOrUnknown(
+              data['scheduled_date']!, _scheduledDateMeta));
     } else if (isInserting) {
       context.missing(_scheduledDateMeta);
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
     if (data.containsKey('customers_json')) {
       context.handle(
-        _customersJsonMeta,
-        customersJson.isAcceptableOrUnknown(
-          data['customers_json']!,
           _customersJsonMeta,
-        ),
-      );
+          customersJson.isAcceptableOrUnknown(
+              data['customers_json']!, _customersJsonMeta));
     } else if (isInserting) {
       context.missing(_customersJsonMeta);
     }
@@ -5985,30 +5202,18 @@ class LocalTrips extends Table with TableInfo<LocalTrips, LocalTrip> {
   LocalTrip map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalTrip(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      routeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}route_id'],
-      ),
-      scheduledDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}scheduled_date'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
-      customersJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customers_json'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      routeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}route_id']),
+      scheduledDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}scheduled_date'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      customersJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customers_json'])!,
     );
   }
 
@@ -6030,14 +5235,13 @@ class LocalTrip extends DataClass implements Insertable<LocalTrip> {
   final String scheduledDate;
   final String status;
   final String customersJson;
-  const LocalTrip({
-    required this.id,
-    required this.number,
-    this.routeId,
-    required this.scheduledDate,
-    required this.status,
-    required this.customersJson,
-  });
+  const LocalTrip(
+      {required this.id,
+      required this.number,
+      this.routeId,
+      required this.scheduledDate,
+      required this.status,
+      required this.customersJson});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -6065,10 +5269,8 @@ class LocalTrip extends DataClass implements Insertable<LocalTrip> {
     );
   }
 
-  factory LocalTrip.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalTrip.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalTrip(
       id: serializer.fromJson<String>(json['id']),
@@ -6092,21 +5294,21 @@ class LocalTrip extends DataClass implements Insertable<LocalTrip> {
     };
   }
 
-  LocalTrip copyWith({
-    String? id,
-    String? number,
-    Value<String?> routeId = const Value.absent(),
-    String? scheduledDate,
-    String? status,
-    String? customersJson,
-  }) => LocalTrip(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    routeId: routeId.present ? routeId.value : this.routeId,
-    scheduledDate: scheduledDate ?? this.scheduledDate,
-    status: status ?? this.status,
-    customersJson: customersJson ?? this.customersJson,
-  );
+  LocalTrip copyWith(
+          {String? id,
+          String? number,
+          Value<String?> routeId = const Value.absent(),
+          String? scheduledDate,
+          String? status,
+          String? customersJson}) =>
+      LocalTrip(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        routeId: routeId.present ? routeId.value : this.routeId,
+        scheduledDate: scheduledDate ?? this.scheduledDate,
+        status: status ?? this.status,
+        customersJson: customersJson ?? this.customersJson,
+      );
   LocalTrip copyWithCompanion(LocalTripsCompanion data) {
     return LocalTrip(
       id: data.id.present ? data.id.value : this.id,
@@ -6175,11 +5377,11 @@ class LocalTripsCompanion extends UpdateCompanion<LocalTrip> {
     required String status,
     required String customersJson,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       scheduledDate = Value(scheduledDate),
-       status = Value(status),
-       customersJson = Value(customersJson);
+  })  : id = Value(id),
+        number = Value(number),
+        scheduledDate = Value(scheduledDate),
+        status = Value(status),
+        customersJson = Value(customersJson);
   static Insertable<LocalTrip> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -6200,15 +5402,14 @@ class LocalTripsCompanion extends UpdateCompanion<LocalTrip> {
     });
   }
 
-  LocalTripsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String?>? routeId,
-    Value<String>? scheduledDate,
-    Value<String>? status,
-    Value<String>? customersJson,
-    Value<int>? rowid,
-  }) {
+  LocalTripsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String?>? routeId,
+      Value<String>? scheduledDate,
+      Value<String>? status,
+      Value<String>? customersJson,
+      Value<int>? rowid}) {
     return LocalTripsCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -6270,81 +5471,53 @@ class LocalDispatchOrders extends Table
   LocalDispatchOrders(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
   late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
-    'trip_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'trip_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _itemsJsonMeta = const VerificationMeta(
-    'itemsJson',
-  );
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _itemsJsonMeta =
+      const VerificationMeta('itemsJson');
   late final GeneratedColumn<String> itemsJson = GeneratedColumn<String>(
-    'items_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _confirmedAtMeta = const VerificationMeta(
-    'confirmedAt',
-  );
+      'items_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _confirmedAtMeta =
+      const VerificationMeta('confirmedAt');
   late final GeneratedColumn<int> confirmedAt = GeneratedColumn<int>(
-    'confirmed_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'confirmed_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    tripId,
-    status,
-    itemsJson,
-    confirmedAt,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, number, tripId, status, itemsJson, confirmedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_dispatch_orders';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalDispatchOrder> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalDispatchOrder> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -6353,45 +5526,34 @@ class LocalDispatchOrders extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('trip_id')) {
-      context.handle(
-        _tripIdMeta,
-        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
-      );
+      context.handle(_tripIdMeta,
+          tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta));
     } else if (isInserting) {
       context.missing(_tripIdMeta);
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
     if (data.containsKey('items_json')) {
-      context.handle(
-        _itemsJsonMeta,
-        itemsJson.isAcceptableOrUnknown(data['items_json']!, _itemsJsonMeta),
-      );
+      context.handle(_itemsJsonMeta,
+          itemsJson.isAcceptableOrUnknown(data['items_json']!, _itemsJsonMeta));
     } else if (isInserting) {
       context.missing(_itemsJsonMeta);
     }
     if (data.containsKey('confirmed_at')) {
       context.handle(
-        _confirmedAtMeta,
-        confirmedAt.isAcceptableOrUnknown(
-          data['confirmed_at']!,
           _confirmedAtMeta,
-        ),
-      );
+          confirmedAt.isAcceptableOrUnknown(
+              data['confirmed_at']!, _confirmedAtMeta));
     }
     return context;
   }
@@ -6402,30 +5564,18 @@ class LocalDispatchOrders extends Table
   LocalDispatchOrder map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalDispatchOrder(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      tripId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}trip_id'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
-      itemsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}items_json'],
-      )!,
-      confirmedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}confirmed_at'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      tripId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}trip_id'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      itemsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}items_json'])!,
+      confirmedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}confirmed_at']),
     );
   }
 
@@ -6448,14 +5598,13 @@ class LocalDispatchOrder extends DataClass
   final String status;
   final String itemsJson;
   final int? confirmedAt;
-  const LocalDispatchOrder({
-    required this.id,
-    required this.number,
-    required this.tripId,
-    required this.status,
-    required this.itemsJson,
-    this.confirmedAt,
-  });
+  const LocalDispatchOrder(
+      {required this.id,
+      required this.number,
+      required this.tripId,
+      required this.status,
+      required this.itemsJson,
+      this.confirmedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -6483,10 +5632,8 @@ class LocalDispatchOrder extends DataClass
     );
   }
 
-  factory LocalDispatchOrder.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalDispatchOrder.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalDispatchOrder(
       id: serializer.fromJson<String>(json['id']),
@@ -6510,21 +5657,21 @@ class LocalDispatchOrder extends DataClass
     };
   }
 
-  LocalDispatchOrder copyWith({
-    String? id,
-    String? number,
-    String? tripId,
-    String? status,
-    String? itemsJson,
-    Value<int?> confirmedAt = const Value.absent(),
-  }) => LocalDispatchOrder(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    tripId: tripId ?? this.tripId,
-    status: status ?? this.status,
-    itemsJson: itemsJson ?? this.itemsJson,
-    confirmedAt: confirmedAt.present ? confirmedAt.value : this.confirmedAt,
-  );
+  LocalDispatchOrder copyWith(
+          {String? id,
+          String? number,
+          String? tripId,
+          String? status,
+          String? itemsJson,
+          Value<int?> confirmedAt = const Value.absent()}) =>
+      LocalDispatchOrder(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        tripId: tripId ?? this.tripId,
+        status: status ?? this.status,
+        itemsJson: itemsJson ?? this.itemsJson,
+        confirmedAt: confirmedAt.present ? confirmedAt.value : this.confirmedAt,
+      );
   LocalDispatchOrder copyWithCompanion(LocalDispatchOrdersCompanion data) {
     return LocalDispatchOrder(
       id: data.id.present ? data.id.value : this.id,
@@ -6532,9 +5679,8 @@ class LocalDispatchOrder extends DataClass
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       status: data.status.present ? data.status.value : this.status,
       itemsJson: data.itemsJson.present ? data.itemsJson.value : this.itemsJson,
-      confirmedAt: data.confirmedAt.present
-          ? data.confirmedAt.value
-          : this.confirmedAt,
+      confirmedAt:
+          data.confirmedAt.present ? data.confirmedAt.value : this.confirmedAt,
     );
   }
 
@@ -6591,11 +5737,11 @@ class LocalDispatchOrdersCompanion extends UpdateCompanion<LocalDispatchOrder> {
     required String itemsJson,
     this.confirmedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       tripId = Value(tripId),
-       status = Value(status),
-       itemsJson = Value(itemsJson);
+  })  : id = Value(id),
+        number = Value(number),
+        tripId = Value(tripId),
+        status = Value(status),
+        itemsJson = Value(itemsJson);
   static Insertable<LocalDispatchOrder> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -6616,15 +5762,14 @@ class LocalDispatchOrdersCompanion extends UpdateCompanion<LocalDispatchOrder> {
     });
   }
 
-  LocalDispatchOrdersCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String>? tripId,
-    Value<String>? status,
-    Value<String>? itemsJson,
-    Value<int?>? confirmedAt,
-    Value<int>? rowid,
-  }) {
+  LocalDispatchOrdersCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String>? tripId,
+      Value<String>? status,
+      Value<String>? itemsJson,
+      Value<int?>? confirmedAt,
+      Value<int>? rowid}) {
     return LocalDispatchOrdersCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -6686,119 +5831,85 @@ class LocalInventoryMovements extends Table
   LocalInventoryMovements(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
-    'type',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+      'type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _batchIdMeta = const VerificationMeta(
-    'batchId',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _batchIdMeta =
+      const VerificationMeta('batchId');
   late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
-    'batch_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'batch_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _bucketMeta = const VerificationMeta('bucket');
   late final GeneratedColumn<String> bucket = GeneratedColumn<String>(
-    'bucket',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (bucket IN (\'sellable\', \'damaged\', \'expired\', \'quarantine\'))',
-  );
-  static const VerificationMeta _qtyDeltaMeta = const VerificationMeta(
-    'qtyDelta',
-  );
+      'bucket', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (bucket IN (\'sellable\', \'damaged\', \'expired\', \'quarantine\'))');
+  static const VerificationMeta _qtyDeltaMeta =
+      const VerificationMeta('qtyDelta');
   late final GeneratedColumn<int> qtyDelta = GeneratedColumn<int>(
-    'qty_delta',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (qty_delta <> 0)',
-  );
-  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
-    'sourceType',
-  );
+      'qty_delta', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (qty_delta <> 0)');
+  static const VerificationMeta _sourceTypeMeta =
+      const VerificationMeta('sourceType');
   late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
-    'source_type',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
-    'sourceId',
-  );
+      'source_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _sourceIdMeta =
+      const VerificationMeta('sourceId');
   late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
-    'source_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'source_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _originMeta = const VerificationMeta('origin');
   late final GeneratedColumn<String> origin = GeneratedColumn<String>(
-    'origin',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (origin IN (\'server\', \'device\'))',
-  );
-  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
-    'occurredAt',
-  );
+      'origin', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (origin IN (\'server\', \'device\'))');
+  static const VerificationMeta _occurredAtMeta =
+      const VerificationMeta('occurredAt');
   late final GeneratedColumn<int> occurredAt = GeneratedColumn<int>(
-    'occurred_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'occurred_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    type,
-    productId,
-    batchId,
-    bucket,
-    qtyDelta,
-    sourceType,
-    sourceId,
-    origin,
-    occurredAt,
-  ];
+        id,
+        type,
+        productId,
+        batchId,
+        bucket,
+        qtyDelta,
+        sourceType,
+        sourceId,
+        origin,
+        occurredAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -6806,9 +5917,8 @@ class LocalInventoryMovements extends Table
   static const String $name = 'local_inventory_movements';
   @override
   VerificationContext validateIntegrity(
-    Insertable<LocalInventoryMovement> instance, {
-    bool isInserting = false,
-  }) {
+      Insertable<LocalInventoryMovement> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -6818,73 +5928,59 @@ class LocalInventoryMovements extends Table
     }
     if (data.containsKey('type')) {
       context.handle(
-        _typeMeta,
-        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
-      );
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('batch_id')) {
-      context.handle(
-        _batchIdMeta,
-        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
-      );
+      context.handle(_batchIdMeta,
+          batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta));
     } else if (isInserting) {
       context.missing(_batchIdMeta);
     }
     if (data.containsKey('bucket')) {
-      context.handle(
-        _bucketMeta,
-        bucket.isAcceptableOrUnknown(data['bucket']!, _bucketMeta),
-      );
+      context.handle(_bucketMeta,
+          bucket.isAcceptableOrUnknown(data['bucket']!, _bucketMeta));
     } else if (isInserting) {
       context.missing(_bucketMeta);
     }
     if (data.containsKey('qty_delta')) {
-      context.handle(
-        _qtyDeltaMeta,
-        qtyDelta.isAcceptableOrUnknown(data['qty_delta']!, _qtyDeltaMeta),
-      );
+      context.handle(_qtyDeltaMeta,
+          qtyDelta.isAcceptableOrUnknown(data['qty_delta']!, _qtyDeltaMeta));
     } else if (isInserting) {
       context.missing(_qtyDeltaMeta);
     }
     if (data.containsKey('source_type')) {
       context.handle(
-        _sourceTypeMeta,
-        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
-      );
+          _sourceTypeMeta,
+          sourceType.isAcceptableOrUnknown(
+              data['source_type']!, _sourceTypeMeta));
     } else if (isInserting) {
       context.missing(_sourceTypeMeta);
     }
     if (data.containsKey('source_id')) {
-      context.handle(
-        _sourceIdMeta,
-        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
-      );
+      context.handle(_sourceIdMeta,
+          sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta));
     } else if (isInserting) {
       context.missing(_sourceIdMeta);
     }
     if (data.containsKey('origin')) {
-      context.handle(
-        _originMeta,
-        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
-      );
+      context.handle(_originMeta,
+          origin.isAcceptableOrUnknown(data['origin']!, _originMeta));
     } else if (isInserting) {
       context.missing(_originMeta);
     }
     if (data.containsKey('occurred_at')) {
       context.handle(
-        _occurredAtMeta,
-        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
-      );
+          _occurredAtMeta,
+          occurredAt.isAcceptableOrUnknown(
+              data['occurred_at']!, _occurredAtMeta));
     } else if (isInserting) {
       context.missing(_occurredAtMeta);
     }
@@ -6897,46 +5993,26 @@ class LocalInventoryMovements extends Table
   LocalInventoryMovement map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalInventoryMovement(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      type: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}type'],
-      )!,
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      batchId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}batch_id'],
-      )!,
-      bucket: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bucket'],
-      )!,
-      qtyDelta: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}qty_delta'],
-      )!,
-      sourceType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_type'],
-      )!,
-      sourceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_id'],
-      )!,
-      origin: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}origin'],
-      )!,
-      occurredAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}occurred_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      batchId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_id'])!,
+      bucket: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bucket'])!,
+      qtyDelta: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}qty_delta'])!,
+      sourceType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_type'])!,
+      sourceId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_id'])!,
+      origin: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}origin'])!,
+      occurredAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}occurred_at'])!,
     );
   }
 
@@ -6963,18 +6039,17 @@ class LocalInventoryMovement extends DataClass
   final String sourceId;
   final String origin;
   final int occurredAt;
-  const LocalInventoryMovement({
-    required this.id,
-    required this.type,
-    required this.productId,
-    required this.batchId,
-    required this.bucket,
-    required this.qtyDelta,
-    required this.sourceType,
-    required this.sourceId,
-    required this.origin,
-    required this.occurredAt,
-  });
+  const LocalInventoryMovement(
+      {required this.id,
+      required this.type,
+      required this.productId,
+      required this.batchId,
+      required this.bucket,
+      required this.qtyDelta,
+      required this.sourceType,
+      required this.sourceId,
+      required this.origin,
+      required this.occurredAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -7006,10 +6081,8 @@ class LocalInventoryMovement extends DataClass
     );
   }
 
-  factory LocalInventoryMovement.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalInventoryMovement.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalInventoryMovement(
       id: serializer.fromJson<String>(json['id']),
@@ -7041,32 +6114,31 @@ class LocalInventoryMovement extends DataClass
     };
   }
 
-  LocalInventoryMovement copyWith({
-    String? id,
-    String? type,
-    String? productId,
-    String? batchId,
-    String? bucket,
-    int? qtyDelta,
-    String? sourceType,
-    String? sourceId,
-    String? origin,
-    int? occurredAt,
-  }) => LocalInventoryMovement(
-    id: id ?? this.id,
-    type: type ?? this.type,
-    productId: productId ?? this.productId,
-    batchId: batchId ?? this.batchId,
-    bucket: bucket ?? this.bucket,
-    qtyDelta: qtyDelta ?? this.qtyDelta,
-    sourceType: sourceType ?? this.sourceType,
-    sourceId: sourceId ?? this.sourceId,
-    origin: origin ?? this.origin,
-    occurredAt: occurredAt ?? this.occurredAt,
-  );
+  LocalInventoryMovement copyWith(
+          {String? id,
+          String? type,
+          String? productId,
+          String? batchId,
+          String? bucket,
+          int? qtyDelta,
+          String? sourceType,
+          String? sourceId,
+          String? origin,
+          int? occurredAt}) =>
+      LocalInventoryMovement(
+        id: id ?? this.id,
+        type: type ?? this.type,
+        productId: productId ?? this.productId,
+        batchId: batchId ?? this.batchId,
+        bucket: bucket ?? this.bucket,
+        qtyDelta: qtyDelta ?? this.qtyDelta,
+        sourceType: sourceType ?? this.sourceType,
+        sourceId: sourceId ?? this.sourceId,
+        origin: origin ?? this.origin,
+        occurredAt: occurredAt ?? this.occurredAt,
+      );
   LocalInventoryMovement copyWithCompanion(
-    LocalInventoryMovementsCompanion data,
-  ) {
+      LocalInventoryMovementsCompanion data) {
     return LocalInventoryMovement(
       id: data.id.present ? data.id.value : this.id,
       type: data.type.present ? data.type.value : this.type,
@@ -7074,14 +6146,12 @@ class LocalInventoryMovement extends DataClass
       batchId: data.batchId.present ? data.batchId.value : this.batchId,
       bucket: data.bucket.present ? data.bucket.value : this.bucket,
       qtyDelta: data.qtyDelta.present ? data.qtyDelta.value : this.qtyDelta,
-      sourceType: data.sourceType.present
-          ? data.sourceType.value
-          : this.sourceType,
+      sourceType:
+          data.sourceType.present ? data.sourceType.value : this.sourceType,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
       origin: data.origin.present ? data.origin.value : this.origin,
-      occurredAt: data.occurredAt.present
-          ? data.occurredAt.value
-          : this.occurredAt,
+      occurredAt:
+          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
     );
   }
 
@@ -7103,18 +6173,8 @@ class LocalInventoryMovement extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    type,
-    productId,
-    batchId,
-    bucket,
-    qtyDelta,
-    sourceType,
-    sourceId,
-    origin,
-    occurredAt,
-  );
+  int get hashCode => Object.hash(id, type, productId, batchId, bucket,
+      qtyDelta, sourceType, sourceId, origin, occurredAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7169,16 +6229,16 @@ class LocalInventoryMovementsCompanion
     required String origin,
     required int occurredAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       type = Value(type),
-       productId = Value(productId),
-       batchId = Value(batchId),
-       bucket = Value(bucket),
-       qtyDelta = Value(qtyDelta),
-       sourceType = Value(sourceType),
-       sourceId = Value(sourceId),
-       origin = Value(origin),
-       occurredAt = Value(occurredAt);
+  })  : id = Value(id),
+        type = Value(type),
+        productId = Value(productId),
+        batchId = Value(batchId),
+        bucket = Value(bucket),
+        qtyDelta = Value(qtyDelta),
+        sourceType = Value(sourceType),
+        sourceId = Value(sourceId),
+        origin = Value(origin),
+        occurredAt = Value(occurredAt);
   static Insertable<LocalInventoryMovement> custom({
     Expression<String>? id,
     Expression<String>? type,
@@ -7207,19 +6267,18 @@ class LocalInventoryMovementsCompanion
     });
   }
 
-  LocalInventoryMovementsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? type,
-    Value<String>? productId,
-    Value<String>? batchId,
-    Value<String>? bucket,
-    Value<int>? qtyDelta,
-    Value<String>? sourceType,
-    Value<String>? sourceId,
-    Value<String>? origin,
-    Value<int>? occurredAt,
-    Value<int>? rowid,
-  }) {
+  LocalInventoryMovementsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? type,
+      Value<String>? productId,
+      Value<String>? batchId,
+      Value<String>? bucket,
+      Value<int>? qtyDelta,
+      Value<String>? sourceType,
+      Value<String>? sourceId,
+      Value<String>? origin,
+      Value<int>? occurredAt,
+      Value<int>? rowid}) {
     return LocalInventoryMovementsCompanion(
       id: id ?? this.id,
       type: type ?? this.type,
@@ -7298,46 +6357,32 @@ class LocalStock extends Table with TableInfo<LocalStock, LocalStockData> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   LocalStock(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _batchIdMeta = const VerificationMeta(
-    'batchId',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _batchIdMeta =
+      const VerificationMeta('batchId');
   late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
-    'batch_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'batch_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _bucketMeta = const VerificationMeta('bucket');
   late final GeneratedColumn<String> bucket = GeneratedColumn<String>(
-    'bucket',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'bucket', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _qtyMeta = const VerificationMeta('qty');
   late final GeneratedColumn<int> qty = GeneratedColumn<int>(
-    'qty',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (qty >= 0)',
-  );
+      'qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (qty >= 0)');
   @override
   List<GeneratedColumn> get $columns => [productId, batchId, bucket, qty];
   @override
@@ -7346,41 +6391,31 @@ class LocalStock extends Table with TableInfo<LocalStock, LocalStockData> {
   String get actualTableName => $name;
   static const String $name = 'local_stock';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalStockData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalStockData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('batch_id')) {
-      context.handle(
-        _batchIdMeta,
-        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
-      );
+      context.handle(_batchIdMeta,
+          batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta));
     } else if (isInserting) {
       context.missing(_batchIdMeta);
     }
     if (data.containsKey('bucket')) {
-      context.handle(
-        _bucketMeta,
-        bucket.isAcceptableOrUnknown(data['bucket']!, _bucketMeta),
-      );
+      context.handle(_bucketMeta,
+          bucket.isAcceptableOrUnknown(data['bucket']!, _bucketMeta));
     } else if (isInserting) {
       context.missing(_bucketMeta);
     }
     if (data.containsKey('qty')) {
       context.handle(
-        _qtyMeta,
-        qty.isAcceptableOrUnknown(data['qty']!, _qtyMeta),
-      );
+          _qtyMeta, qty.isAcceptableOrUnknown(data['qty']!, _qtyMeta));
     } else if (isInserting) {
       context.missing(_qtyMeta);
     }
@@ -7393,22 +6428,14 @@ class LocalStock extends Table with TableInfo<LocalStock, LocalStockData> {
   LocalStockData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalStockData(
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      batchId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}batch_id'],
-      )!,
-      bucket: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bucket'],
-      )!,
-      qty: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}qty'],
-      )!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      batchId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_id'])!,
+      bucket: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bucket'])!,
+      qty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}qty'])!,
     );
   }
 
@@ -7420,9 +6447,8 @@ class LocalStock extends Table with TableInfo<LocalStock, LocalStockData> {
   @override
   bool get isStrict => true;
   @override
-  List<String> get customConstraints => const [
-    'PRIMARY KEY (product_id, batch_id, bucket)',
-  ];
+  List<String> get customConstraints =>
+      const ['PRIMARY KEY(product_id, batch_id, bucket)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -7432,12 +6458,11 @@ class LocalStockData extends DataClass implements Insertable<LocalStockData> {
   final String batchId;
   final String bucket;
   final int qty;
-  const LocalStockData({
-    required this.productId,
-    required this.batchId,
-    required this.bucket,
-    required this.qty,
-  });
+  const LocalStockData(
+      {required this.productId,
+      required this.batchId,
+      required this.bucket,
+      required this.qty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -7457,10 +6482,8 @@ class LocalStockData extends DataClass implements Insertable<LocalStockData> {
     );
   }
 
-  factory LocalStockData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalStockData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalStockData(
       productId: serializer.fromJson<String>(json['product_id']),
@@ -7480,17 +6503,14 @@ class LocalStockData extends DataClass implements Insertable<LocalStockData> {
     };
   }
 
-  LocalStockData copyWith({
-    String? productId,
-    String? batchId,
-    String? bucket,
-    int? qty,
-  }) => LocalStockData(
-    productId: productId ?? this.productId,
-    batchId: batchId ?? this.batchId,
-    bucket: bucket ?? this.bucket,
-    qty: qty ?? this.qty,
-  );
+  LocalStockData copyWith(
+          {String? productId, String? batchId, String? bucket, int? qty}) =>
+      LocalStockData(
+        productId: productId ?? this.productId,
+        batchId: batchId ?? this.batchId,
+        bucket: bucket ?? this.bucket,
+        qty: qty ?? this.qty,
+      );
   LocalStockData copyWithCompanion(LocalStockCompanion data) {
     return LocalStockData(
       productId: data.productId.present ? data.productId.value : this.productId,
@@ -7542,10 +6562,10 @@ class LocalStockCompanion extends UpdateCompanion<LocalStockData> {
     required String bucket,
     required int qty,
     this.rowid = const Value.absent(),
-  }) : productId = Value(productId),
-       batchId = Value(batchId),
-       bucket = Value(bucket),
-       qty = Value(qty);
+  })  : productId = Value(productId),
+        batchId = Value(batchId),
+        bucket = Value(bucket),
+        qty = Value(qty);
   static Insertable<LocalStockData> custom({
     Expression<String>? productId,
     Expression<String>? batchId,
@@ -7562,13 +6582,12 @@ class LocalStockCompanion extends UpdateCompanion<LocalStockData> {
     });
   }
 
-  LocalStockCompanion copyWith({
-    Value<String>? productId,
-    Value<String>? batchId,
-    Value<String>? bucket,
-    Value<int>? qty,
-    Value<int>? rowid,
-  }) {
+  LocalStockCompanion copyWith(
+      {Value<String>? productId,
+      Value<String>? batchId,
+      Value<String>? bucket,
+      Value<int>? qty,
+      Value<int>? rowid}) {
     return LocalStockCompanion(
       productId: productId ?? this.productId,
       batchId: batchId ?? this.batchId,
@@ -7619,149 +6638,105 @@ class LocalInvoices extends Table with TableInfo<LocalInvoices, LocalInvoice> {
   LocalInvoices(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
   late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
-    'trip_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _paymentTermsMeta = const VerificationMeta(
-    'paymentTerms',
-  );
+      'trip_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _paymentTermsMeta =
+      const VerificationMeta('paymentTerms');
   late final GeneratedColumn<String> paymentTerms = GeneratedColumn<String>(
-    'payment_terms',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _subtotalMeta = const VerificationMeta(
-    'subtotal',
-  );
+      'payment_terms', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _subtotalMeta =
+      const VerificationMeta('subtotal');
   late final GeneratedColumn<int> subtotal = GeneratedColumn<int>(
-    'subtotal',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _discountTotalMeta = const VerificationMeta(
-    'discountTotal',
-  );
+      'subtotal', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _discountTotalMeta =
+      const VerificationMeta('discountTotal');
   late final GeneratedColumn<int> discountTotal = GeneratedColumn<int>(
-    'discount_total',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _taxTotalMeta = const VerificationMeta(
-    'taxTotal',
-  );
+      'discount_total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _taxTotalMeta =
+      const VerificationMeta('taxTotal');
   late final GeneratedColumn<int> taxTotal = GeneratedColumn<int>(
-    'tax_total',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'tax_total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _totalMeta = const VerificationMeta('total');
   late final GeneratedColumn<int> total = GeneratedColumn<int>(
-    'total',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _paidMeta = const VerificationMeta('paid');
   late final GeneratedColumn<int> paid = GeneratedColumn<int>(
-    'paid',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
-    'issuedAt',
-  );
+      'paid', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _issuedAtMeta =
+      const VerificationMeta('issuedAt');
   late final GeneratedColumn<int> issuedAt = GeneratedColumn<int>(
-    'issued_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'issued_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    opId,
-    customerId,
-    tripId,
-    paymentTerms,
-    subtotal,
-    discountTotal,
-    taxTotal,
-    total,
-    paid,
-    issuedAt,
-  ];
+        id,
+        number,
+        opId,
+        customerId,
+        tripId,
+        paymentTerms,
+        subtotal,
+        discountTotal,
+        taxTotal,
+        total,
+        paid,
+        issuedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_invoices';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalInvoice> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalInvoice> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -7770,94 +6745,72 @@ class LocalInvoices extends Table with TableInfo<LocalInvoices, LocalInvoice> {
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('trip_id')) {
-      context.handle(
-        _tripIdMeta,
-        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
-      );
+      context.handle(_tripIdMeta,
+          tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta));
     }
     if (data.containsKey('payment_terms')) {
       context.handle(
-        _paymentTermsMeta,
-        paymentTerms.isAcceptableOrUnknown(
-          data['payment_terms']!,
           _paymentTermsMeta,
-        ),
-      );
+          paymentTerms.isAcceptableOrUnknown(
+              data['payment_terms']!, _paymentTermsMeta));
     } else if (isInserting) {
       context.missing(_paymentTermsMeta);
     }
     if (data.containsKey('subtotal')) {
-      context.handle(
-        _subtotalMeta,
-        subtotal.isAcceptableOrUnknown(data['subtotal']!, _subtotalMeta),
-      );
+      context.handle(_subtotalMeta,
+          subtotal.isAcceptableOrUnknown(data['subtotal']!, _subtotalMeta));
     } else if (isInserting) {
       context.missing(_subtotalMeta);
     }
     if (data.containsKey('discount_total')) {
       context.handle(
-        _discountTotalMeta,
-        discountTotal.isAcceptableOrUnknown(
-          data['discount_total']!,
           _discountTotalMeta,
-        ),
-      );
+          discountTotal.isAcceptableOrUnknown(
+              data['discount_total']!, _discountTotalMeta));
     } else if (isInserting) {
       context.missing(_discountTotalMeta);
     }
     if (data.containsKey('tax_total')) {
-      context.handle(
-        _taxTotalMeta,
-        taxTotal.isAcceptableOrUnknown(data['tax_total']!, _taxTotalMeta),
-      );
+      context.handle(_taxTotalMeta,
+          taxTotal.isAcceptableOrUnknown(data['tax_total']!, _taxTotalMeta));
     } else if (isInserting) {
       context.missing(_taxTotalMeta);
     }
     if (data.containsKey('total')) {
       context.handle(
-        _totalMeta,
-        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
-      );
+          _totalMeta, total.isAcceptableOrUnknown(data['total']!, _totalMeta));
     } else if (isInserting) {
       context.missing(_totalMeta);
     }
     if (data.containsKey('paid')) {
       context.handle(
-        _paidMeta,
-        paid.isAcceptableOrUnknown(data['paid']!, _paidMeta),
-      );
+          _paidMeta, paid.isAcceptableOrUnknown(data['paid']!, _paidMeta));
     } else if (isInserting) {
       context.missing(_paidMeta);
     }
     if (data.containsKey('issued_at')) {
-      context.handle(
-        _issuedAtMeta,
-        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
-      );
+      context.handle(_issuedAtMeta,
+          issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta));
     } else if (isInserting) {
       context.missing(_issuedAtMeta);
     }
@@ -7870,54 +6823,30 @@ class LocalInvoices extends Table with TableInfo<LocalInvoices, LocalInvoice> {
   LocalInvoice map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalInvoice(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      tripId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}trip_id'],
-      ),
-      paymentTerms: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payment_terms'],
-      )!,
-      subtotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}subtotal'],
-      )!,
-      discountTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}discount_total'],
-      )!,
-      taxTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tax_total'],
-      )!,
-      total: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}total'],
-      )!,
-      paid: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}paid'],
-      )!,
-      issuedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}issued_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      tripId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}trip_id']),
+      paymentTerms: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payment_terms'])!,
+      subtotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}subtotal'])!,
+      discountTotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}discount_total'])!,
+      taxTotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}tax_total'])!,
+      total: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total'])!,
+      paid: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}paid'])!,
+      issuedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}issued_at'])!,
     );
   }
 
@@ -7945,20 +6874,19 @@ class LocalInvoice extends DataClass implements Insertable<LocalInvoice> {
   final int total;
   final int paid;
   final int issuedAt;
-  const LocalInvoice({
-    required this.id,
-    required this.number,
-    required this.opId,
-    required this.customerId,
-    this.tripId,
-    required this.paymentTerms,
-    required this.subtotal,
-    required this.discountTotal,
-    required this.taxTotal,
-    required this.total,
-    required this.paid,
-    required this.issuedAt,
-  });
+  const LocalInvoice(
+      {required this.id,
+      required this.number,
+      required this.opId,
+      required this.customerId,
+      this.tripId,
+      required this.paymentTerms,
+      required this.subtotal,
+      required this.discountTotal,
+      required this.taxTotal,
+      required this.total,
+      required this.paid,
+      required this.issuedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -7985,9 +6913,8 @@ class LocalInvoice extends DataClass implements Insertable<LocalInvoice> {
       number: Value(number),
       opId: Value(opId),
       customerId: Value(customerId),
-      tripId: tripId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(tripId),
+      tripId:
+          tripId == null && nullToAbsent ? const Value.absent() : Value(tripId),
       paymentTerms: Value(paymentTerms),
       subtotal: Value(subtotal),
       discountTotal: Value(discountTotal),
@@ -7998,10 +6925,8 @@ class LocalInvoice extends DataClass implements Insertable<LocalInvoice> {
     );
   }
 
-  factory LocalInvoice.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalInvoice.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalInvoice(
       id: serializer.fromJson<String>(json['id']),
@@ -8037,41 +6962,40 @@ class LocalInvoice extends DataClass implements Insertable<LocalInvoice> {
     };
   }
 
-  LocalInvoice copyWith({
-    String? id,
-    String? number,
-    String? opId,
-    String? customerId,
-    Value<String?> tripId = const Value.absent(),
-    String? paymentTerms,
-    int? subtotal,
-    int? discountTotal,
-    int? taxTotal,
-    int? total,
-    int? paid,
-    int? issuedAt,
-  }) => LocalInvoice(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    opId: opId ?? this.opId,
-    customerId: customerId ?? this.customerId,
-    tripId: tripId.present ? tripId.value : this.tripId,
-    paymentTerms: paymentTerms ?? this.paymentTerms,
-    subtotal: subtotal ?? this.subtotal,
-    discountTotal: discountTotal ?? this.discountTotal,
-    taxTotal: taxTotal ?? this.taxTotal,
-    total: total ?? this.total,
-    paid: paid ?? this.paid,
-    issuedAt: issuedAt ?? this.issuedAt,
-  );
+  LocalInvoice copyWith(
+          {String? id,
+          String? number,
+          String? opId,
+          String? customerId,
+          Value<String?> tripId = const Value.absent(),
+          String? paymentTerms,
+          int? subtotal,
+          int? discountTotal,
+          int? taxTotal,
+          int? total,
+          int? paid,
+          int? issuedAt}) =>
+      LocalInvoice(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        opId: opId ?? this.opId,
+        customerId: customerId ?? this.customerId,
+        tripId: tripId.present ? tripId.value : this.tripId,
+        paymentTerms: paymentTerms ?? this.paymentTerms,
+        subtotal: subtotal ?? this.subtotal,
+        discountTotal: discountTotal ?? this.discountTotal,
+        taxTotal: taxTotal ?? this.taxTotal,
+        total: total ?? this.total,
+        paid: paid ?? this.paid,
+        issuedAt: issuedAt ?? this.issuedAt,
+      );
   LocalInvoice copyWithCompanion(LocalInvoicesCompanion data) {
     return LocalInvoice(
       id: data.id.present ? data.id.value : this.id,
       number: data.number.present ? data.number.value : this.number,
       opId: data.opId.present ? data.opId.value : this.opId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       paymentTerms: data.paymentTerms.present
           ? data.paymentTerms.value
@@ -8107,20 +7031,8 @@ class LocalInvoice extends DataClass implements Insertable<LocalInvoice> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    number,
-    opId,
-    customerId,
-    tripId,
-    paymentTerms,
-    subtotal,
-    discountTotal,
-    taxTotal,
-    total,
-    paid,
-    issuedAt,
-  );
+  int get hashCode => Object.hash(id, number, opId, customerId, tripId,
+      paymentTerms, subtotal, discountTotal, taxTotal, total, paid, issuedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8182,17 +7094,17 @@ class LocalInvoicesCompanion extends UpdateCompanion<LocalInvoice> {
     required int paid,
     required int issuedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       opId = Value(opId),
-       customerId = Value(customerId),
-       paymentTerms = Value(paymentTerms),
-       subtotal = Value(subtotal),
-       discountTotal = Value(discountTotal),
-       taxTotal = Value(taxTotal),
-       total = Value(total),
-       paid = Value(paid),
-       issuedAt = Value(issuedAt);
+  })  : id = Value(id),
+        number = Value(number),
+        opId = Value(opId),
+        customerId = Value(customerId),
+        paymentTerms = Value(paymentTerms),
+        subtotal = Value(subtotal),
+        discountTotal = Value(discountTotal),
+        taxTotal = Value(taxTotal),
+        total = Value(total),
+        paid = Value(paid),
+        issuedAt = Value(issuedAt);
   static Insertable<LocalInvoice> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -8225,21 +7137,20 @@ class LocalInvoicesCompanion extends UpdateCompanion<LocalInvoice> {
     });
   }
 
-  LocalInvoicesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String>? opId,
-    Value<String>? customerId,
-    Value<String?>? tripId,
-    Value<String>? paymentTerms,
-    Value<int>? subtotal,
-    Value<int>? discountTotal,
-    Value<int>? taxTotal,
-    Value<int>? total,
-    Value<int>? paid,
-    Value<int>? issuedAt,
-    Value<int>? rowid,
-  }) {
+  LocalInvoicesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String>? opId,
+      Value<String>? customerId,
+      Value<String?>? tripId,
+      Value<String>? paymentTerms,
+      Value<int>? subtotal,
+      Value<int>? discountTotal,
+      Value<int>? taxTotal,
+      Value<int>? total,
+      Value<int>? paid,
+      Value<int>? issuedAt,
+      Value<int>? rowid}) {
     return LocalInvoicesCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -8331,235 +7242,162 @@ class LocalInvoiceItems extends Table
   LocalInvoiceItems(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _invoiceIdMeta = const VerificationMeta(
-    'invoiceId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _invoiceIdMeta =
+      const VerificationMeta('invoiceId');
   late final GeneratedColumn<String> invoiceId = GeneratedColumn<String>(
-    'invoice_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES local_invoices(id)',
-  );
+      'invoice_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES local_invoices(id)');
   static const VerificationMeta _lineNoMeta = const VerificationMeta('lineNo');
   late final GeneratedColumn<int> lineNo = GeneratedColumn<int>(
-    'line_no',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+      'line_no', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _batchIdMeta = const VerificationMeta(
-    'batchId',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _batchIdMeta =
+      const VerificationMeta('batchId');
   late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
-    'batch_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'batch_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _productNameSnapshotMeta =
       const VerificationMeta('productNameSnapshot');
   late final GeneratedColumn<String> productNameSnapshot =
-      GeneratedColumn<String>(
-        'product_name_snapshot',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-        $customConstraints: 'NOT NULL',
-      );
+      GeneratedColumn<String>('product_name_snapshot', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: true,
+          $customConstraints: 'NOT NULL');
   static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
   late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
-    'unit_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _unitFactorMeta = const VerificationMeta(
-    'unitFactor',
-  );
+      'unit_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _unitFactorMeta =
+      const VerificationMeta('unitFactor');
   late final GeneratedColumn<int> unitFactor = GeneratedColumn<int>(
-    'unit_factor',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _unitQtyMeta = const VerificationMeta(
-    'unitQty',
-  );
+      'unit_factor', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _unitQtyMeta =
+      const VerificationMeta('unitQty');
   late final GeneratedColumn<int> unitQty = GeneratedColumn<int>(
-    'unit_qty',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _baseQtyMeta = const VerificationMeta(
-    'baseQty',
-  );
+      'unit_qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _baseQtyMeta =
+      const VerificationMeta('baseQty');
   late final GeneratedColumn<int> baseQty = GeneratedColumn<int>(
-    'base_qty',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _listPriceMeta = const VerificationMeta(
-    'listPrice',
-  );
+      'base_qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _listPriceMeta =
+      const VerificationMeta('listPrice');
   late final GeneratedColumn<int> listPrice = GeneratedColumn<int>(
-    'list_price',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _unitPriceMeta = const VerificationMeta(
-    'unitPrice',
-  );
+      'list_price', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _unitPriceMeta =
+      const VerificationMeta('unitPrice');
   late final GeneratedColumn<int> unitPrice = GeneratedColumn<int>(
-    'unit_price',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _priceSourceMeta = const VerificationMeta(
-    'priceSource',
-  );
+      'unit_price', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _priceSourceMeta =
+      const VerificationMeta('priceSource');
   late final GeneratedColumn<String> priceSource = GeneratedColumn<String>(
-    'price_source',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _discountMeta = const VerificationMeta(
-    'discount',
-  );
+      'price_source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _discountMeta =
+      const VerificationMeta('discount');
   late final GeneratedColumn<int> discount = GeneratedColumn<int>(
-    'discount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _taxRateBpMeta = const VerificationMeta(
-    'taxRateBp',
-  );
+      'discount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _taxRateBpMeta =
+      const VerificationMeta('taxRateBp');
   late final GeneratedColumn<int> taxRateBp = GeneratedColumn<int>(
-    'tax_rate_bp',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'tax_rate_bp', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _taxMeta = const VerificationMeta('tax');
   late final GeneratedColumn<int> tax = GeneratedColumn<int>(
-    'tax',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _lineTotalMeta = const VerificationMeta(
-    'lineTotal',
-  );
+      'tax', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _lineTotalMeta =
+      const VerificationMeta('lineTotal');
   late final GeneratedColumn<int> lineTotal = GeneratedColumn<int>(
-    'line_total',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _promotionIdMeta = const VerificationMeta(
-    'promotionId',
-  );
+      'line_total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _promotionIdMeta =
+      const VerificationMeta('promotionId');
   late final GeneratedColumn<String> promotionId = GeneratedColumn<String>(
-    'promotion_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'promotion_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _isFreeMeta = const VerificationMeta('isFree');
   late final GeneratedColumn<int> isFree = GeneratedColumn<int>(
-    'is_free',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'is_free', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    invoiceId,
-    lineNo,
-    productId,
-    batchId,
-    productNameSnapshot,
-    unitId,
-    unitFactor,
-    unitQty,
-    baseQty,
-    listPrice,
-    unitPrice,
-    priceSource,
-    discount,
-    taxRateBp,
-    tax,
-    lineTotal,
-    promotionId,
-    isFree,
-  ];
+        id,
+        invoiceId,
+        lineNo,
+        productId,
+        batchId,
+        productNameSnapshot,
+        unitId,
+        unitFactor,
+        unitQty,
+        baseQty,
+        listPrice,
+        unitPrice,
+        priceSource,
+        discount,
+        taxRateBp,
+        tax,
+        lineTotal,
+        promotionId,
+        isFree
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_invoice_items';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalInvoiceItem> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalInvoiceItem> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -8568,153 +7406,118 @@ class LocalInvoiceItems extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('invoice_id')) {
-      context.handle(
-        _invoiceIdMeta,
-        invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta),
-      );
+      context.handle(_invoiceIdMeta,
+          invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta));
     } else if (isInserting) {
       context.missing(_invoiceIdMeta);
     }
     if (data.containsKey('line_no')) {
-      context.handle(
-        _lineNoMeta,
-        lineNo.isAcceptableOrUnknown(data['line_no']!, _lineNoMeta),
-      );
+      context.handle(_lineNoMeta,
+          lineNo.isAcceptableOrUnknown(data['line_no']!, _lineNoMeta));
     } else if (isInserting) {
       context.missing(_lineNoMeta);
     }
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('batch_id')) {
-      context.handle(
-        _batchIdMeta,
-        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
-      );
+      context.handle(_batchIdMeta,
+          batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta));
     } else if (isInserting) {
       context.missing(_batchIdMeta);
     }
     if (data.containsKey('product_name_snapshot')) {
       context.handle(
-        _productNameSnapshotMeta,
-        productNameSnapshot.isAcceptableOrUnknown(
-          data['product_name_snapshot']!,
           _productNameSnapshotMeta,
-        ),
-      );
+          productNameSnapshot.isAcceptableOrUnknown(
+              data['product_name_snapshot']!, _productNameSnapshotMeta));
     } else if (isInserting) {
       context.missing(_productNameSnapshotMeta);
     }
     if (data.containsKey('unit_id')) {
-      context.handle(
-        _unitIdMeta,
-        unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta),
-      );
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
     } else if (isInserting) {
       context.missing(_unitIdMeta);
     }
     if (data.containsKey('unit_factor')) {
       context.handle(
-        _unitFactorMeta,
-        unitFactor.isAcceptableOrUnknown(data['unit_factor']!, _unitFactorMeta),
-      );
+          _unitFactorMeta,
+          unitFactor.isAcceptableOrUnknown(
+              data['unit_factor']!, _unitFactorMeta));
     } else if (isInserting) {
       context.missing(_unitFactorMeta);
     }
     if (data.containsKey('unit_qty')) {
-      context.handle(
-        _unitQtyMeta,
-        unitQty.isAcceptableOrUnknown(data['unit_qty']!, _unitQtyMeta),
-      );
+      context.handle(_unitQtyMeta,
+          unitQty.isAcceptableOrUnknown(data['unit_qty']!, _unitQtyMeta));
     } else if (isInserting) {
       context.missing(_unitQtyMeta);
     }
     if (data.containsKey('base_qty')) {
-      context.handle(
-        _baseQtyMeta,
-        baseQty.isAcceptableOrUnknown(data['base_qty']!, _baseQtyMeta),
-      );
+      context.handle(_baseQtyMeta,
+          baseQty.isAcceptableOrUnknown(data['base_qty']!, _baseQtyMeta));
     } else if (isInserting) {
       context.missing(_baseQtyMeta);
     }
     if (data.containsKey('list_price')) {
-      context.handle(
-        _listPriceMeta,
-        listPrice.isAcceptableOrUnknown(data['list_price']!, _listPriceMeta),
-      );
+      context.handle(_listPriceMeta,
+          listPrice.isAcceptableOrUnknown(data['list_price']!, _listPriceMeta));
     } else if (isInserting) {
       context.missing(_listPriceMeta);
     }
     if (data.containsKey('unit_price')) {
-      context.handle(
-        _unitPriceMeta,
-        unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta),
-      );
+      context.handle(_unitPriceMeta,
+          unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta));
     } else if (isInserting) {
       context.missing(_unitPriceMeta);
     }
     if (data.containsKey('price_source')) {
       context.handle(
-        _priceSourceMeta,
-        priceSource.isAcceptableOrUnknown(
-          data['price_source']!,
           _priceSourceMeta,
-        ),
-      );
+          priceSource.isAcceptableOrUnknown(
+              data['price_source']!, _priceSourceMeta));
     } else if (isInserting) {
       context.missing(_priceSourceMeta);
     }
     if (data.containsKey('discount')) {
-      context.handle(
-        _discountMeta,
-        discount.isAcceptableOrUnknown(data['discount']!, _discountMeta),
-      );
+      context.handle(_discountMeta,
+          discount.isAcceptableOrUnknown(data['discount']!, _discountMeta));
     } else if (isInserting) {
       context.missing(_discountMeta);
     }
     if (data.containsKey('tax_rate_bp')) {
       context.handle(
-        _taxRateBpMeta,
-        taxRateBp.isAcceptableOrUnknown(data['tax_rate_bp']!, _taxRateBpMeta),
-      );
+          _taxRateBpMeta,
+          taxRateBp.isAcceptableOrUnknown(
+              data['tax_rate_bp']!, _taxRateBpMeta));
     } else if (isInserting) {
       context.missing(_taxRateBpMeta);
     }
     if (data.containsKey('tax')) {
       context.handle(
-        _taxMeta,
-        tax.isAcceptableOrUnknown(data['tax']!, _taxMeta),
-      );
+          _taxMeta, tax.isAcceptableOrUnknown(data['tax']!, _taxMeta));
     } else if (isInserting) {
       context.missing(_taxMeta);
     }
     if (data.containsKey('line_total')) {
-      context.handle(
-        _lineTotalMeta,
-        lineTotal.isAcceptableOrUnknown(data['line_total']!, _lineTotalMeta),
-      );
+      context.handle(_lineTotalMeta,
+          lineTotal.isAcceptableOrUnknown(data['line_total']!, _lineTotalMeta));
     } else if (isInserting) {
       context.missing(_lineTotalMeta);
     }
     if (data.containsKey('promotion_id')) {
       context.handle(
-        _promotionIdMeta,
-        promotionId.isAcceptableOrUnknown(
-          data['promotion_id']!,
           _promotionIdMeta,
-        ),
-      );
+          promotionId.isAcceptableOrUnknown(
+              data['promotion_id']!, _promotionIdMeta));
     }
     if (data.containsKey('is_free')) {
-      context.handle(
-        _isFreeMeta,
-        isFree.isAcceptableOrUnknown(data['is_free']!, _isFreeMeta),
-      );
+      context.handle(_isFreeMeta,
+          isFree.isAcceptableOrUnknown(data['is_free']!, _isFreeMeta));
     } else if (isInserting) {
       context.missing(_isFreeMeta);
     }
@@ -8725,88 +7528,51 @@ class LocalInvoiceItems extends Table
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {invoiceId, lineNo},
-  ];
+        {invoiceId, lineNo},
+      ];
   @override
   LocalInvoiceItem map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalInvoiceItem(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      invoiceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}invoice_id'],
-      )!,
-      lineNo: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}line_no'],
-      )!,
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      batchId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}batch_id'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      invoiceId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}invoice_id'])!,
+      lineNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}line_no'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      batchId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_id'])!,
       productNameSnapshot: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_name_snapshot'],
-      )!,
-      unitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}unit_id'],
-      )!,
-      unitFactor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}unit_factor'],
-      )!,
-      unitQty: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}unit_qty'],
-      )!,
-      baseQty: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}base_qty'],
-      )!,
-      listPrice: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}list_price'],
-      )!,
-      unitPrice: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}unit_price'],
-      )!,
-      priceSource: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}price_source'],
-      )!,
-      discount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}discount'],
-      )!,
-      taxRateBp: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tax_rate_bp'],
-      )!,
-      tax: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tax'],
-      )!,
-      lineTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}line_total'],
-      )!,
-      promotionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}promotion_id'],
-      ),
-      isFree: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}is_free'],
-      )!,
+          DriftSqlType.string,
+          data['${effectivePrefix}product_name_snapshot'])!,
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id'])!,
+      unitFactor: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_factor'])!,
+      unitQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_qty'])!,
+      baseQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}base_qty'])!,
+      listPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}list_price'])!,
+      unitPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_price'])!,
+      priceSource: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}price_source'])!,
+      discount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}discount'])!,
+      taxRateBp: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}tax_rate_bp'])!,
+      tax: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}tax'])!,
+      lineTotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}line_total'])!,
+      promotionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}promotion_id']),
+      isFree: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}is_free'])!,
     );
   }
 
@@ -8818,7 +7584,7 @@ class LocalInvoiceItems extends Table
   @override
   bool get isStrict => true;
   @override
-  List<String> get customConstraints => const ['UNIQUE (invoice_id, line_no)'];
+  List<String> get customConstraints => const ['UNIQUE(invoice_id, line_no)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -8844,27 +7610,26 @@ class LocalInvoiceItem extends DataClass
   final int lineTotal;
   final String? promotionId;
   final int isFree;
-  const LocalInvoiceItem({
-    required this.id,
-    required this.invoiceId,
-    required this.lineNo,
-    required this.productId,
-    required this.batchId,
-    required this.productNameSnapshot,
-    required this.unitId,
-    required this.unitFactor,
-    required this.unitQty,
-    required this.baseQty,
-    required this.listPrice,
-    required this.unitPrice,
-    required this.priceSource,
-    required this.discount,
-    required this.taxRateBp,
-    required this.tax,
-    required this.lineTotal,
-    this.promotionId,
-    required this.isFree,
-  });
+  const LocalInvoiceItem(
+      {required this.id,
+      required this.invoiceId,
+      required this.lineNo,
+      required this.productId,
+      required this.batchId,
+      required this.productNameSnapshot,
+      required this.unitId,
+      required this.unitFactor,
+      required this.unitQty,
+      required this.baseQty,
+      required this.listPrice,
+      required this.unitPrice,
+      required this.priceSource,
+      required this.discount,
+      required this.taxRateBp,
+      required this.tax,
+      required this.lineTotal,
+      this.promotionId,
+      required this.isFree});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -8918,10 +7683,8 @@ class LocalInvoiceItem extends DataClass
     );
   }
 
-  factory LocalInvoiceItem.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalInvoiceItem.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalInvoiceItem(
       id: serializer.fromJson<String>(json['id']),
@@ -8929,9 +7692,8 @@ class LocalInvoiceItem extends DataClass
       lineNo: serializer.fromJson<int>(json['line_no']),
       productId: serializer.fromJson<String>(json['product_id']),
       batchId: serializer.fromJson<String>(json['batch_id']),
-      productNameSnapshot: serializer.fromJson<String>(
-        json['product_name_snapshot'],
-      ),
+      productNameSnapshot:
+          serializer.fromJson<String>(json['product_name_snapshot']),
       unitId: serializer.fromJson<String>(json['unit_id']),
       unitFactor: serializer.fromJson<int>(json['unit_factor']),
       unitQty: serializer.fromJson<int>(json['unit_qty']),
@@ -8973,47 +7735,47 @@ class LocalInvoiceItem extends DataClass
     };
   }
 
-  LocalInvoiceItem copyWith({
-    String? id,
-    String? invoiceId,
-    int? lineNo,
-    String? productId,
-    String? batchId,
-    String? productNameSnapshot,
-    String? unitId,
-    int? unitFactor,
-    int? unitQty,
-    int? baseQty,
-    int? listPrice,
-    int? unitPrice,
-    String? priceSource,
-    int? discount,
-    int? taxRateBp,
-    int? tax,
-    int? lineTotal,
-    Value<String?> promotionId = const Value.absent(),
-    int? isFree,
-  }) => LocalInvoiceItem(
-    id: id ?? this.id,
-    invoiceId: invoiceId ?? this.invoiceId,
-    lineNo: lineNo ?? this.lineNo,
-    productId: productId ?? this.productId,
-    batchId: batchId ?? this.batchId,
-    productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
-    unitId: unitId ?? this.unitId,
-    unitFactor: unitFactor ?? this.unitFactor,
-    unitQty: unitQty ?? this.unitQty,
-    baseQty: baseQty ?? this.baseQty,
-    listPrice: listPrice ?? this.listPrice,
-    unitPrice: unitPrice ?? this.unitPrice,
-    priceSource: priceSource ?? this.priceSource,
-    discount: discount ?? this.discount,
-    taxRateBp: taxRateBp ?? this.taxRateBp,
-    tax: tax ?? this.tax,
-    lineTotal: lineTotal ?? this.lineTotal,
-    promotionId: promotionId.present ? promotionId.value : this.promotionId,
-    isFree: isFree ?? this.isFree,
-  );
+  LocalInvoiceItem copyWith(
+          {String? id,
+          String? invoiceId,
+          int? lineNo,
+          String? productId,
+          String? batchId,
+          String? productNameSnapshot,
+          String? unitId,
+          int? unitFactor,
+          int? unitQty,
+          int? baseQty,
+          int? listPrice,
+          int? unitPrice,
+          String? priceSource,
+          int? discount,
+          int? taxRateBp,
+          int? tax,
+          int? lineTotal,
+          Value<String?> promotionId = const Value.absent(),
+          int? isFree}) =>
+      LocalInvoiceItem(
+        id: id ?? this.id,
+        invoiceId: invoiceId ?? this.invoiceId,
+        lineNo: lineNo ?? this.lineNo,
+        productId: productId ?? this.productId,
+        batchId: batchId ?? this.batchId,
+        productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
+        unitId: unitId ?? this.unitId,
+        unitFactor: unitFactor ?? this.unitFactor,
+        unitQty: unitQty ?? this.unitQty,
+        baseQty: baseQty ?? this.baseQty,
+        listPrice: listPrice ?? this.listPrice,
+        unitPrice: unitPrice ?? this.unitPrice,
+        priceSource: priceSource ?? this.priceSource,
+        discount: discount ?? this.discount,
+        taxRateBp: taxRateBp ?? this.taxRateBp,
+        tax: tax ?? this.tax,
+        lineTotal: lineTotal ?? this.lineTotal,
+        promotionId: promotionId.present ? promotionId.value : this.promotionId,
+        isFree: isFree ?? this.isFree,
+      );
   LocalInvoiceItem copyWithCompanion(LocalInvoiceItemsCompanion data) {
     return LocalInvoiceItem(
       id: data.id.present ? data.id.value : this.id,
@@ -9025,23 +7787,20 @@ class LocalInvoiceItem extends DataClass
           ? data.productNameSnapshot.value
           : this.productNameSnapshot,
       unitId: data.unitId.present ? data.unitId.value : this.unitId,
-      unitFactor: data.unitFactor.present
-          ? data.unitFactor.value
-          : this.unitFactor,
+      unitFactor:
+          data.unitFactor.present ? data.unitFactor.value : this.unitFactor,
       unitQty: data.unitQty.present ? data.unitQty.value : this.unitQty,
       baseQty: data.baseQty.present ? data.baseQty.value : this.baseQty,
       listPrice: data.listPrice.present ? data.listPrice.value : this.listPrice,
       unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
-      priceSource: data.priceSource.present
-          ? data.priceSource.value
-          : this.priceSource,
+      priceSource:
+          data.priceSource.present ? data.priceSource.value : this.priceSource,
       discount: data.discount.present ? data.discount.value : this.discount,
       taxRateBp: data.taxRateBp.present ? data.taxRateBp.value : this.taxRateBp,
       tax: data.tax.present ? data.tax.value : this.tax,
       lineTotal: data.lineTotal.present ? data.lineTotal.value : this.lineTotal,
-      promotionId: data.promotionId.present
-          ? data.promotionId.value
-          : this.promotionId,
+      promotionId:
+          data.promotionId.present ? data.promotionId.value : this.promotionId,
       isFree: data.isFree.present ? data.isFree.value : this.isFree,
     );
   }
@@ -9074,26 +7833,25 @@ class LocalInvoiceItem extends DataClass
 
   @override
   int get hashCode => Object.hash(
-    id,
-    invoiceId,
-    lineNo,
-    productId,
-    batchId,
-    productNameSnapshot,
-    unitId,
-    unitFactor,
-    unitQty,
-    baseQty,
-    listPrice,
-    unitPrice,
-    priceSource,
-    discount,
-    taxRateBp,
-    tax,
-    lineTotal,
-    promotionId,
-    isFree,
-  );
+      id,
+      invoiceId,
+      lineNo,
+      productId,
+      batchId,
+      productNameSnapshot,
+      unitId,
+      unitFactor,
+      unitQty,
+      baseQty,
+      listPrice,
+      unitPrice,
+      priceSource,
+      discount,
+      taxRateBp,
+      tax,
+      lineTotal,
+      promotionId,
+      isFree);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9183,24 +7941,24 @@ class LocalInvoiceItemsCompanion extends UpdateCompanion<LocalInvoiceItem> {
     this.promotionId = const Value.absent(),
     required int isFree,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       invoiceId = Value(invoiceId),
-       lineNo = Value(lineNo),
-       productId = Value(productId),
-       batchId = Value(batchId),
-       productNameSnapshot = Value(productNameSnapshot),
-       unitId = Value(unitId),
-       unitFactor = Value(unitFactor),
-       unitQty = Value(unitQty),
-       baseQty = Value(baseQty),
-       listPrice = Value(listPrice),
-       unitPrice = Value(unitPrice),
-       priceSource = Value(priceSource),
-       discount = Value(discount),
-       taxRateBp = Value(taxRateBp),
-       tax = Value(tax),
-       lineTotal = Value(lineTotal),
-       isFree = Value(isFree);
+  })  : id = Value(id),
+        invoiceId = Value(invoiceId),
+        lineNo = Value(lineNo),
+        productId = Value(productId),
+        batchId = Value(batchId),
+        productNameSnapshot = Value(productNameSnapshot),
+        unitId = Value(unitId),
+        unitFactor = Value(unitFactor),
+        unitQty = Value(unitQty),
+        baseQty = Value(baseQty),
+        listPrice = Value(listPrice),
+        unitPrice = Value(unitPrice),
+        priceSource = Value(priceSource),
+        discount = Value(discount),
+        taxRateBp = Value(taxRateBp),
+        tax = Value(tax),
+        lineTotal = Value(lineTotal),
+        isFree = Value(isFree);
   static Insertable<LocalInvoiceItem> custom({
     Expression<String>? id,
     Expression<String>? invoiceId,
@@ -9248,28 +8006,27 @@ class LocalInvoiceItemsCompanion extends UpdateCompanion<LocalInvoiceItem> {
     });
   }
 
-  LocalInvoiceItemsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? invoiceId,
-    Value<int>? lineNo,
-    Value<String>? productId,
-    Value<String>? batchId,
-    Value<String>? productNameSnapshot,
-    Value<String>? unitId,
-    Value<int>? unitFactor,
-    Value<int>? unitQty,
-    Value<int>? baseQty,
-    Value<int>? listPrice,
-    Value<int>? unitPrice,
-    Value<String>? priceSource,
-    Value<int>? discount,
-    Value<int>? taxRateBp,
-    Value<int>? tax,
-    Value<int>? lineTotal,
-    Value<String?>? promotionId,
-    Value<int>? isFree,
-    Value<int>? rowid,
-  }) {
+  LocalInvoiceItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? invoiceId,
+      Value<int>? lineNo,
+      Value<String>? productId,
+      Value<String>? batchId,
+      Value<String>? productNameSnapshot,
+      Value<String>? unitId,
+      Value<int>? unitFactor,
+      Value<int>? unitQty,
+      Value<int>? baseQty,
+      Value<int>? listPrice,
+      Value<int>? unitPrice,
+      Value<String>? priceSource,
+      Value<int>? discount,
+      Value<int>? taxRateBp,
+      Value<int>? tax,
+      Value<int>? lineTotal,
+      Value<String?>? promotionId,
+      Value<int>? isFree,
+      Value<int>? rowid}) {
     return LocalInvoiceItemsCompanion(
       id: id ?? this.id,
       invoiceId: invoiceId ?? this.invoiceId,
@@ -9313,9 +8070,8 @@ class LocalInvoiceItemsCompanion extends UpdateCompanion<LocalInvoiceItem> {
       map['batch_id'] = Variable<String>(batchId.value);
     }
     if (productNameSnapshot.present) {
-      map['product_name_snapshot'] = Variable<String>(
-        productNameSnapshot.value,
-      );
+      map['product_name_snapshot'] =
+          Variable<String>(productNameSnapshot.value);
     }
     if (unitId.present) {
       map['unit_id'] = Variable<String>(unitId.value);
@@ -9398,115 +8154,82 @@ class LocalCollections extends Table
   LocalCollections(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _invoiceIdMeta = const VerificationMeta(
-    'invoiceId',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _invoiceIdMeta =
+      const VerificationMeta('invoiceId');
   late final GeneratedColumn<String> invoiceId = GeneratedColumn<String>(
-    'invoice_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'invoice_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (amount > 0)',
-  );
+      'amount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (amount > 0)');
   static const VerificationMeta _methodMeta = const VerificationMeta('method');
   late final GeneratedColumn<String> method = GeneratedColumn<String>(
-    'method',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _bankReferenceMeta = const VerificationMeta(
-    'bankReference',
-  );
+      'method', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _bankReferenceMeta =
+      const VerificationMeta('bankReference');
   late final GeneratedColumn<String> bankReference = GeneratedColumn<String>(
-    'bank_reference',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _collectedAtMeta = const VerificationMeta(
-    'collectedAt',
-  );
+      'bank_reference', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _collectedAtMeta =
+      const VerificationMeta('collectedAt');
   late final GeneratedColumn<int> collectedAt = GeneratedColumn<int>(
-    'collected_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'collected_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    opId,
-    customerId,
-    invoiceId,
-    amount,
-    method,
-    bankReference,
-    collectedAt,
-  ];
+        id,
+        number,
+        opId,
+        customerId,
+        invoiceId,
+        amount,
+        method,
+        bankReference,
+        collectedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_collections';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalCollection> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalCollection> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -9515,68 +8238,52 @@ class LocalCollections extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('invoice_id')) {
-      context.handle(
-        _invoiceIdMeta,
-        invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta),
-      );
+      context.handle(_invoiceIdMeta,
+          invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta));
     }
     if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
     } else if (isInserting) {
       context.missing(_amountMeta);
     }
     if (data.containsKey('method')) {
-      context.handle(
-        _methodMeta,
-        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
-      );
+      context.handle(_methodMeta,
+          method.isAcceptableOrUnknown(data['method']!, _methodMeta));
     } else if (isInserting) {
       context.missing(_methodMeta);
     }
     if (data.containsKey('bank_reference')) {
       context.handle(
-        _bankReferenceMeta,
-        bankReference.isAcceptableOrUnknown(
-          data['bank_reference']!,
           _bankReferenceMeta,
-        ),
-      );
+          bankReference.isAcceptableOrUnknown(
+              data['bank_reference']!, _bankReferenceMeta));
     }
     if (data.containsKey('collected_at')) {
       context.handle(
-        _collectedAtMeta,
-        collectedAt.isAcceptableOrUnknown(
-          data['collected_at']!,
           _collectedAtMeta,
-        ),
-      );
+          collectedAt.isAcceptableOrUnknown(
+              data['collected_at']!, _collectedAtMeta));
     } else if (isInserting) {
       context.missing(_collectedAtMeta);
     }
@@ -9589,42 +8296,24 @@ class LocalCollections extends Table
   LocalCollection map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalCollection(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      invoiceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}invoice_id'],
-      ),
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}amount'],
-      )!,
-      method: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}method'],
-      )!,
-      bankReference: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bank_reference'],
-      ),
-      collectedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}collected_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      invoiceId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}invoice_id']),
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount'])!,
+      method: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}method'])!,
+      bankReference: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bank_reference']),
+      collectedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}collected_at'])!,
     );
   }
 
@@ -9649,17 +8338,16 @@ class LocalCollection extends DataClass implements Insertable<LocalCollection> {
   final String method;
   final String? bankReference;
   final int collectedAt;
-  const LocalCollection({
-    required this.id,
-    required this.number,
-    required this.opId,
-    required this.customerId,
-    this.invoiceId,
-    required this.amount,
-    required this.method,
-    this.bankReference,
-    required this.collectedAt,
-  });
+  const LocalCollection(
+      {required this.id,
+      required this.number,
+      required this.opId,
+      required this.customerId,
+      this.invoiceId,
+      required this.amount,
+      required this.method,
+      this.bankReference,
+      required this.collectedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -9697,10 +8385,8 @@ class LocalCollection extends DataClass implements Insertable<LocalCollection> {
     );
   }
 
-  factory LocalCollection.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalCollection.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalCollection(
       id: serializer.fromJson<String>(json['id']),
@@ -9730,46 +8416,43 @@ class LocalCollection extends DataClass implements Insertable<LocalCollection> {
     };
   }
 
-  LocalCollection copyWith({
-    String? id,
-    String? number,
-    String? opId,
-    String? customerId,
-    Value<String?> invoiceId = const Value.absent(),
-    int? amount,
-    String? method,
-    Value<String?> bankReference = const Value.absent(),
-    int? collectedAt,
-  }) => LocalCollection(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    opId: opId ?? this.opId,
-    customerId: customerId ?? this.customerId,
-    invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
-    amount: amount ?? this.amount,
-    method: method ?? this.method,
-    bankReference: bankReference.present
-        ? bankReference.value
-        : this.bankReference,
-    collectedAt: collectedAt ?? this.collectedAt,
-  );
+  LocalCollection copyWith(
+          {String? id,
+          String? number,
+          String? opId,
+          String? customerId,
+          Value<String?> invoiceId = const Value.absent(),
+          int? amount,
+          String? method,
+          Value<String?> bankReference = const Value.absent(),
+          int? collectedAt}) =>
+      LocalCollection(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        opId: opId ?? this.opId,
+        customerId: customerId ?? this.customerId,
+        invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
+        amount: amount ?? this.amount,
+        method: method ?? this.method,
+        bankReference:
+            bankReference.present ? bankReference.value : this.bankReference,
+        collectedAt: collectedAt ?? this.collectedAt,
+      );
   LocalCollection copyWithCompanion(LocalCollectionsCompanion data) {
     return LocalCollection(
       id: data.id.present ? data.id.value : this.id,
       number: data.number.present ? data.number.value : this.number,
       opId: data.opId.present ? data.opId.value : this.opId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
       amount: data.amount.present ? data.amount.value : this.amount,
       method: data.method.present ? data.method.value : this.method,
       bankReference: data.bankReference.present
           ? data.bankReference.value
           : this.bankReference,
-      collectedAt: data.collectedAt.present
-          ? data.collectedAt.value
-          : this.collectedAt,
+      collectedAt:
+          data.collectedAt.present ? data.collectedAt.value : this.collectedAt,
     );
   }
 
@@ -9790,17 +8473,8 @@ class LocalCollection extends DataClass implements Insertable<LocalCollection> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    number,
-    opId,
-    customerId,
-    invoiceId,
-    amount,
-    method,
-    bankReference,
-    collectedAt,
-  );
+  int get hashCode => Object.hash(id, number, opId, customerId, invoiceId,
+      amount, method, bankReference, collectedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9850,13 +8524,13 @@ class LocalCollectionsCompanion extends UpdateCompanion<LocalCollection> {
     this.bankReference = const Value.absent(),
     required int collectedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       opId = Value(opId),
-       customerId = Value(customerId),
-       amount = Value(amount),
-       method = Value(method),
-       collectedAt = Value(collectedAt);
+  })  : id = Value(id),
+        number = Value(number),
+        opId = Value(opId),
+        customerId = Value(customerId),
+        amount = Value(amount),
+        method = Value(method),
+        collectedAt = Value(collectedAt);
   static Insertable<LocalCollection> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -9883,18 +8557,17 @@ class LocalCollectionsCompanion extends UpdateCompanion<LocalCollection> {
     });
   }
 
-  LocalCollectionsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String>? opId,
-    Value<String>? customerId,
-    Value<String?>? invoiceId,
-    Value<int>? amount,
-    Value<String>? method,
-    Value<String?>? bankReference,
-    Value<int>? collectedAt,
-    Value<int>? rowid,
-  }) {
+  LocalCollectionsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String>? opId,
+      Value<String>? customerId,
+      Value<String?>? invoiceId,
+      Value<int>? amount,
+      Value<String>? method,
+      Value<String?>? bankReference,
+      Value<int>? collectedAt,
+      Value<int>? rowid}) {
     return LocalCollectionsCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -9970,95 +8643,61 @@ class LocalReturns extends Table with TableInfo<LocalReturns, LocalReturn> {
   LocalReturns(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _invoiceRefMeta = const VerificationMeta(
-    'invoiceRef',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _invoiceRefMeta =
+      const VerificationMeta('invoiceRef');
   late final GeneratedColumn<String> invoiceRef = GeneratedColumn<String>(
-    'invoice_ref',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _creditTotalMeta = const VerificationMeta(
-    'creditTotal',
-  );
+      'invoice_ref', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _creditTotalMeta =
+      const VerificationMeta('creditTotal');
   late final GeneratedColumn<int> creditTotal = GeneratedColumn<int>(
-    'credit_total',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _returnedAtMeta = const VerificationMeta(
-    'returnedAt',
-  );
+      'credit_total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _returnedAtMeta =
+      const VerificationMeta('returnedAt');
   late final GeneratedColumn<int> returnedAt = GeneratedColumn<int>(
-    'returned_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'returned_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    opId,
-    customerId,
-    invoiceRef,
-    creditTotal,
-    returnedAt,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, number, opId, customerId, invoiceRef, creditTotal, returnedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_returns';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalReturn> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalReturn> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -10067,51 +8706,44 @@ class LocalReturns extends Table with TableInfo<LocalReturns, LocalReturn> {
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('invoice_ref')) {
       context.handle(
-        _invoiceRefMeta,
-        invoiceRef.isAcceptableOrUnknown(data['invoice_ref']!, _invoiceRefMeta),
-      );
+          _invoiceRefMeta,
+          invoiceRef.isAcceptableOrUnknown(
+              data['invoice_ref']!, _invoiceRefMeta));
     }
     if (data.containsKey('credit_total')) {
       context.handle(
-        _creditTotalMeta,
-        creditTotal.isAcceptableOrUnknown(
-          data['credit_total']!,
           _creditTotalMeta,
-        ),
-      );
+          creditTotal.isAcceptableOrUnknown(
+              data['credit_total']!, _creditTotalMeta));
     } else if (isInserting) {
       context.missing(_creditTotalMeta);
     }
     if (data.containsKey('returned_at')) {
       context.handle(
-        _returnedAtMeta,
-        returnedAt.isAcceptableOrUnknown(data['returned_at']!, _returnedAtMeta),
-      );
+          _returnedAtMeta,
+          returnedAt.isAcceptableOrUnknown(
+              data['returned_at']!, _returnedAtMeta));
     } else if (isInserting) {
       context.missing(_returnedAtMeta);
     }
@@ -10124,34 +8756,20 @@ class LocalReturns extends Table with TableInfo<LocalReturns, LocalReturn> {
   LocalReturn map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalReturn(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      invoiceRef: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}invoice_ref'],
-      ),
-      creditTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}credit_total'],
-      )!,
-      returnedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}returned_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      invoiceRef: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}invoice_ref']),
+      creditTotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}credit_total'])!,
+      returnedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}returned_at'])!,
     );
   }
 
@@ -10174,15 +8792,14 @@ class LocalReturn extends DataClass implements Insertable<LocalReturn> {
   final String? invoiceRef;
   final int creditTotal;
   final int returnedAt;
-  const LocalReturn({
-    required this.id,
-    required this.number,
-    required this.opId,
-    required this.customerId,
-    this.invoiceRef,
-    required this.creditTotal,
-    required this.returnedAt,
-  });
+  const LocalReturn(
+      {required this.id,
+      required this.number,
+      required this.opId,
+      required this.customerId,
+      this.invoiceRef,
+      required this.creditTotal,
+      required this.returnedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -10212,10 +8829,8 @@ class LocalReturn extends DataClass implements Insertable<LocalReturn> {
     );
   }
 
-  factory LocalReturn.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalReturn.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalReturn(
       id: serializer.fromJson<String>(json['id']),
@@ -10241,40 +8856,36 @@ class LocalReturn extends DataClass implements Insertable<LocalReturn> {
     };
   }
 
-  LocalReturn copyWith({
-    String? id,
-    String? number,
-    String? opId,
-    String? customerId,
-    Value<String?> invoiceRef = const Value.absent(),
-    int? creditTotal,
-    int? returnedAt,
-  }) => LocalReturn(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    opId: opId ?? this.opId,
-    customerId: customerId ?? this.customerId,
-    invoiceRef: invoiceRef.present ? invoiceRef.value : this.invoiceRef,
-    creditTotal: creditTotal ?? this.creditTotal,
-    returnedAt: returnedAt ?? this.returnedAt,
-  );
+  LocalReturn copyWith(
+          {String? id,
+          String? number,
+          String? opId,
+          String? customerId,
+          Value<String?> invoiceRef = const Value.absent(),
+          int? creditTotal,
+          int? returnedAt}) =>
+      LocalReturn(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        opId: opId ?? this.opId,
+        customerId: customerId ?? this.customerId,
+        invoiceRef: invoiceRef.present ? invoiceRef.value : this.invoiceRef,
+        creditTotal: creditTotal ?? this.creditTotal,
+        returnedAt: returnedAt ?? this.returnedAt,
+      );
   LocalReturn copyWithCompanion(LocalReturnsCompanion data) {
     return LocalReturn(
       id: data.id.present ? data.id.value : this.id,
       number: data.number.present ? data.number.value : this.number,
       opId: data.opId.present ? data.opId.value : this.opId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
-      invoiceRef: data.invoiceRef.present
-          ? data.invoiceRef.value
-          : this.invoiceRef,
-      creditTotal: data.creditTotal.present
-          ? data.creditTotal.value
-          : this.creditTotal,
-      returnedAt: data.returnedAt.present
-          ? data.returnedAt.value
-          : this.returnedAt,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
+      invoiceRef:
+          data.invoiceRef.present ? data.invoiceRef.value : this.invoiceRef,
+      creditTotal:
+          data.creditTotal.present ? data.creditTotal.value : this.creditTotal,
+      returnedAt:
+          data.returnedAt.present ? data.returnedAt.value : this.returnedAt,
     );
   }
 
@@ -10294,14 +8905,7 @@ class LocalReturn extends DataClass implements Insertable<LocalReturn> {
 
   @override
   int get hashCode => Object.hash(
-    id,
-    number,
-    opId,
-    customerId,
-    invoiceRef,
-    creditTotal,
-    returnedAt,
-  );
+      id, number, opId, customerId, invoiceRef, creditTotal, returnedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10343,12 +8947,12 @@ class LocalReturnsCompanion extends UpdateCompanion<LocalReturn> {
     required int creditTotal,
     required int returnedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       opId = Value(opId),
-       customerId = Value(customerId),
-       creditTotal = Value(creditTotal),
-       returnedAt = Value(returnedAt);
+  })  : id = Value(id),
+        number = Value(number),
+        opId = Value(opId),
+        customerId = Value(customerId),
+        creditTotal = Value(creditTotal),
+        returnedAt = Value(returnedAt);
   static Insertable<LocalReturn> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -10371,16 +8975,15 @@ class LocalReturnsCompanion extends UpdateCompanion<LocalReturn> {
     });
   }
 
-  LocalReturnsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String>? opId,
-    Value<String>? customerId,
-    Value<String?>? invoiceRef,
-    Value<int>? creditTotal,
-    Value<int>? returnedAt,
-    Value<int>? rowid,
-  }) {
+  LocalReturnsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String>? opId,
+      Value<String>? customerId,
+      Value<String?>? invoiceRef,
+      Value<int>? creditTotal,
+      Value<int>? returnedAt,
+      Value<int>? rowid}) {
     return LocalReturnsCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -10447,108 +9050,76 @@ class LocalReturnItems extends Table
   LocalReturnItems(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _returnIdMeta = const VerificationMeta(
-    'returnId',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _returnIdMeta =
+      const VerificationMeta('returnId');
   late final GeneratedColumn<String> returnId = GeneratedColumn<String>(
-    'return_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES local_returns(id)',
-  );
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
+      'return_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES local_returns(id)');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
   late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _batchIdMeta = const VerificationMeta(
-    'batchId',
-  );
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _batchIdMeta =
+      const VerificationMeta('batchId');
   late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
-    'batch_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _baseQtyMeta = const VerificationMeta(
-    'baseQty',
-  );
+      'batch_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _baseQtyMeta =
+      const VerificationMeta('baseQty');
   late final GeneratedColumn<int> baseQty = GeneratedColumn<int>(
-    'base_qty',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (base_qty > 0)',
-  );
+      'base_qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (base_qty > 0)');
   static const VerificationMeta _creditMeta = const VerificationMeta('credit');
   late final GeneratedColumn<int> credit = GeneratedColumn<int>(
-    'credit',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'credit', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
   late final GeneratedColumn<String> reason = GeneratedColumn<String>(
-    'reason',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _declaredConditionMeta = const VerificationMeta(
-    'declaredCondition',
-  );
+      'reason', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _declaredConditionMeta =
+      const VerificationMeta('declaredCondition');
   late final GeneratedColumn<String> declaredCondition =
-      GeneratedColumn<String>(
-        'declared_condition',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-        $customConstraints: 'NOT NULL',
-      );
+      GeneratedColumn<String>('declared_condition', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: true,
+          $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    returnId,
-    productId,
-    batchId,
-    baseQty,
-    credit,
-    reason,
-    declaredCondition,
-  ];
+        id,
+        returnId,
+        productId,
+        batchId,
+        baseQty,
+        credit,
+        reason,
+        declaredCondition
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_return_items';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalReturnItem> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalReturnItem> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -10557,61 +9128,46 @@ class LocalReturnItems extends Table
       context.missing(_idMeta);
     }
     if (data.containsKey('return_id')) {
-      context.handle(
-        _returnIdMeta,
-        returnId.isAcceptableOrUnknown(data['return_id']!, _returnIdMeta),
-      );
+      context.handle(_returnIdMeta,
+          returnId.isAcceptableOrUnknown(data['return_id']!, _returnIdMeta));
     } else if (isInserting) {
       context.missing(_returnIdMeta);
     }
     if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
     if (data.containsKey('batch_id')) {
-      context.handle(
-        _batchIdMeta,
-        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
-      );
+      context.handle(_batchIdMeta,
+          batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta));
     } else if (isInserting) {
       context.missing(_batchIdMeta);
     }
     if (data.containsKey('base_qty')) {
-      context.handle(
-        _baseQtyMeta,
-        baseQty.isAcceptableOrUnknown(data['base_qty']!, _baseQtyMeta),
-      );
+      context.handle(_baseQtyMeta,
+          baseQty.isAcceptableOrUnknown(data['base_qty']!, _baseQtyMeta));
     } else if (isInserting) {
       context.missing(_baseQtyMeta);
     }
     if (data.containsKey('credit')) {
-      context.handle(
-        _creditMeta,
-        credit.isAcceptableOrUnknown(data['credit']!, _creditMeta),
-      );
+      context.handle(_creditMeta,
+          credit.isAcceptableOrUnknown(data['credit']!, _creditMeta));
     } else if (isInserting) {
       context.missing(_creditMeta);
     }
     if (data.containsKey('reason')) {
-      context.handle(
-        _reasonMeta,
-        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
-      );
+      context.handle(_reasonMeta,
+          reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta));
     } else if (isInserting) {
       context.missing(_reasonMeta);
     }
     if (data.containsKey('declared_condition')) {
       context.handle(
-        _declaredConditionMeta,
-        declaredCondition.isAcceptableOrUnknown(
-          data['declared_condition']!,
           _declaredConditionMeta,
-        ),
-      );
+          declaredCondition.isAcceptableOrUnknown(
+              data['declared_condition']!, _declaredConditionMeta));
     } else if (isInserting) {
       context.missing(_declaredConditionMeta);
     }
@@ -10624,38 +9180,22 @@ class LocalReturnItems extends Table
   LocalReturnItem map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalReturnItem(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      returnId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}return_id'],
-      )!,
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      batchId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}batch_id'],
-      )!,
-      baseQty: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}base_qty'],
-      )!,
-      credit: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}credit'],
-      )!,
-      reason: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}reason'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      returnId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}return_id'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      batchId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_id'])!,
+      baseQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}base_qty'])!,
+      credit: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}credit'])!,
+      reason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reason'])!,
       declaredCondition: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}declared_condition'],
-      )!,
+          DriftSqlType.string, data['${effectivePrefix}declared_condition'])!,
     );
   }
 
@@ -10679,16 +9219,15 @@ class LocalReturnItem extends DataClass implements Insertable<LocalReturnItem> {
   final int credit;
   final String reason;
   final String declaredCondition;
-  const LocalReturnItem({
-    required this.id,
-    required this.returnId,
-    required this.productId,
-    required this.batchId,
-    required this.baseQty,
-    required this.credit,
-    required this.reason,
-    required this.declaredCondition,
-  });
+  const LocalReturnItem(
+      {required this.id,
+      required this.returnId,
+      required this.productId,
+      required this.batchId,
+      required this.baseQty,
+      required this.credit,
+      required this.reason,
+      required this.declaredCondition});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -10716,10 +9255,8 @@ class LocalReturnItem extends DataClass implements Insertable<LocalReturnItem> {
     );
   }
 
-  factory LocalReturnItem.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalReturnItem.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalReturnItem(
       id: serializer.fromJson<String>(json['id']),
@@ -10729,9 +9266,8 @@ class LocalReturnItem extends DataClass implements Insertable<LocalReturnItem> {
       baseQty: serializer.fromJson<int>(json['base_qty']),
       credit: serializer.fromJson<int>(json['credit']),
       reason: serializer.fromJson<String>(json['reason']),
-      declaredCondition: serializer.fromJson<String>(
-        json['declared_condition'],
-      ),
+      declaredCondition:
+          serializer.fromJson<String>(json['declared_condition']),
     );
   }
   @override
@@ -10749,25 +9285,25 @@ class LocalReturnItem extends DataClass implements Insertable<LocalReturnItem> {
     };
   }
 
-  LocalReturnItem copyWith({
-    String? id,
-    String? returnId,
-    String? productId,
-    String? batchId,
-    int? baseQty,
-    int? credit,
-    String? reason,
-    String? declaredCondition,
-  }) => LocalReturnItem(
-    id: id ?? this.id,
-    returnId: returnId ?? this.returnId,
-    productId: productId ?? this.productId,
-    batchId: batchId ?? this.batchId,
-    baseQty: baseQty ?? this.baseQty,
-    credit: credit ?? this.credit,
-    reason: reason ?? this.reason,
-    declaredCondition: declaredCondition ?? this.declaredCondition,
-  );
+  LocalReturnItem copyWith(
+          {String? id,
+          String? returnId,
+          String? productId,
+          String? batchId,
+          int? baseQty,
+          int? credit,
+          String? reason,
+          String? declaredCondition}) =>
+      LocalReturnItem(
+        id: id ?? this.id,
+        returnId: returnId ?? this.returnId,
+        productId: productId ?? this.productId,
+        batchId: batchId ?? this.batchId,
+        baseQty: baseQty ?? this.baseQty,
+        credit: credit ?? this.credit,
+        reason: reason ?? this.reason,
+        declaredCondition: declaredCondition ?? this.declaredCondition,
+      );
   LocalReturnItem copyWithCompanion(LocalReturnItemsCompanion data) {
     return LocalReturnItem(
       id: data.id.present ? data.id.value : this.id,
@@ -10799,16 +9335,8 @@ class LocalReturnItem extends DataClass implements Insertable<LocalReturnItem> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    returnId,
-    productId,
-    batchId,
-    baseQty,
-    credit,
-    reason,
-    declaredCondition,
-  );
+  int get hashCode => Object.hash(id, returnId, productId, batchId, baseQty,
+      credit, reason, declaredCondition);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10854,14 +9382,14 @@ class LocalReturnItemsCompanion extends UpdateCompanion<LocalReturnItem> {
     required String reason,
     required String declaredCondition,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       returnId = Value(returnId),
-       productId = Value(productId),
-       batchId = Value(batchId),
-       baseQty = Value(baseQty),
-       credit = Value(credit),
-       reason = Value(reason),
-       declaredCondition = Value(declaredCondition);
+  })  : id = Value(id),
+        returnId = Value(returnId),
+        productId = Value(productId),
+        batchId = Value(batchId),
+        baseQty = Value(baseQty),
+        credit = Value(credit),
+        reason = Value(reason),
+        declaredCondition = Value(declaredCondition);
   static Insertable<LocalReturnItem> custom({
     Expression<String>? id,
     Expression<String>? returnId,
@@ -10886,17 +9414,16 @@ class LocalReturnItemsCompanion extends UpdateCompanion<LocalReturnItem> {
     });
   }
 
-  LocalReturnItemsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? returnId,
-    Value<String>? productId,
-    Value<String>? batchId,
-    Value<int>? baseQty,
-    Value<int>? credit,
-    Value<String>? reason,
-    Value<String>? declaredCondition,
-    Value<int>? rowid,
-  }) {
+  LocalReturnItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? returnId,
+      Value<String>? productId,
+      Value<String>? batchId,
+      Value<int>? baseQty,
+      Value<int>? credit,
+      Value<String>? reason,
+      Value<String>? declaredCondition,
+      Value<int>? rowid}) {
     return LocalReturnItemsCompanion(
       id: id ?? this.id,
       returnId: returnId ?? this.returnId,
@@ -10967,93 +9494,60 @@ class LocalExpenses extends Table with TableInfo<LocalExpenses, LocalExpense> {
   LocalExpenses(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _numberMeta = const VerificationMeta('number');
   late final GeneratedColumn<String> number = GeneratedColumn<String>(
-    'number',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
   late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'category_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (amount > 0)',
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+      'amount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (amount > 0)');
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
-    'description',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _spentAtMeta = const VerificationMeta(
-    'spentAt',
-  );
+      'description', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _spentAtMeta =
+      const VerificationMeta('spentAt');
   late final GeneratedColumn<int> spentAt = GeneratedColumn<int>(
-    'spent_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'spent_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    number,
-    opId,
-    categoryId,
-    amount,
-    description,
-    spentAt,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, number, opId, categoryId, amount, description, spentAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_expenses';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalExpense> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalExpense> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -11062,51 +9556,40 @@ class LocalExpenses extends Table with TableInfo<LocalExpenses, LocalExpense> {
       context.missing(_idMeta);
     }
     if (data.containsKey('number')) {
-      context.handle(
-        _numberMeta,
-        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
-      );
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
     } else if (isInserting) {
       context.missing(_numberMeta);
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('category_id')) {
       context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
     } else if (isInserting) {
       context.missing(_categoryIdMeta);
     }
     if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
     } else if (isInserting) {
       context.missing(_amountMeta);
     }
     if (data.containsKey('description')) {
       context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
           _descriptionMeta,
-        ),
-      );
+          description.isAcceptableOrUnknown(
+              data['description']!, _descriptionMeta));
     }
     if (data.containsKey('spent_at')) {
-      context.handle(
-        _spentAtMeta,
-        spentAt.isAcceptableOrUnknown(data['spent_at']!, _spentAtMeta),
-      );
+      context.handle(_spentAtMeta,
+          spentAt.isAcceptableOrUnknown(data['spent_at']!, _spentAtMeta));
     } else if (isInserting) {
       context.missing(_spentAtMeta);
     }
@@ -11119,34 +9602,20 @@ class LocalExpenses extends Table with TableInfo<LocalExpenses, LocalExpense> {
   LocalExpense map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalExpense(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      number: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}number'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category_id'],
-      )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}amount'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      ),
-      spentAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}spent_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount'])!,
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description']),
+      spentAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}spent_at'])!,
     );
   }
 
@@ -11169,15 +9638,14 @@ class LocalExpense extends DataClass implements Insertable<LocalExpense> {
   final int amount;
   final String? description;
   final int spentAt;
-  const LocalExpense({
-    required this.id,
-    required this.number,
-    required this.opId,
-    required this.categoryId,
-    required this.amount,
-    this.description,
-    required this.spentAt,
-  });
+  const LocalExpense(
+      {required this.id,
+      required this.number,
+      required this.opId,
+      required this.categoryId,
+      required this.amount,
+      this.description,
+      required this.spentAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -11207,10 +9675,8 @@ class LocalExpense extends DataClass implements Insertable<LocalExpense> {
     );
   }
 
-  factory LocalExpense.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalExpense.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalExpense(
       id: serializer.fromJson<String>(json['id']),
@@ -11236,35 +9702,33 @@ class LocalExpense extends DataClass implements Insertable<LocalExpense> {
     };
   }
 
-  LocalExpense copyWith({
-    String? id,
-    String? number,
-    String? opId,
-    String? categoryId,
-    int? amount,
-    Value<String?> description = const Value.absent(),
-    int? spentAt,
-  }) => LocalExpense(
-    id: id ?? this.id,
-    number: number ?? this.number,
-    opId: opId ?? this.opId,
-    categoryId: categoryId ?? this.categoryId,
-    amount: amount ?? this.amount,
-    description: description.present ? description.value : this.description,
-    spentAt: spentAt ?? this.spentAt,
-  );
+  LocalExpense copyWith(
+          {String? id,
+          String? number,
+          String? opId,
+          String? categoryId,
+          int? amount,
+          Value<String?> description = const Value.absent(),
+          int? spentAt}) =>
+      LocalExpense(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        opId: opId ?? this.opId,
+        categoryId: categoryId ?? this.categoryId,
+        amount: amount ?? this.amount,
+        description: description.present ? description.value : this.description,
+        spentAt: spentAt ?? this.spentAt,
+      );
   LocalExpense copyWithCompanion(LocalExpensesCompanion data) {
     return LocalExpense(
       id: data.id.present ? data.id.value : this.id,
       number: data.number.present ? data.number.value : this.number,
       opId: data.opId.present ? data.opId.value : this.opId,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
       amount: data.amount.present ? data.amount.value : this.amount,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
+      description:
+          data.description.present ? data.description.value : this.description,
       spentAt: data.spentAt.present ? data.spentAt.value : this.spentAt,
     );
   }
@@ -11327,12 +9791,12 @@ class LocalExpensesCompanion extends UpdateCompanion<LocalExpense> {
     this.description = const Value.absent(),
     required int spentAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       number = Value(number),
-       opId = Value(opId),
-       categoryId = Value(categoryId),
-       amount = Value(amount),
-       spentAt = Value(spentAt);
+  })  : id = Value(id),
+        number = Value(number),
+        opId = Value(opId),
+        categoryId = Value(categoryId),
+        amount = Value(amount),
+        spentAt = Value(spentAt);
   static Insertable<LocalExpense> custom({
     Expression<String>? id,
     Expression<String>? number,
@@ -11355,16 +9819,15 @@ class LocalExpensesCompanion extends UpdateCompanion<LocalExpense> {
     });
   }
 
-  LocalExpensesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? number,
-    Value<String>? opId,
-    Value<String>? categoryId,
-    Value<int>? amount,
-    Value<String?>? description,
-    Value<int>? spentAt,
-    Value<int>? rowid,
-  }) {
+  LocalExpensesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<String>? opId,
+      Value<String>? categoryId,
+      Value<int>? amount,
+      Value<String?>? description,
+      Value<int>? spentAt,
+      Value<int>? rowid}) {
     return LocalExpensesCompanion(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -11430,139 +9893,98 @@ class LocalVisits extends Table with TableInfo<LocalVisits, LocalVisit> {
   LocalVisits(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'UNIQUE',
-  );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+      'op_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: 'UNIQUE');
+  static const VerificationMeta _customerIdMeta =
+      const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
-    'customer_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'customer_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
   late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
-    'trip_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _checkedInAtMeta = const VerificationMeta(
-    'checkedInAt',
-  );
+      'trip_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _checkedInAtMeta =
+      const VerificationMeta('checkedInAt');
   late final GeneratedColumn<int> checkedInAt = GeneratedColumn<int>(
-    'checked_in_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _checkedOutAtMeta = const VerificationMeta(
-    'checkedOutAt',
-  );
+      'checked_in_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _checkedOutAtMeta =
+      const VerificationMeta('checkedOutAt');
   late final GeneratedColumn<int> checkedOutAt = GeneratedColumn<int>(
-    'checked_out_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _latitudeMeta = const VerificationMeta(
-    'latitude',
-  );
+      'checked_out_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
   late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
-    'latitude',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _longitudeMeta = const VerificationMeta(
-    'longitude',
-  );
+      'latitude', aliasedName, true,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
   late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
-    'longitude',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _outcomeMeta = const VerificationMeta(
-    'outcome',
-  );
+      'longitude', aliasedName, true,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _outcomeMeta =
+      const VerificationMeta('outcome');
   late final GeneratedColumn<String> outcome = GeneratedColumn<String>(
-    'outcome',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'outcome', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
   late final GeneratedColumn<String> reason = GeneratedColumn<String>(
-    'reason',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'reason', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
-    'note',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'note', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    opId,
-    customerId,
-    tripId,
-    checkedInAt,
-    checkedOutAt,
-    latitude,
-    longitude,
-    outcome,
-    reason,
-    note,
-  ];
+        id,
+        opId,
+        customerId,
+        tripId,
+        checkedInAt,
+        checkedOutAt,
+        latitude,
+        longitude,
+        outcome,
+        reason,
+        note
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_visits';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalVisit> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalVisit> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -11572,73 +9994,53 @@ class LocalVisits extends Table with TableInfo<LocalVisits, LocalVisit> {
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     }
     if (data.containsKey('customer_id')) {
       context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+          _customerIdMeta,
+          customerId.isAcceptableOrUnknown(
+              data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('trip_id')) {
-      context.handle(
-        _tripIdMeta,
-        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
-      );
+      context.handle(_tripIdMeta,
+          tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta));
     }
     if (data.containsKey('checked_in_at')) {
       context.handle(
-        _checkedInAtMeta,
-        checkedInAt.isAcceptableOrUnknown(
-          data['checked_in_at']!,
           _checkedInAtMeta,
-        ),
-      );
+          checkedInAt.isAcceptableOrUnknown(
+              data['checked_in_at']!, _checkedInAtMeta));
     } else if (isInserting) {
       context.missing(_checkedInAtMeta);
     }
     if (data.containsKey('checked_out_at')) {
       context.handle(
-        _checkedOutAtMeta,
-        checkedOutAt.isAcceptableOrUnknown(
-          data['checked_out_at']!,
           _checkedOutAtMeta,
-        ),
-      );
+          checkedOutAt.isAcceptableOrUnknown(
+              data['checked_out_at']!, _checkedOutAtMeta));
     }
     if (data.containsKey('latitude')) {
-      context.handle(
-        _latitudeMeta,
-        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
-      );
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
     }
     if (data.containsKey('longitude')) {
-      context.handle(
-        _longitudeMeta,
-        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
-      );
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
     }
     if (data.containsKey('outcome')) {
-      context.handle(
-        _outcomeMeta,
-        outcome.isAcceptableOrUnknown(data['outcome']!, _outcomeMeta),
-      );
+      context.handle(_outcomeMeta,
+          outcome.isAcceptableOrUnknown(data['outcome']!, _outcomeMeta));
     }
     if (data.containsKey('reason')) {
-      context.handle(
-        _reasonMeta,
-        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
-      );
+      context.handle(_reasonMeta,
+          reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta));
     }
     if (data.containsKey('note')) {
       context.handle(
-        _noteMeta,
-        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
-      );
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
     }
     return context;
   }
@@ -11649,50 +10051,28 @@ class LocalVisits extends Table with TableInfo<LocalVisits, LocalVisit> {
   LocalVisit map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalVisit(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      ),
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      tripId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}trip_id'],
-      ),
-      checkedInAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}checked_in_at'],
-      )!,
-      checkedOutAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}checked_out_at'],
-      ),
-      latitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}latitude'],
-      ),
-      longitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}longitude'],
-      ),
-      outcome: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}outcome'],
-      ),
-      reason: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}reason'],
-      ),
-      note: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}note'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id']),
+      customerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      tripId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}trip_id']),
+      checkedInAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}checked_in_at'])!,
+      checkedOutAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}checked_out_at']),
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}latitude']),
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}longitude']),
+      outcome: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}outcome']),
+      reason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reason']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
     );
   }
 
@@ -11719,19 +10099,18 @@ class LocalVisit extends DataClass implements Insertable<LocalVisit> {
   final String? outcome;
   final String? reason;
   final String? note;
-  const LocalVisit({
-    required this.id,
-    this.opId,
-    required this.customerId,
-    this.tripId,
-    required this.checkedInAt,
-    this.checkedOutAt,
-    this.latitude,
-    this.longitude,
-    this.outcome,
-    this.reason,
-    this.note,
-  });
+  const LocalVisit(
+      {required this.id,
+      this.opId,
+      required this.customerId,
+      this.tripId,
+      required this.checkedInAt,
+      this.checkedOutAt,
+      this.latitude,
+      this.longitude,
+      this.outcome,
+      this.reason,
+      this.note});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -11770,9 +10149,8 @@ class LocalVisit extends DataClass implements Insertable<LocalVisit> {
       id: Value(id),
       opId: opId == null && nullToAbsent ? const Value.absent() : Value(opId),
       customerId: Value(customerId),
-      tripId: tripId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(tripId),
+      tripId:
+          tripId == null && nullToAbsent ? const Value.absent() : Value(tripId),
       checkedInAt: Value(checkedInAt),
       checkedOutAt: checkedOutAt == null && nullToAbsent
           ? const Value.absent()
@@ -11786,17 +10164,14 @@ class LocalVisit extends DataClass implements Insertable<LocalVisit> {
       outcome: outcome == null && nullToAbsent
           ? const Value.absent()
           : Value(outcome),
-      reason: reason == null && nullToAbsent
-          ? const Value.absent()
-          : Value(reason),
+      reason:
+          reason == null && nullToAbsent ? const Value.absent() : Value(reason),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
-  factory LocalVisit.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalVisit.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalVisit(
       id: serializer.fromJson<String>(json['id']),
@@ -11830,42 +10205,41 @@ class LocalVisit extends DataClass implements Insertable<LocalVisit> {
     };
   }
 
-  LocalVisit copyWith({
-    String? id,
-    Value<String?> opId = const Value.absent(),
-    String? customerId,
-    Value<String?> tripId = const Value.absent(),
-    int? checkedInAt,
-    Value<int?> checkedOutAt = const Value.absent(),
-    Value<double?> latitude = const Value.absent(),
-    Value<double?> longitude = const Value.absent(),
-    Value<String?> outcome = const Value.absent(),
-    Value<String?> reason = const Value.absent(),
-    Value<String?> note = const Value.absent(),
-  }) => LocalVisit(
-    id: id ?? this.id,
-    opId: opId.present ? opId.value : this.opId,
-    customerId: customerId ?? this.customerId,
-    tripId: tripId.present ? tripId.value : this.tripId,
-    checkedInAt: checkedInAt ?? this.checkedInAt,
-    checkedOutAt: checkedOutAt.present ? checkedOutAt.value : this.checkedOutAt,
-    latitude: latitude.present ? latitude.value : this.latitude,
-    longitude: longitude.present ? longitude.value : this.longitude,
-    outcome: outcome.present ? outcome.value : this.outcome,
-    reason: reason.present ? reason.value : this.reason,
-    note: note.present ? note.value : this.note,
-  );
+  LocalVisit copyWith(
+          {String? id,
+          Value<String?> opId = const Value.absent(),
+          String? customerId,
+          Value<String?> tripId = const Value.absent(),
+          int? checkedInAt,
+          Value<int?> checkedOutAt = const Value.absent(),
+          Value<double?> latitude = const Value.absent(),
+          Value<double?> longitude = const Value.absent(),
+          Value<String?> outcome = const Value.absent(),
+          Value<String?> reason = const Value.absent(),
+          Value<String?> note = const Value.absent()}) =>
+      LocalVisit(
+        id: id ?? this.id,
+        opId: opId.present ? opId.value : this.opId,
+        customerId: customerId ?? this.customerId,
+        tripId: tripId.present ? tripId.value : this.tripId,
+        checkedInAt: checkedInAt ?? this.checkedInAt,
+        checkedOutAt:
+            checkedOutAt.present ? checkedOutAt.value : this.checkedOutAt,
+        latitude: latitude.present ? latitude.value : this.latitude,
+        longitude: longitude.present ? longitude.value : this.longitude,
+        outcome: outcome.present ? outcome.value : this.outcome,
+        reason: reason.present ? reason.value : this.reason,
+        note: note.present ? note.value : this.note,
+      );
   LocalVisit copyWithCompanion(LocalVisitsCompanion data) {
     return LocalVisit(
       id: data.id.present ? data.id.value : this.id,
       opId: data.opId.present ? data.opId.value : this.opId,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
+      customerId:
+          data.customerId.present ? data.customerId.value : this.customerId,
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
-      checkedInAt: data.checkedInAt.present
-          ? data.checkedInAt.value
-          : this.checkedInAt,
+      checkedInAt:
+          data.checkedInAt.present ? data.checkedInAt.value : this.checkedInAt,
       checkedOutAt: data.checkedOutAt.present
           ? data.checkedOutAt.value
           : this.checkedOutAt,
@@ -11896,19 +10270,8 @@ class LocalVisit extends DataClass implements Insertable<LocalVisit> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    opId,
-    customerId,
-    tripId,
-    checkedInAt,
-    checkedOutAt,
-    latitude,
-    longitude,
-    outcome,
-    reason,
-    note,
-  );
+  int get hashCode => Object.hash(id, opId, customerId, tripId, checkedInAt,
+      checkedOutAt, latitude, longitude, outcome, reason, note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -11966,9 +10329,9 @@ class LocalVisitsCompanion extends UpdateCompanion<LocalVisit> {
     this.reason = const Value.absent(),
     this.note = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       customerId = Value(customerId),
-       checkedInAt = Value(checkedInAt);
+  })  : id = Value(id),
+        customerId = Value(customerId),
+        checkedInAt = Value(checkedInAt);
   static Insertable<LocalVisit> custom({
     Expression<String>? id,
     Expression<String>? opId,
@@ -11999,20 +10362,19 @@ class LocalVisitsCompanion extends UpdateCompanion<LocalVisit> {
     });
   }
 
-  LocalVisitsCompanion copyWith({
-    Value<String>? id,
-    Value<String?>? opId,
-    Value<String>? customerId,
-    Value<String?>? tripId,
-    Value<int>? checkedInAt,
-    Value<int?>? checkedOutAt,
-    Value<double?>? latitude,
-    Value<double?>? longitude,
-    Value<String?>? outcome,
-    Value<String?>? reason,
-    Value<String?>? note,
-    Value<int>? rowid,
-  }) {
+  LocalVisitsCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? opId,
+      Value<String>? customerId,
+      Value<String?>? tripId,
+      Value<int>? checkedInAt,
+      Value<int?>? checkedOutAt,
+      Value<double?>? latitude,
+      Value<double?>? longitude,
+      Value<String?>? outcome,
+      Value<String?>? reason,
+      Value<String?>? note,
+      Value<int>? rowid}) {
     return LocalVisitsCompanion(
       id: id ?? this.id,
       opId: opId ?? this.opId,
@@ -12099,105 +10461,75 @@ class LocalSettlements extends Table
   LocalSettlements(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
   late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
-    'trip_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _expectedCashMeta = const VerificationMeta(
-    'expectedCash',
-  );
+      'trip_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _expectedCashMeta =
+      const VerificationMeta('expectedCash');
   late final GeneratedColumn<int> expectedCash = GeneratedColumn<int>(
-    'expected_cash',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _actualCashMeta = const VerificationMeta(
-    'actualCash',
-  );
+      'expected_cash', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _actualCashMeta =
+      const VerificationMeta('actualCash');
   late final GeneratedColumn<int> actualCash = GeneratedColumn<int>(
-    'actual_cash',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _itemsJsonMeta = const VerificationMeta(
-    'itemsJson',
-  );
+      'actual_cash', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _itemsJsonMeta =
+      const VerificationMeta('itemsJson');
   late final GeneratedColumn<String> itemsJson = GeneratedColumn<String>(
-    'items_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'items_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
-    'note',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _submittedAtMeta = const VerificationMeta(
-    'submittedAt',
-  );
+      'note', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _submittedAtMeta =
+      const VerificationMeta('submittedAt');
   late final GeneratedColumn<int> submittedAt = GeneratedColumn<int>(
-    'submitted_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'submitted_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   @override
   List<GeneratedColumn> get $columns => [
-    id,
-    opId,
-    tripId,
-    expectedCash,
-    actualCash,
-    itemsJson,
-    note,
-    submittedAt,
-  ];
+        id,
+        opId,
+        tripId,
+        expectedCash,
+        actualCash,
+        itemsJson,
+        note,
+        submittedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_settlements';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalSettlement> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalSettlement> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -12207,61 +10539,47 @@ class LocalSettlements extends Table
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('trip_id')) {
-      context.handle(
-        _tripIdMeta,
-        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
-      );
+      context.handle(_tripIdMeta,
+          tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta));
     } else if (isInserting) {
       context.missing(_tripIdMeta);
     }
     if (data.containsKey('expected_cash')) {
       context.handle(
-        _expectedCashMeta,
-        expectedCash.isAcceptableOrUnknown(
-          data['expected_cash']!,
           _expectedCashMeta,
-        ),
-      );
+          expectedCash.isAcceptableOrUnknown(
+              data['expected_cash']!, _expectedCashMeta));
     } else if (isInserting) {
       context.missing(_expectedCashMeta);
     }
     if (data.containsKey('actual_cash')) {
       context.handle(
-        _actualCashMeta,
-        actualCash.isAcceptableOrUnknown(data['actual_cash']!, _actualCashMeta),
-      );
+          _actualCashMeta,
+          actualCash.isAcceptableOrUnknown(
+              data['actual_cash']!, _actualCashMeta));
     } else if (isInserting) {
       context.missing(_actualCashMeta);
     }
     if (data.containsKey('items_json')) {
-      context.handle(
-        _itemsJsonMeta,
-        itemsJson.isAcceptableOrUnknown(data['items_json']!, _itemsJsonMeta),
-      );
+      context.handle(_itemsJsonMeta,
+          itemsJson.isAcceptableOrUnknown(data['items_json']!, _itemsJsonMeta));
     } else if (isInserting) {
       context.missing(_itemsJsonMeta);
     }
     if (data.containsKey('note')) {
       context.handle(
-        _noteMeta,
-        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
-      );
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
     }
     if (data.containsKey('submitted_at')) {
       context.handle(
-        _submittedAtMeta,
-        submittedAt.isAcceptableOrUnknown(
-          data['submitted_at']!,
           _submittedAtMeta,
-        ),
-      );
+          submittedAt.isAcceptableOrUnknown(
+              data['submitted_at']!, _submittedAtMeta));
     } else if (isInserting) {
       context.missing(_submittedAtMeta);
     }
@@ -12274,38 +10592,22 @@ class LocalSettlements extends Table
   LocalSettlement map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalSettlement(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      tripId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}trip_id'],
-      )!,
-      expectedCash: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}expected_cash'],
-      )!,
-      actualCash: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}actual_cash'],
-      )!,
-      itemsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}items_json'],
-      )!,
-      note: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}note'],
-      ),
-      submittedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}submitted_at'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      tripId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}trip_id'])!,
+      expectedCash: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}expected_cash'])!,
+      actualCash: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}actual_cash'])!,
+      itemsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}items_json'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      submittedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}submitted_at'])!,
     );
   }
 
@@ -12329,16 +10631,15 @@ class LocalSettlement extends DataClass implements Insertable<LocalSettlement> {
   final String itemsJson;
   final String? note;
   final int submittedAt;
-  const LocalSettlement({
-    required this.id,
-    required this.opId,
-    required this.tripId,
-    required this.expectedCash,
-    required this.actualCash,
-    required this.itemsJson,
-    this.note,
-    required this.submittedAt,
-  });
+  const LocalSettlement(
+      {required this.id,
+      required this.opId,
+      required this.tripId,
+      required this.expectedCash,
+      required this.actualCash,
+      required this.itemsJson,
+      this.note,
+      required this.submittedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -12368,10 +10669,8 @@ class LocalSettlement extends DataClass implements Insertable<LocalSettlement> {
     );
   }
 
-  factory LocalSettlement.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalSettlement.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalSettlement(
       id: serializer.fromJson<String>(json['id']),
@@ -12399,25 +10698,25 @@ class LocalSettlement extends DataClass implements Insertable<LocalSettlement> {
     };
   }
 
-  LocalSettlement copyWith({
-    String? id,
-    String? opId,
-    String? tripId,
-    int? expectedCash,
-    int? actualCash,
-    String? itemsJson,
-    Value<String?> note = const Value.absent(),
-    int? submittedAt,
-  }) => LocalSettlement(
-    id: id ?? this.id,
-    opId: opId ?? this.opId,
-    tripId: tripId ?? this.tripId,
-    expectedCash: expectedCash ?? this.expectedCash,
-    actualCash: actualCash ?? this.actualCash,
-    itemsJson: itemsJson ?? this.itemsJson,
-    note: note.present ? note.value : this.note,
-    submittedAt: submittedAt ?? this.submittedAt,
-  );
+  LocalSettlement copyWith(
+          {String? id,
+          String? opId,
+          String? tripId,
+          int? expectedCash,
+          int? actualCash,
+          String? itemsJson,
+          Value<String?> note = const Value.absent(),
+          int? submittedAt}) =>
+      LocalSettlement(
+        id: id ?? this.id,
+        opId: opId ?? this.opId,
+        tripId: tripId ?? this.tripId,
+        expectedCash: expectedCash ?? this.expectedCash,
+        actualCash: actualCash ?? this.actualCash,
+        itemsJson: itemsJson ?? this.itemsJson,
+        note: note.present ? note.value : this.note,
+        submittedAt: submittedAt ?? this.submittedAt,
+      );
   LocalSettlement copyWithCompanion(LocalSettlementsCompanion data) {
     return LocalSettlement(
       id: data.id.present ? data.id.value : this.id,
@@ -12426,14 +10725,12 @@ class LocalSettlement extends DataClass implements Insertable<LocalSettlement> {
       expectedCash: data.expectedCash.present
           ? data.expectedCash.value
           : this.expectedCash,
-      actualCash: data.actualCash.present
-          ? data.actualCash.value
-          : this.actualCash,
+      actualCash:
+          data.actualCash.present ? data.actualCash.value : this.actualCash,
       itemsJson: data.itemsJson.present ? data.itemsJson.value : this.itemsJson,
       note: data.note.present ? data.note.value : this.note,
-      submittedAt: data.submittedAt.present
-          ? data.submittedAt.value
-          : this.submittedAt,
+      submittedAt:
+          data.submittedAt.present ? data.submittedAt.value : this.submittedAt,
     );
   }
 
@@ -12454,15 +10751,7 @@ class LocalSettlement extends DataClass implements Insertable<LocalSettlement> {
 
   @override
   int get hashCode => Object.hash(
-    id,
-    opId,
-    tripId,
-    expectedCash,
-    actualCash,
-    itemsJson,
-    note,
-    submittedAt,
-  );
+      id, opId, tripId, expectedCash, actualCash, itemsJson, note, submittedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -12508,13 +10797,13 @@ class LocalSettlementsCompanion extends UpdateCompanion<LocalSettlement> {
     this.note = const Value.absent(),
     required int submittedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       opId = Value(opId),
-       tripId = Value(tripId),
-       expectedCash = Value(expectedCash),
-       actualCash = Value(actualCash),
-       itemsJson = Value(itemsJson),
-       submittedAt = Value(submittedAt);
+  })  : id = Value(id),
+        opId = Value(opId),
+        tripId = Value(tripId),
+        expectedCash = Value(expectedCash),
+        actualCash = Value(actualCash),
+        itemsJson = Value(itemsJson),
+        submittedAt = Value(submittedAt);
   static Insertable<LocalSettlement> custom({
     Expression<String>? id,
     Expression<String>? opId,
@@ -12539,17 +10828,16 @@ class LocalSettlementsCompanion extends UpdateCompanion<LocalSettlement> {
     });
   }
 
-  LocalSettlementsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? opId,
-    Value<String>? tripId,
-    Value<int>? expectedCash,
-    Value<int>? actualCash,
-    Value<String>? itemsJson,
-    Value<String?>? note,
-    Value<int>? submittedAt,
-    Value<int>? rowid,
-  }) {
+  LocalSettlementsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? opId,
+      Value<String>? tripId,
+      Value<int>? expectedCash,
+      Value<int>? actualCash,
+      Value<String>? itemsJson,
+      Value<String?>? note,
+      Value<int>? submittedAt,
+      Value<int>? rowid}) {
     return LocalSettlementsCompanion(
       id: id ?? this.id,
       opId: opId ?? this.opId,
@@ -12620,358 +10908,256 @@ class SyncOutbox extends Table with TableInfo<SyncOutbox, SyncOutboxData> {
   SyncOutbox(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _deviceSeqMeta = const VerificationMeta(
-    'deviceSeq',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _deviceSeqMeta =
+      const VerificationMeta('deviceSeq');
   late final GeneratedColumn<int> deviceSeq = GeneratedColumn<int>(
-    'device_seq',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL UNIQUE',
-  );
+      'device_seq', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL UNIQUE');
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
-    'type',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _schemaVersionMeta = const VerificationMeta(
-    'schemaVersion',
-  );
+      'type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _schemaVersionMeta =
+      const VerificationMeta('schemaVersion');
   late final GeneratedColumn<int> schemaVersion = GeneratedColumn<int>(
-    'schema_version',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'schema_version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
   late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
-    'trip_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _payloadMeta = const VerificationMeta(
-    'payload',
-  );
+      'trip_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _payloadMeta =
+      const VerificationMeta('payload');
   late final GeneratedColumn<String> payload = GeneratedColumn<String>(
-    'payload',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _payloadSha256Meta = const VerificationMeta(
-    'payloadSha256',
-  );
+      'payload', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _payloadSha256Meta =
+      const VerificationMeta('payloadSha256');
   late final GeneratedColumn<String> payloadSha256 = GeneratedColumn<String>(
-    'payload_sha256',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _signatureMeta = const VerificationMeta(
-    'signature',
-  );
+      'payload_sha256', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _signatureMeta =
+      const VerificationMeta('signature');
   late final GeneratedColumn<Uint8List> signature = GeneratedColumn<Uint8List>(
-    'signature',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+      'signature', aliasedName, false,
+      type: DriftSqlType.blob,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _transferStateMeta = const VerificationMeta(
-    'transferState',
-  );
+      'created_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _transferStateMeta =
+      const VerificationMeta('transferState');
   late final GeneratedColumn<String> transferState = GeneratedColumn<String>(
-    'transfer_state',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (transfer_state IN (\'pending\', \'uploading\', \'received\', \'failed\'))',
-  );
-  static const VerificationMeta _reviewStateMeta = const VerificationMeta(
-    'reviewState',
-  );
+      'transfer_state', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (transfer_state IN (\'pending\', \'uploading\', \'received\', \'failed\'))');
+  static const VerificationMeta _reviewStateMeta =
+      const VerificationMeta('reviewState');
   late final GeneratedColumn<String> reviewState = GeneratedColumn<String>(
-    'review_state',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'CHECK (review_state IN (\'received\', \'under_review\', \'clarification\', \'flagged\', \'approved\', \'rejected\', \'conflict\'))',
-  );
-  static const VerificationMeta _reviewReasonMeta = const VerificationMeta(
-    'reviewReason',
-  );
+      'review_state', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints:
+          'CHECK (review_state IN (\'received\', \'under_review\', \'clarification\', \'flagged\', \'approved\', \'rejected\', \'conflict\'))');
+  static const VerificationMeta _reviewReasonMeta =
+      const VerificationMeta('reviewReason');
   late final GeneratedColumn<String> reviewReason = GeneratedColumn<String>(
-    'review_reason',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _retryCountMeta = const VerificationMeta(
-    'retryCount',
-  );
+      'review_reason', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _retryCountMeta =
+      const VerificationMeta('retryCount');
   late final GeneratedColumn<int> retryCount = GeneratedColumn<int>(
-    'retry_count',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 0',
-    defaultValue: const CustomExpression('0'),
-  );
-  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
-    'nextAttemptAt',
-  );
+      'retry_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const CustomExpression('0'));
+  static const VerificationMeta _nextAttemptAtMeta =
+      const VerificationMeta('nextAttemptAt');
   late final GeneratedColumn<int> nextAttemptAt = GeneratedColumn<int>(
-    'next_attempt_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
-    'lastError',
-  );
+      'next_attempt_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _lastErrorMeta =
+      const VerificationMeta('lastError');
   late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
-    'last_error',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _serverEpochMeta = const VerificationMeta(
-    'serverEpoch',
-  );
+      'last_error', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _serverEpochMeta =
+      const VerificationMeta('serverEpoch');
   late final GeneratedColumn<String> serverEpoch = GeneratedColumn<String>(
-    'server_epoch',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _receivedAtMeta = const VerificationMeta(
-    'receivedAt',
-  );
+      'server_epoch', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _receivedAtMeta =
+      const VerificationMeta('receivedAt');
   late final GeneratedColumn<int> receivedAt = GeneratedColumn<int>(
-    'received_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'received_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
-    opId,
-    deviceSeq,
-    type,
-    schemaVersion,
-    tripId,
-    payload,
-    payloadSha256,
-    signature,
-    createdAt,
-    transferState,
-    reviewState,
-    reviewReason,
-    retryCount,
-    nextAttemptAt,
-    lastError,
-    serverEpoch,
-    receivedAt,
-  ];
+        opId,
+        deviceSeq,
+        type,
+        schemaVersion,
+        tripId,
+        payload,
+        payloadSha256,
+        signature,
+        createdAt,
+        transferState,
+        reviewState,
+        reviewReason,
+        retryCount,
+        nextAttemptAt,
+        lastError,
+        serverEpoch,
+        receivedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'sync_outbox';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<SyncOutboxData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<SyncOutboxData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('device_seq')) {
-      context.handle(
-        _deviceSeqMeta,
-        deviceSeq.isAcceptableOrUnknown(data['device_seq']!, _deviceSeqMeta),
-      );
+      context.handle(_deviceSeqMeta,
+          deviceSeq.isAcceptableOrUnknown(data['device_seq']!, _deviceSeqMeta));
     } else if (isInserting) {
       context.missing(_deviceSeqMeta);
     }
     if (data.containsKey('type')) {
       context.handle(
-        _typeMeta,
-        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
-      );
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
     if (data.containsKey('schema_version')) {
       context.handle(
-        _schemaVersionMeta,
-        schemaVersion.isAcceptableOrUnknown(
-          data['schema_version']!,
           _schemaVersionMeta,
-        ),
-      );
+          schemaVersion.isAcceptableOrUnknown(
+              data['schema_version']!, _schemaVersionMeta));
     } else if (isInserting) {
       context.missing(_schemaVersionMeta);
     }
     if (data.containsKey('trip_id')) {
-      context.handle(
-        _tripIdMeta,
-        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
-      );
+      context.handle(_tripIdMeta,
+          tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta));
     }
     if (data.containsKey('payload')) {
-      context.handle(
-        _payloadMeta,
-        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
-      );
+      context.handle(_payloadMeta,
+          payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta));
     } else if (isInserting) {
       context.missing(_payloadMeta);
     }
     if (data.containsKey('payload_sha256')) {
       context.handle(
-        _payloadSha256Meta,
-        payloadSha256.isAcceptableOrUnknown(
-          data['payload_sha256']!,
           _payloadSha256Meta,
-        ),
-      );
+          payloadSha256.isAcceptableOrUnknown(
+              data['payload_sha256']!, _payloadSha256Meta));
     } else if (isInserting) {
       context.missing(_payloadSha256Meta);
     }
     if (data.containsKey('signature')) {
-      context.handle(
-        _signatureMeta,
-        signature.isAcceptableOrUnknown(data['signature']!, _signatureMeta),
-      );
+      context.handle(_signatureMeta,
+          signature.isAcceptableOrUnknown(data['signature']!, _signatureMeta));
     } else if (isInserting) {
       context.missing(_signatureMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
     if (data.containsKey('transfer_state')) {
       context.handle(
-        _transferStateMeta,
-        transferState.isAcceptableOrUnknown(
-          data['transfer_state']!,
           _transferStateMeta,
-        ),
-      );
+          transferState.isAcceptableOrUnknown(
+              data['transfer_state']!, _transferStateMeta));
     } else if (isInserting) {
       context.missing(_transferStateMeta);
     }
     if (data.containsKey('review_state')) {
       context.handle(
-        _reviewStateMeta,
-        reviewState.isAcceptableOrUnknown(
-          data['review_state']!,
           _reviewStateMeta,
-        ),
-      );
+          reviewState.isAcceptableOrUnknown(
+              data['review_state']!, _reviewStateMeta));
     }
     if (data.containsKey('review_reason')) {
       context.handle(
-        _reviewReasonMeta,
-        reviewReason.isAcceptableOrUnknown(
-          data['review_reason']!,
           _reviewReasonMeta,
-        ),
-      );
+          reviewReason.isAcceptableOrUnknown(
+              data['review_reason']!, _reviewReasonMeta));
     }
     if (data.containsKey('retry_count')) {
       context.handle(
-        _retryCountMeta,
-        retryCount.isAcceptableOrUnknown(data['retry_count']!, _retryCountMeta),
-      );
+          _retryCountMeta,
+          retryCount.isAcceptableOrUnknown(
+              data['retry_count']!, _retryCountMeta));
     }
     if (data.containsKey('next_attempt_at')) {
       context.handle(
-        _nextAttemptAtMeta,
-        nextAttemptAt.isAcceptableOrUnknown(
-          data['next_attempt_at']!,
           _nextAttemptAtMeta,
-        ),
-      );
+          nextAttemptAt.isAcceptableOrUnknown(
+              data['next_attempt_at']!, _nextAttemptAtMeta));
     }
     if (data.containsKey('last_error')) {
-      context.handle(
-        _lastErrorMeta,
-        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
-      );
+      context.handle(_lastErrorMeta,
+          lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
     }
     if (data.containsKey('server_epoch')) {
       context.handle(
-        _serverEpochMeta,
-        serverEpoch.isAcceptableOrUnknown(
-          data['server_epoch']!,
           _serverEpochMeta,
-        ),
-      );
+          serverEpoch.isAcceptableOrUnknown(
+              data['server_epoch']!, _serverEpochMeta));
     }
     if (data.containsKey('received_at')) {
       context.handle(
-        _receivedAtMeta,
-        receivedAt.isAcceptableOrUnknown(data['received_at']!, _receivedAtMeta),
-      );
+          _receivedAtMeta,
+          receivedAt.isAcceptableOrUnknown(
+              data['received_at']!, _receivedAtMeta));
     }
     return context;
   }
@@ -12982,74 +11168,40 @@ class SyncOutbox extends Table with TableInfo<SyncOutbox, SyncOutboxData> {
   SyncOutboxData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SyncOutboxData(
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      deviceSeq: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}device_seq'],
-      )!,
-      type: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}type'],
-      )!,
-      schemaVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}schema_version'],
-      )!,
-      tripId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}trip_id'],
-      ),
-      payload: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payload'],
-      )!,
-      payloadSha256: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payload_sha256'],
-      )!,
-      signature: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}signature'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}created_at'],
-      )!,
-      transferState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}transfer_state'],
-      )!,
-      reviewState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}review_state'],
-      ),
-      reviewReason: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}review_reason'],
-      ),
-      retryCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}retry_count'],
-      )!,
-      nextAttemptAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}next_attempt_at'],
-      ),
-      lastError: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_error'],
-      ),
-      serverEpoch: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}server_epoch'],
-      ),
-      receivedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}received_at'],
-      ),
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      deviceSeq: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}device_seq'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      schemaVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}schema_version'])!,
+      tripId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}trip_id']),
+      payload: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payload'])!,
+      payloadSha256: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payload_sha256'])!,
+      signature: attachedDatabase.typeMapping
+          .read(DriftSqlType.blob, data['${effectivePrefix}signature'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
+      transferState: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}transfer_state'])!,
+      reviewState: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}review_state']),
+      reviewReason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}review_reason']),
+      retryCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}retry_count'])!,
+      nextAttemptAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}next_attempt_at']),
+      lastError: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      serverEpoch: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}server_epoch']),
+      receivedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}received_at']),
     );
   }
 
@@ -13082,25 +11234,24 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
   final String? lastError;
   final String? serverEpoch;
   final int? receivedAt;
-  const SyncOutboxData({
-    required this.opId,
-    required this.deviceSeq,
-    required this.type,
-    required this.schemaVersion,
-    this.tripId,
-    required this.payload,
-    required this.payloadSha256,
-    required this.signature,
-    required this.createdAt,
-    required this.transferState,
-    this.reviewState,
-    this.reviewReason,
-    required this.retryCount,
-    this.nextAttemptAt,
-    this.lastError,
-    this.serverEpoch,
-    this.receivedAt,
-  });
+  const SyncOutboxData(
+      {required this.opId,
+      required this.deviceSeq,
+      required this.type,
+      required this.schemaVersion,
+      this.tripId,
+      required this.payload,
+      required this.payloadSha256,
+      required this.signature,
+      required this.createdAt,
+      required this.transferState,
+      this.reviewState,
+      this.reviewReason,
+      required this.retryCount,
+      this.nextAttemptAt,
+      this.lastError,
+      this.serverEpoch,
+      this.receivedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -13144,9 +11295,8 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       deviceSeq: Value(deviceSeq),
       type: Value(type),
       schemaVersion: Value(schemaVersion),
-      tripId: tripId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(tripId),
+      tripId:
+          tripId == null && nullToAbsent ? const Value.absent() : Value(tripId),
       payload: Value(payload),
       payloadSha256: Value(payloadSha256),
       signature: Value(signature),
@@ -13174,10 +11324,8 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     );
   }
 
-  factory SyncOutboxData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory SyncOutboxData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncOutboxData(
       opId: serializer.fromJson<String>(json['op_id']),
@@ -13223,45 +11371,45 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     };
   }
 
-  SyncOutboxData copyWith({
-    String? opId,
-    int? deviceSeq,
-    String? type,
-    int? schemaVersion,
-    Value<String?> tripId = const Value.absent(),
-    String? payload,
-    String? payloadSha256,
-    Uint8List? signature,
-    int? createdAt,
-    String? transferState,
-    Value<String?> reviewState = const Value.absent(),
-    Value<String?> reviewReason = const Value.absent(),
-    int? retryCount,
-    Value<int?> nextAttemptAt = const Value.absent(),
-    Value<String?> lastError = const Value.absent(),
-    Value<String?> serverEpoch = const Value.absent(),
-    Value<int?> receivedAt = const Value.absent(),
-  }) => SyncOutboxData(
-    opId: opId ?? this.opId,
-    deviceSeq: deviceSeq ?? this.deviceSeq,
-    type: type ?? this.type,
-    schemaVersion: schemaVersion ?? this.schemaVersion,
-    tripId: tripId.present ? tripId.value : this.tripId,
-    payload: payload ?? this.payload,
-    payloadSha256: payloadSha256 ?? this.payloadSha256,
-    signature: signature ?? this.signature,
-    createdAt: createdAt ?? this.createdAt,
-    transferState: transferState ?? this.transferState,
-    reviewState: reviewState.present ? reviewState.value : this.reviewState,
-    reviewReason: reviewReason.present ? reviewReason.value : this.reviewReason,
-    retryCount: retryCount ?? this.retryCount,
-    nextAttemptAt: nextAttemptAt.present
-        ? nextAttemptAt.value
-        : this.nextAttemptAt,
-    lastError: lastError.present ? lastError.value : this.lastError,
-    serverEpoch: serverEpoch.present ? serverEpoch.value : this.serverEpoch,
-    receivedAt: receivedAt.present ? receivedAt.value : this.receivedAt,
-  );
+  SyncOutboxData copyWith(
+          {String? opId,
+          int? deviceSeq,
+          String? type,
+          int? schemaVersion,
+          Value<String?> tripId = const Value.absent(),
+          String? payload,
+          String? payloadSha256,
+          Uint8List? signature,
+          int? createdAt,
+          String? transferState,
+          Value<String?> reviewState = const Value.absent(),
+          Value<String?> reviewReason = const Value.absent(),
+          int? retryCount,
+          Value<int?> nextAttemptAt = const Value.absent(),
+          Value<String?> lastError = const Value.absent(),
+          Value<String?> serverEpoch = const Value.absent(),
+          Value<int?> receivedAt = const Value.absent()}) =>
+      SyncOutboxData(
+        opId: opId ?? this.opId,
+        deviceSeq: deviceSeq ?? this.deviceSeq,
+        type: type ?? this.type,
+        schemaVersion: schemaVersion ?? this.schemaVersion,
+        tripId: tripId.present ? tripId.value : this.tripId,
+        payload: payload ?? this.payload,
+        payloadSha256: payloadSha256 ?? this.payloadSha256,
+        signature: signature ?? this.signature,
+        createdAt: createdAt ?? this.createdAt,
+        transferState: transferState ?? this.transferState,
+        reviewState: reviewState.present ? reviewState.value : this.reviewState,
+        reviewReason:
+            reviewReason.present ? reviewReason.value : this.reviewReason,
+        retryCount: retryCount ?? this.retryCount,
+        nextAttemptAt:
+            nextAttemptAt.present ? nextAttemptAt.value : this.nextAttemptAt,
+        lastError: lastError.present ? lastError.value : this.lastError,
+        serverEpoch: serverEpoch.present ? serverEpoch.value : this.serverEpoch,
+        receivedAt: receivedAt.present ? receivedAt.value : this.receivedAt,
+      );
   SyncOutboxData copyWithCompanion(SyncOutboxCompanion data) {
     return SyncOutboxData(
       opId: data.opId.present ? data.opId.value : this.opId,
@@ -13280,25 +11428,21 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       transferState: data.transferState.present
           ? data.transferState.value
           : this.transferState,
-      reviewState: data.reviewState.present
-          ? data.reviewState.value
-          : this.reviewState,
+      reviewState:
+          data.reviewState.present ? data.reviewState.value : this.reviewState,
       reviewReason: data.reviewReason.present
           ? data.reviewReason.value
           : this.reviewReason,
-      retryCount: data.retryCount.present
-          ? data.retryCount.value
-          : this.retryCount,
+      retryCount:
+          data.retryCount.present ? data.retryCount.value : this.retryCount,
       nextAttemptAt: data.nextAttemptAt.present
           ? data.nextAttemptAt.value
           : this.nextAttemptAt,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
-      serverEpoch: data.serverEpoch.present
-          ? data.serverEpoch.value
-          : this.serverEpoch,
-      receivedAt: data.receivedAt.present
-          ? data.receivedAt.value
-          : this.receivedAt,
+      serverEpoch:
+          data.serverEpoch.present ? data.serverEpoch.value : this.serverEpoch,
+      receivedAt:
+          data.receivedAt.present ? data.receivedAt.value : this.receivedAt,
     );
   }
 
@@ -13328,24 +11472,23 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
 
   @override
   int get hashCode => Object.hash(
-    opId,
-    deviceSeq,
-    type,
-    schemaVersion,
-    tripId,
-    payload,
-    payloadSha256,
-    $driftBlobEquality.hash(signature),
-    createdAt,
-    transferState,
-    reviewState,
-    reviewReason,
-    retryCount,
-    nextAttemptAt,
-    lastError,
-    serverEpoch,
-    receivedAt,
-  );
+      opId,
+      deviceSeq,
+      type,
+      schemaVersion,
+      tripId,
+      payload,
+      payloadSha256,
+      $driftBlobEquality.hash(signature),
+      createdAt,
+      transferState,
+      reviewState,
+      reviewReason,
+      retryCount,
+      nextAttemptAt,
+      lastError,
+      serverEpoch,
+      receivedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -13427,15 +11570,15 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     this.serverEpoch = const Value.absent(),
     this.receivedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : opId = Value(opId),
-       deviceSeq = Value(deviceSeq),
-       type = Value(type),
-       schemaVersion = Value(schemaVersion),
-       payload = Value(payload),
-       payloadSha256 = Value(payloadSha256),
-       signature = Value(signature),
-       createdAt = Value(createdAt),
-       transferState = Value(transferState);
+  })  : opId = Value(opId),
+        deviceSeq = Value(deviceSeq),
+        type = Value(type),
+        schemaVersion = Value(schemaVersion),
+        payload = Value(payload),
+        payloadSha256 = Value(payloadSha256),
+        signature = Value(signature),
+        createdAt = Value(createdAt),
+        transferState = Value(transferState);
   static Insertable<SyncOutboxData> custom({
     Expression<String>? opId,
     Expression<int>? deviceSeq,
@@ -13478,26 +11621,25 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     });
   }
 
-  SyncOutboxCompanion copyWith({
-    Value<String>? opId,
-    Value<int>? deviceSeq,
-    Value<String>? type,
-    Value<int>? schemaVersion,
-    Value<String?>? tripId,
-    Value<String>? payload,
-    Value<String>? payloadSha256,
-    Value<Uint8List>? signature,
-    Value<int>? createdAt,
-    Value<String>? transferState,
-    Value<String?>? reviewState,
-    Value<String?>? reviewReason,
-    Value<int>? retryCount,
-    Value<int?>? nextAttemptAt,
-    Value<String?>? lastError,
-    Value<String?>? serverEpoch,
-    Value<int?>? receivedAt,
-    Value<int>? rowid,
-  }) {
+  SyncOutboxCompanion copyWith(
+      {Value<String>? opId,
+      Value<int>? deviceSeq,
+      Value<String>? type,
+      Value<int>? schemaVersion,
+      Value<String?>? tripId,
+      Value<String>? payload,
+      Value<String>? payloadSha256,
+      Value<Uint8List>? signature,
+      Value<int>? createdAt,
+      Value<String>? transferState,
+      Value<String?>? reviewState,
+      Value<String?>? reviewReason,
+      Value<int>? retryCount,
+      Value<int?>? nextAttemptAt,
+      Value<String?>? lastError,
+      Value<String?>? serverEpoch,
+      Value<int?>? receivedAt,
+      Value<int>? rowid}) {
     return SyncOutboxCompanion(
       opId: opId ?? this.opId,
       deviceSeq: deviceSeq ?? this.deviceSeq,
@@ -13611,153 +11753,104 @@ class SyncInbox extends Table with TableInfo<SyncInbox, SyncInboxData> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   SyncInbox(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _serverEpochMeta = const VerificationMeta(
-    'serverEpoch',
-  );
+  static const VerificationMeta _serverEpochMeta =
+      const VerificationMeta('serverEpoch');
   late final GeneratedColumn<String> serverEpoch = GeneratedColumn<String>(
-    'server_epoch',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _changeSeqMeta = const VerificationMeta(
-    'changeSeq',
-  );
+      'server_epoch', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _changeSeqMeta =
+      const VerificationMeta('changeSeq');
   late final GeneratedColumn<int> changeSeq = GeneratedColumn<int>(
-    'change_seq',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'change_seq', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _entityMeta = const VerificationMeta('entity');
   late final GeneratedColumn<String> entity = GeneratedColumn<String>(
-    'entity',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _entityIdMeta = const VerificationMeta(
-    'entityId',
-  );
+      'entity', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _entityIdMeta =
+      const VerificationMeta('entityId');
   late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
-    'entity_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'entity_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _actionMeta = const VerificationMeta('action');
   late final GeneratedColumn<String> action = GeneratedColumn<String>(
-    'action',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'action', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   late final GeneratedColumn<String> data = GeneratedColumn<String>(
-    'data',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _appliedAtMeta = const VerificationMeta(
-    'appliedAt',
-  );
+      'data', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _appliedAtMeta =
+      const VerificationMeta('appliedAt');
   late final GeneratedColumn<int> appliedAt = GeneratedColumn<int>(
-    'applied_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'applied_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
-  List<GeneratedColumn> get $columns => [
-    serverEpoch,
-    changeSeq,
-    entity,
-    entityId,
-    action,
-    data,
-    appliedAt,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [serverEpoch, changeSeq, entity, entityId, action, data, appliedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'sync_inbox';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<SyncInboxData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<SyncInboxData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('server_epoch')) {
       context.handle(
-        _serverEpochMeta,
-        serverEpoch.isAcceptableOrUnknown(
-          data['server_epoch']!,
           _serverEpochMeta,
-        ),
-      );
+          serverEpoch.isAcceptableOrUnknown(
+              data['server_epoch']!, _serverEpochMeta));
     } else if (isInserting) {
       context.missing(_serverEpochMeta);
     }
     if (data.containsKey('change_seq')) {
-      context.handle(
-        _changeSeqMeta,
-        changeSeq.isAcceptableOrUnknown(data['change_seq']!, _changeSeqMeta),
-      );
+      context.handle(_changeSeqMeta,
+          changeSeq.isAcceptableOrUnknown(data['change_seq']!, _changeSeqMeta));
     } else if (isInserting) {
       context.missing(_changeSeqMeta);
     }
     if (data.containsKey('entity')) {
-      context.handle(
-        _entityMeta,
-        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
-      );
+      context.handle(_entityMeta,
+          entity.isAcceptableOrUnknown(data['entity']!, _entityMeta));
     } else if (isInserting) {
       context.missing(_entityMeta);
     }
     if (data.containsKey('entity_id')) {
-      context.handle(
-        _entityIdMeta,
-        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
-      );
+      context.handle(_entityIdMeta,
+          entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta));
     } else if (isInserting) {
       context.missing(_entityIdMeta);
     }
     if (data.containsKey('action')) {
-      context.handle(
-        _actionMeta,
-        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
-      );
+      context.handle(_actionMeta,
+          action.isAcceptableOrUnknown(data['action']!, _actionMeta));
     } else if (isInserting) {
       context.missing(_actionMeta);
     }
     if (data.containsKey('data')) {
       context.handle(
-        _dataMeta,
-        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
-      );
+          _dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
     }
     if (data.containsKey('applied_at')) {
-      context.handle(
-        _appliedAtMeta,
-        appliedAt.isAcceptableOrUnknown(data['applied_at']!, _appliedAtMeta),
-      );
+      context.handle(_appliedAtMeta,
+          appliedAt.isAcceptableOrUnknown(data['applied_at']!, _appliedAtMeta));
     }
     return context;
   }
@@ -13768,34 +11861,20 @@ class SyncInbox extends Table with TableInfo<SyncInbox, SyncInboxData> {
   SyncInboxData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SyncInboxData(
-      serverEpoch: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}server_epoch'],
-      )!,
-      changeSeq: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}change_seq'],
-      )!,
-      entity: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}entity'],
-      )!,
-      entityId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}entity_id'],
-      )!,
-      action: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}action'],
-      )!,
-      data: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}data'],
-      ),
-      appliedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}applied_at'],
-      ),
+      serverEpoch: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}server_epoch'])!,
+      changeSeq: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}change_seq'])!,
+      entity: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}entity'])!,
+      entityId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}entity_id'])!,
+      action: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}action'])!,
+      data: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}data']),
+      appliedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}applied_at']),
     );
   }
 
@@ -13807,9 +11886,8 @@ class SyncInbox extends Table with TableInfo<SyncInbox, SyncInboxData> {
   @override
   bool get isStrict => true;
   @override
-  List<String> get customConstraints => const [
-    'PRIMARY KEY (server_epoch, change_seq)',
-  ];
+  List<String> get customConstraints =>
+      const ['PRIMARY KEY(server_epoch, change_seq)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -13822,15 +11900,14 @@ class SyncInboxData extends DataClass implements Insertable<SyncInboxData> {
   final String action;
   final String? data;
   final int? appliedAt;
-  const SyncInboxData({
-    required this.serverEpoch,
-    required this.changeSeq,
-    required this.entity,
-    required this.entityId,
-    required this.action,
-    this.data,
-    this.appliedAt,
-  });
+  const SyncInboxData(
+      {required this.serverEpoch,
+      required this.changeSeq,
+      required this.entity,
+      required this.entityId,
+      required this.action,
+      this.data,
+      this.appliedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -13862,10 +11939,8 @@ class SyncInboxData extends DataClass implements Insertable<SyncInboxData> {
     );
   }
 
-  factory SyncInboxData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory SyncInboxData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncInboxData(
       serverEpoch: serializer.fromJson<String>(json['server_epoch']),
@@ -13891,28 +11966,27 @@ class SyncInboxData extends DataClass implements Insertable<SyncInboxData> {
     };
   }
 
-  SyncInboxData copyWith({
-    String? serverEpoch,
-    int? changeSeq,
-    String? entity,
-    String? entityId,
-    String? action,
-    Value<String?> data = const Value.absent(),
-    Value<int?> appliedAt = const Value.absent(),
-  }) => SyncInboxData(
-    serverEpoch: serverEpoch ?? this.serverEpoch,
-    changeSeq: changeSeq ?? this.changeSeq,
-    entity: entity ?? this.entity,
-    entityId: entityId ?? this.entityId,
-    action: action ?? this.action,
-    data: data.present ? data.value : this.data,
-    appliedAt: appliedAt.present ? appliedAt.value : this.appliedAt,
-  );
+  SyncInboxData copyWith(
+          {String? serverEpoch,
+          int? changeSeq,
+          String? entity,
+          String? entityId,
+          String? action,
+          Value<String?> data = const Value.absent(),
+          Value<int?> appliedAt = const Value.absent()}) =>
+      SyncInboxData(
+        serverEpoch: serverEpoch ?? this.serverEpoch,
+        changeSeq: changeSeq ?? this.changeSeq,
+        entity: entity ?? this.entity,
+        entityId: entityId ?? this.entityId,
+        action: action ?? this.action,
+        data: data.present ? data.value : this.data,
+        appliedAt: appliedAt.present ? appliedAt.value : this.appliedAt,
+      );
   SyncInboxData copyWithCompanion(SyncInboxCompanion data) {
     return SyncInboxData(
-      serverEpoch: data.serverEpoch.present
-          ? data.serverEpoch.value
-          : this.serverEpoch,
+      serverEpoch:
+          data.serverEpoch.present ? data.serverEpoch.value : this.serverEpoch,
       changeSeq: data.changeSeq.present ? data.changeSeq.value : this.changeSeq,
       entity: data.entity.present ? data.entity.value : this.entity,
       entityId: data.entityId.present ? data.entityId.value : this.entityId,
@@ -13938,14 +12012,7 @@ class SyncInboxData extends DataClass implements Insertable<SyncInboxData> {
 
   @override
   int get hashCode => Object.hash(
-    serverEpoch,
-    changeSeq,
-    entity,
-    entityId,
-    action,
-    data,
-    appliedAt,
-  );
+      serverEpoch, changeSeq, entity, entityId, action, data, appliedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -13987,11 +12054,11 @@ class SyncInboxCompanion extends UpdateCompanion<SyncInboxData> {
     this.data = const Value.absent(),
     this.appliedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : serverEpoch = Value(serverEpoch),
-       changeSeq = Value(changeSeq),
-       entity = Value(entity),
-       entityId = Value(entityId),
-       action = Value(action);
+  })  : serverEpoch = Value(serverEpoch),
+        changeSeq = Value(changeSeq),
+        entity = Value(entity),
+        entityId = Value(entityId),
+        action = Value(action);
   static Insertable<SyncInboxData> custom({
     Expression<String>? serverEpoch,
     Expression<int>? changeSeq,
@@ -14014,16 +12081,15 @@ class SyncInboxCompanion extends UpdateCompanion<SyncInboxData> {
     });
   }
 
-  SyncInboxCompanion copyWith({
-    Value<String>? serverEpoch,
-    Value<int>? changeSeq,
-    Value<String>? entity,
-    Value<String>? entityId,
-    Value<String>? action,
-    Value<String?>? data,
-    Value<int?>? appliedAt,
-    Value<int>? rowid,
-  }) {
+  SyncInboxCompanion copyWith(
+      {Value<String>? serverEpoch,
+      Value<int>? changeSeq,
+      Value<String>? entity,
+      Value<String>? entityId,
+      Value<String>? action,
+      Value<String?>? data,
+      Value<int?>? appliedAt,
+      Value<int>? rowid}) {
     return SyncInboxCompanion(
       serverEpoch: serverEpoch ?? this.serverEpoch,
       changeSeq: changeSeq ?? this.changeSeq,
@@ -14089,87 +12155,57 @@ class SyncHistory extends Table with TableInfo<SyncHistory, SyncHistoryData> {
   SyncHistory(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _startedAtMeta = const VerificationMeta(
-    'startedAt',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _startedAtMeta =
+      const VerificationMeta('startedAt');
   late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
-    'started_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
-    'finishedAt',
-  );
+      'started_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _finishedAtMeta =
+      const VerificationMeta('finishedAt');
   late final GeneratedColumn<int> finishedAt = GeneratedColumn<int>(
-    'finished_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _uploadedMeta = const VerificationMeta(
-    'uploaded',
-  );
+      'finished_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _uploadedMeta =
+      const VerificationMeta('uploaded');
   late final GeneratedColumn<int> uploaded = GeneratedColumn<int>(
-    'uploaded',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 0',
-    defaultValue: const CustomExpression('0'),
-  );
-  static const VerificationMeta _downloadedMeta = const VerificationMeta(
-    'downloaded',
-  );
+      'uploaded', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const CustomExpression('0'));
+  static const VerificationMeta _downloadedMeta =
+      const VerificationMeta('downloaded');
   late final GeneratedColumn<int> downloaded = GeneratedColumn<int>(
-    'downloaded',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 0',
-    defaultValue: const CustomExpression('0'),
-  );
+      'downloaded', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const CustomExpression('0'));
   static const VerificationMeta _errorMeta = const VerificationMeta('error');
   late final GeneratedColumn<String> error = GeneratedColumn<String>(
-    'error',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+      'error', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    startedAt,
-    finishedAt,
-    uploaded,
-    downloaded,
-    error,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, startedAt, finishedAt, uploaded, downloaded, error];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'sync_history';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<SyncHistoryData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<SyncHistoryData> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -14178,36 +12214,30 @@ class SyncHistory extends Table with TableInfo<SyncHistory, SyncHistoryData> {
       context.missing(_idMeta);
     }
     if (data.containsKey('started_at')) {
-      context.handle(
-        _startedAtMeta,
-        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
-      );
+      context.handle(_startedAtMeta,
+          startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta));
     } else if (isInserting) {
       context.missing(_startedAtMeta);
     }
     if (data.containsKey('finished_at')) {
       context.handle(
-        _finishedAtMeta,
-        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
-      );
+          _finishedAtMeta,
+          finishedAt.isAcceptableOrUnknown(
+              data['finished_at']!, _finishedAtMeta));
     }
     if (data.containsKey('uploaded')) {
-      context.handle(
-        _uploadedMeta,
-        uploaded.isAcceptableOrUnknown(data['uploaded']!, _uploadedMeta),
-      );
+      context.handle(_uploadedMeta,
+          uploaded.isAcceptableOrUnknown(data['uploaded']!, _uploadedMeta));
     }
     if (data.containsKey('downloaded')) {
       context.handle(
-        _downloadedMeta,
-        downloaded.isAcceptableOrUnknown(data['downloaded']!, _downloadedMeta),
-      );
+          _downloadedMeta,
+          downloaded.isAcceptableOrUnknown(
+              data['downloaded']!, _downloadedMeta));
     }
     if (data.containsKey('error')) {
       context.handle(
-        _errorMeta,
-        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
-      );
+          _errorMeta, error.isAcceptableOrUnknown(data['error']!, _errorMeta));
     }
     return context;
   }
@@ -14218,30 +12248,18 @@ class SyncHistory extends Table with TableInfo<SyncHistory, SyncHistoryData> {
   SyncHistoryData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SyncHistoryData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      startedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}started_at'],
-      )!,
-      finishedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}finished_at'],
-      ),
-      uploaded: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}uploaded'],
-      )!,
-      downloaded: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}downloaded'],
-      )!,
-      error: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}error'],
-      ),
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      startedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}started_at'])!,
+      finishedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}finished_at']),
+      uploaded: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}uploaded'])!,
+      downloaded: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}downloaded'])!,
+      error: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error']),
     );
   }
 
@@ -14263,14 +12281,13 @@ class SyncHistoryData extends DataClass implements Insertable<SyncHistoryData> {
   final int uploaded;
   final int downloaded;
   final String? error;
-  const SyncHistoryData({
-    required this.id,
-    required this.startedAt,
-    this.finishedAt,
-    required this.uploaded,
-    required this.downloaded,
-    this.error,
-  });
+  const SyncHistoryData(
+      {required this.id,
+      required this.startedAt,
+      this.finishedAt,
+      required this.uploaded,
+      required this.downloaded,
+      this.error});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -14296,16 +12313,13 @@ class SyncHistoryData extends DataClass implements Insertable<SyncHistoryData> {
           : Value(finishedAt),
       uploaded: Value(uploaded),
       downloaded: Value(downloaded),
-      error: error == null && nullToAbsent
-          ? const Value.absent()
-          : Value(error),
+      error:
+          error == null && nullToAbsent ? const Value.absent() : Value(error),
     );
   }
 
-  factory SyncHistoryData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory SyncHistoryData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncHistoryData(
       id: serializer.fromJson<String>(json['id']),
@@ -14329,32 +12343,30 @@ class SyncHistoryData extends DataClass implements Insertable<SyncHistoryData> {
     };
   }
 
-  SyncHistoryData copyWith({
-    String? id,
-    int? startedAt,
-    Value<int?> finishedAt = const Value.absent(),
-    int? uploaded,
-    int? downloaded,
-    Value<String?> error = const Value.absent(),
-  }) => SyncHistoryData(
-    id: id ?? this.id,
-    startedAt: startedAt ?? this.startedAt,
-    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
-    uploaded: uploaded ?? this.uploaded,
-    downloaded: downloaded ?? this.downloaded,
-    error: error.present ? error.value : this.error,
-  );
+  SyncHistoryData copyWith(
+          {String? id,
+          int? startedAt,
+          Value<int?> finishedAt = const Value.absent(),
+          int? uploaded,
+          int? downloaded,
+          Value<String?> error = const Value.absent()}) =>
+      SyncHistoryData(
+        id: id ?? this.id,
+        startedAt: startedAt ?? this.startedAt,
+        finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+        uploaded: uploaded ?? this.uploaded,
+        downloaded: downloaded ?? this.downloaded,
+        error: error.present ? error.value : this.error,
+      );
   SyncHistoryData copyWithCompanion(SyncHistoryCompanion data) {
     return SyncHistoryData(
       id: data.id.present ? data.id.value : this.id,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
-      finishedAt: data.finishedAt.present
-          ? data.finishedAt.value
-          : this.finishedAt,
+      finishedAt:
+          data.finishedAt.present ? data.finishedAt.value : this.finishedAt,
       uploaded: data.uploaded.present ? data.uploaded.value : this.uploaded,
-      downloaded: data.downloaded.present
-          ? data.downloaded.value
-          : this.downloaded,
+      downloaded:
+          data.downloaded.present ? data.downloaded.value : this.downloaded,
       error: data.error.present ? data.error.value : this.error,
     );
   }
@@ -14412,8 +12424,8 @@ class SyncHistoryCompanion extends UpdateCompanion<SyncHistoryData> {
     this.downloaded = const Value.absent(),
     this.error = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       startedAt = Value(startedAt);
+  })  : id = Value(id),
+        startedAt = Value(startedAt);
   static Insertable<SyncHistoryData> custom({
     Expression<String>? id,
     Expression<int>? startedAt,
@@ -14434,15 +12446,14 @@ class SyncHistoryCompanion extends UpdateCompanion<SyncHistoryData> {
     });
   }
 
-  SyncHistoryCompanion copyWith({
-    Value<String>? id,
-    Value<int>? startedAt,
-    Value<int?>? finishedAt,
-    Value<int>? uploaded,
-    Value<int>? downloaded,
-    Value<String?>? error,
-    Value<int>? rowid,
-  }) {
+  SyncHistoryCompanion copyWith(
+      {Value<String>? id,
+      Value<int>? startedAt,
+      Value<int?>? finishedAt,
+      Value<int>? uploaded,
+      Value<int>? downloaded,
+      Value<String?>? error,
+      Value<int>? rowid}) {
     return SyncHistoryCompanion(
       id: id ?? this.id,
       startedAt: startedAt ?? this.startedAt,
@@ -14504,102 +12515,67 @@ class LocalAttachments extends Table
   LocalAttachments(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
   static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
   late final GeneratedColumn<String> opId = GeneratedColumn<String>(
-    'op_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'kind', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _pathMeta = const VerificationMeta('path');
   late final GeneratedColumn<String> path = GeneratedColumn<String>(
-    'path',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+      'path', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
   static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
   late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
-    'sha256',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
-    'sizeBytes',
-  );
+      'sha256', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _sizeBytesMeta =
+      const VerificationMeta('sizeBytes');
   late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
-    'size_bytes',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _uploadedBytesMeta = const VerificationMeta(
-    'uploadedBytes',
-  );
+      'size_bytes', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _uploadedBytesMeta =
+      const VerificationMeta('uploadedBytes');
   late final GeneratedColumn<int> uploadedBytes = GeneratedColumn<int>(
-    'uploaded_bytes',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL DEFAULT 0',
-    defaultValue: const CustomExpression('0'),
-  );
+      'uploaded_bytes', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const CustomExpression('0'));
   static const VerificationMeta _stateMeta = const VerificationMeta('state');
   late final GeneratedColumn<String> state = GeneratedColumn<String>(
-    'state',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (state IN (\'pending\', \'uploading\', \'received\', \'failed\'))',
-  );
+      'state', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (state IN (\'pending\', \'uploading\', \'received\', \'failed\'))');
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    opId,
-    kind,
-    path,
-    sha256,
-    sizeBytes,
-    uploadedBytes,
-    state,
-  ];
+  List<GeneratedColumn> get $columns =>
+      [id, opId, kind, path, sha256, sizeBytes, uploadedBytes, state];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'local_attachments';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalAttachment> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<LocalAttachment> instance,
+      {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -14609,58 +12585,43 @@ class LocalAttachments extends Table
     }
     if (data.containsKey('op_id')) {
       context.handle(
-        _opIdMeta,
-        opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta),
-      );
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
     } else if (isInserting) {
       context.missing(_opIdMeta);
     }
     if (data.containsKey('kind')) {
       context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('path')) {
       context.handle(
-        _pathMeta,
-        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
-      );
+          _pathMeta, path.isAcceptableOrUnknown(data['path']!, _pathMeta));
     } else if (isInserting) {
       context.missing(_pathMeta);
     }
     if (data.containsKey('sha256')) {
-      context.handle(
-        _sha256Meta,
-        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
-      );
+      context.handle(_sha256Meta,
+          sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta));
     } else if (isInserting) {
       context.missing(_sha256Meta);
     }
     if (data.containsKey('size_bytes')) {
-      context.handle(
-        _sizeBytesMeta,
-        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
-      );
+      context.handle(_sizeBytesMeta,
+          sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta));
     } else if (isInserting) {
       context.missing(_sizeBytesMeta);
     }
     if (data.containsKey('uploaded_bytes')) {
       context.handle(
-        _uploadedBytesMeta,
-        uploadedBytes.isAcceptableOrUnknown(
-          data['uploaded_bytes']!,
           _uploadedBytesMeta,
-        ),
-      );
+          uploadedBytes.isAcceptableOrUnknown(
+              data['uploaded_bytes']!, _uploadedBytesMeta));
     }
     if (data.containsKey('state')) {
       context.handle(
-        _stateMeta,
-        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
-      );
+          _stateMeta, state.isAcceptableOrUnknown(data['state']!, _stateMeta));
     } else if (isInserting) {
       context.missing(_stateMeta);
     }
@@ -14673,38 +12634,22 @@ class LocalAttachments extends Table
   LocalAttachment map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalAttachment(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      opId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}op_id'],
-      )!,
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      path: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}path'],
-      )!,
-      sha256: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sha256'],
-      )!,
-      sizeBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}size_bytes'],
-      )!,
-      uploadedBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}uploaded_bytes'],
-      )!,
-      state: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}state'],
-      )!,
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      path: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}path'])!,
+      sha256: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sha256'])!,
+      sizeBytes: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}size_bytes'])!,
+      uploadedBytes: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}uploaded_bytes'])!,
+      state: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}state'])!,
     );
   }
 
@@ -14728,16 +12673,15 @@ class LocalAttachment extends DataClass implements Insertable<LocalAttachment> {
   final int sizeBytes;
   final int uploadedBytes;
   final String state;
-  const LocalAttachment({
-    required this.id,
-    required this.opId,
-    required this.kind,
-    required this.path,
-    required this.sha256,
-    required this.sizeBytes,
-    required this.uploadedBytes,
-    required this.state,
-  });
+  const LocalAttachment(
+      {required this.id,
+      required this.opId,
+      required this.kind,
+      required this.path,
+      required this.sha256,
+      required this.sizeBytes,
+      required this.uploadedBytes,
+      required this.state});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -14765,10 +12709,8 @@ class LocalAttachment extends DataClass implements Insertable<LocalAttachment> {
     );
   }
 
-  factory LocalAttachment.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory LocalAttachment.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalAttachment(
       id: serializer.fromJson<String>(json['id']),
@@ -14796,25 +12738,25 @@ class LocalAttachment extends DataClass implements Insertable<LocalAttachment> {
     };
   }
 
-  LocalAttachment copyWith({
-    String? id,
-    String? opId,
-    String? kind,
-    String? path,
-    String? sha256,
-    int? sizeBytes,
-    int? uploadedBytes,
-    String? state,
-  }) => LocalAttachment(
-    id: id ?? this.id,
-    opId: opId ?? this.opId,
-    kind: kind ?? this.kind,
-    path: path ?? this.path,
-    sha256: sha256 ?? this.sha256,
-    sizeBytes: sizeBytes ?? this.sizeBytes,
-    uploadedBytes: uploadedBytes ?? this.uploadedBytes,
-    state: state ?? this.state,
-  );
+  LocalAttachment copyWith(
+          {String? id,
+          String? opId,
+          String? kind,
+          String? path,
+          String? sha256,
+          int? sizeBytes,
+          int? uploadedBytes,
+          String? state}) =>
+      LocalAttachment(
+        id: id ?? this.id,
+        opId: opId ?? this.opId,
+        kind: kind ?? this.kind,
+        path: path ?? this.path,
+        sha256: sha256 ?? this.sha256,
+        sizeBytes: sizeBytes ?? this.sizeBytes,
+        uploadedBytes: uploadedBytes ?? this.uploadedBytes,
+        state: state ?? this.state,
+      );
   LocalAttachment copyWithCompanion(LocalAttachmentsCompanion data) {
     return LocalAttachment(
       id: data.id.present ? data.id.value : this.id,
@@ -14847,15 +12789,7 @@ class LocalAttachment extends DataClass implements Insertable<LocalAttachment> {
 
   @override
   int get hashCode => Object.hash(
-    id,
-    opId,
-    kind,
-    path,
-    sha256,
-    sizeBytes,
-    uploadedBytes,
-    state,
-  );
+      id, opId, kind, path, sha256, sizeBytes, uploadedBytes, state);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -14901,13 +12835,13 @@ class LocalAttachmentsCompanion extends UpdateCompanion<LocalAttachment> {
     this.uploadedBytes = const Value.absent(),
     required String state,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       opId = Value(opId),
-       kind = Value(kind),
-       path = Value(path),
-       sha256 = Value(sha256),
-       sizeBytes = Value(sizeBytes),
-       state = Value(state);
+  })  : id = Value(id),
+        opId = Value(opId),
+        kind = Value(kind),
+        path = Value(path),
+        sha256 = Value(sha256),
+        sizeBytes = Value(sizeBytes),
+        state = Value(state);
   static Insertable<LocalAttachment> custom({
     Expression<String>? id,
     Expression<String>? opId,
@@ -14932,17 +12866,16 @@ class LocalAttachmentsCompanion extends UpdateCompanion<LocalAttachment> {
     });
   }
 
-  LocalAttachmentsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? opId,
-    Value<String>? kind,
-    Value<String>? path,
-    Value<String>? sha256,
-    Value<int>? sizeBytes,
-    Value<int>? uploadedBytes,
-    Value<String>? state,
-    Value<int>? rowid,
-  }) {
+  LocalAttachmentsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? opId,
+      Value<String>? kind,
+      Value<String>? path,
+      Value<String>? sha256,
+      Value<int>? sizeBytes,
+      Value<int>? uploadedBytes,
+      Value<String>? state,
+      Value<int>? rowid}) {
     return LocalAttachmentsCompanion(
       id: id ?? this.id,
       opId: opId ?? this.opId,
@@ -15016,29 +12949,24 @@ abstract class _$RepresentativeDatabase extends GeneratedDatabase {
   late final LocalUnits localUnits = LocalUnits(this);
   late final LocalProducts localProducts = LocalProducts(this);
   late final LocalProductUnits localProductUnits = LocalProductUnits(this);
-  late final Index ixLocalBarcode = Index(
-    'ix_local_barcode',
-    'CREATE INDEX ix_local_barcode ON local_product_units (barcode)',
-  );
+  late final Index ixLocalBarcode = Index('ix_local_barcode',
+      'CREATE INDEX ix_local_barcode ON local_product_units (barcode)');
   late final LocalBatches localBatches = LocalBatches(this);
   late final LocalPrices localPrices = LocalPrices(this);
   late final LocalPromotions localPromotions = LocalPromotions(this);
   late final LocalCustomers localCustomers = LocalCustomers(this);
   late final LocalCustomerBalances localCustomerBalances =
       LocalCustomerBalances(this);
-  late final LocalCustomerHistory localCustomerHistory = LocalCustomerHistory(
-    this,
-  );
+  late final LocalCustomerHistory localCustomerHistory =
+      LocalCustomerHistory(this);
   late final LocalExpenseCategories localExpenseCategories =
       LocalExpenseCategories(this);
   late final LocalRoutes localRoutes = LocalRoutes(this);
-  late final LocalRouteCustomers localRouteCustomers = LocalRouteCustomers(
-    this,
-  );
+  late final LocalRouteCustomers localRouteCustomers =
+      LocalRouteCustomers(this);
   late final LocalTrips localTrips = LocalTrips(this);
-  late final LocalDispatchOrders localDispatchOrders = LocalDispatchOrders(
-    this,
-  );
+  late final LocalDispatchOrders localDispatchOrders =
+      LocalDispatchOrders(this);
   late final LocalInventoryMovements localInventoryMovements =
       LocalInventoryMovements(this);
   late final LocalStock localStock = LocalStock(this);
@@ -15059,39 +12987,39 @@ abstract class _$RepresentativeDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    localUser,
-    localSettings,
-    localCategories,
-    localUnits,
-    localProducts,
-    localProductUnits,
-    ixLocalBarcode,
-    localBatches,
-    localPrices,
-    localPromotions,
-    localCustomers,
-    localCustomerBalances,
-    localCustomerHistory,
-    localExpenseCategories,
-    localRoutes,
-    localRouteCustomers,
-    localTrips,
-    localDispatchOrders,
-    localInventoryMovements,
-    localStock,
-    localInvoices,
-    localInvoiceItems,
-    localCollections,
-    localReturns,
-    localReturnItems,
-    localExpenses,
-    localVisits,
-    localSettlements,
-    syncOutbox,
-    syncInbox,
-    syncHistory,
-    localAttachments,
-  ];
+        localUser,
+        localSettings,
+        localCategories,
+        localUnits,
+        localProducts,
+        localProductUnits,
+        ixLocalBarcode,
+        localBatches,
+        localPrices,
+        localPromotions,
+        localCustomers,
+        localCustomerBalances,
+        localCustomerHistory,
+        localExpenseCategories,
+        localRoutes,
+        localRouteCustomers,
+        localTrips,
+        localDispatchOrders,
+        localInventoryMovements,
+        localStock,
+        localInvoices,
+        localInvoiceItems,
+        localCollections,
+        localReturns,
+        localReturnItems,
+        localExpenses,
+        localVisits,
+        localSettlements,
+        syncOutbox,
+        syncInbox,
+        syncHistory,
+        localAttachments
+      ];
 }
 
 typedef $LocalUserCreateCompanionBuilder = LocalUserCompanion Function({
@@ -15121,297 +13049,184 @@ typedef $LocalUserUpdateCompanionBuilder = LocalUserCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalUserTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalUser,
+    LocalUserData,
+    $LocalUserFilterComposer,
+    $LocalUserOrderingComposer,
+    $LocalUserCreateCompanionBuilder,
+    $LocalUserUpdateCompanionBuilder> {
+  $LocalUserTableManager(_$RepresentativeDatabase db, LocalUser table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer: $LocalUserFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalUserOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> userId = const Value.absent(),
+            Value<String> representativeId = const Value.absent(),
+            Value<String> username = const Value.absent(),
+            Value<String> displayName = const Value.absent(),
+            Value<String> offlineVerifier = const Value.absent(),
+            Value<String> permissionsJson = const Value.absent(),
+            Value<int> maxDiscountBp = const Value.absent(),
+            Value<int> mayOverridePrice = const Value.absent(),
+            Value<int> maySellOnCredit = const Value.absent(),
+            Value<int> serverCheckedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalUserCompanion(
+            userId: userId,
+            representativeId: representativeId,
+            username: username,
+            displayName: displayName,
+            offlineVerifier: offlineVerifier,
+            permissionsJson: permissionsJson,
+            maxDiscountBp: maxDiscountBp,
+            mayOverridePrice: mayOverridePrice,
+            maySellOnCredit: maySellOnCredit,
+            serverCheckedAt: serverCheckedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String userId,
+            required String representativeId,
+            required String username,
+            required String displayName,
+            required String offlineVerifier,
+            required String permissionsJson,
+            required int maxDiscountBp,
+            required int mayOverridePrice,
+            required int maySellOnCredit,
+            required int serverCheckedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalUserCompanion.insert(
+            userId: userId,
+            representativeId: representativeId,
+            username: username,
+            displayName: displayName,
+            offlineVerifier: offlineVerifier,
+            permissionsJson: permissionsJson,
+            maxDiscountBp: maxDiscountBp,
+            mayOverridePrice: mayOverridePrice,
+            maySellOnCredit: maySellOnCredit,
+            serverCheckedAt: serverCheckedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalUserFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalUser> {
-  $LocalUserFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get userId => $composableBuilder(
-    column: $table.userId,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalUser> {
+  $LocalUserFilterComposer(super.$state);
+  ColumnFilters<String> get userId => $state.composableBuilder(
+      column: $state.table.userId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get representativeId => $composableBuilder(
-    column: $table.representativeId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get representativeId => $state.composableBuilder(
+      column: $state.table.representativeId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get username => $composableBuilder(
-    column: $table.username,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get username => $state.composableBuilder(
+      column: $state.table.username,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get displayName => $composableBuilder(
-    column: $table.displayName,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get displayName => $state.composableBuilder(
+      column: $state.table.displayName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get offlineVerifier => $composableBuilder(
-    column: $table.offlineVerifier,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get offlineVerifier => $state.composableBuilder(
+      column: $state.table.offlineVerifier,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get permissionsJson => $composableBuilder(
-    column: $table.permissionsJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get permissionsJson => $state.composableBuilder(
+      column: $state.table.permissionsJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get maxDiscountBp => $composableBuilder(
-    column: $table.maxDiscountBp,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get maxDiscountBp => $state.composableBuilder(
+      column: $state.table.maxDiscountBp,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get mayOverridePrice => $composableBuilder(
-    column: $table.mayOverridePrice,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get mayOverridePrice => $state.composableBuilder(
+      column: $state.table.mayOverridePrice,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get maySellOnCredit => $composableBuilder(
-    column: $table.maySellOnCredit,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get maySellOnCredit => $state.composableBuilder(
+      column: $state.table.maySellOnCredit,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get serverCheckedAt => $composableBuilder(
-    column: $table.serverCheckedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get serverCheckedAt => $state.composableBuilder(
+      column: $state.table.serverCheckedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalUserOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalUser> {
-  $LocalUserOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get userId => $composableBuilder(
-    column: $table.userId,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalUser> {
+  $LocalUserOrderingComposer(super.$state);
+  ColumnOrderings<String> get userId => $state.composableBuilder(
+      column: $state.table.userId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get representativeId => $composableBuilder(
-    column: $table.representativeId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get representativeId => $state.composableBuilder(
+      column: $state.table.representativeId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get username => $composableBuilder(
-    column: $table.username,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get username => $state.composableBuilder(
+      column: $state.table.username,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get displayName => $composableBuilder(
-    column: $table.displayName,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get displayName => $state.composableBuilder(
+      column: $state.table.displayName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get offlineVerifier => $composableBuilder(
-    column: $table.offlineVerifier,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get offlineVerifier => $state.composableBuilder(
+      column: $state.table.offlineVerifier,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get permissionsJson => $composableBuilder(
-    column: $table.permissionsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get permissionsJson => $state.composableBuilder(
+      column: $state.table.permissionsJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get maxDiscountBp => $composableBuilder(
-    column: $table.maxDiscountBp,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get maxDiscountBp => $state.composableBuilder(
+      column: $state.table.maxDiscountBp,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get mayOverridePrice => $composableBuilder(
-    column: $table.mayOverridePrice,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get mayOverridePrice => $state.composableBuilder(
+      column: $state.table.mayOverridePrice,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get maySellOnCredit => $composableBuilder(
-    column: $table.maySellOnCredit,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get maySellOnCredit => $state.composableBuilder(
+      column: $state.table.maySellOnCredit,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get serverCheckedAt => $composableBuilder(
-    column: $table.serverCheckedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get serverCheckedAt => $state.composableBuilder(
+      column: $state.table.serverCheckedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalUserAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalUser> {
-  $LocalUserAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get userId =>
-      $composableBuilder(column: $table.userId, builder: (column) => column);
-
-  GeneratedColumn<String> get representativeId => $composableBuilder(
-    column: $table.representativeId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get username =>
-      $composableBuilder(column: $table.username, builder: (column) => column);
-
-  GeneratedColumn<String> get displayName => $composableBuilder(
-    column: $table.displayName,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get offlineVerifier => $composableBuilder(
-    column: $table.offlineVerifier,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get permissionsJson => $composableBuilder(
-    column: $table.permissionsJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get maxDiscountBp => $composableBuilder(
-    column: $table.maxDiscountBp,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get mayOverridePrice => $composableBuilder(
-    column: $table.mayOverridePrice,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get maySellOnCredit => $composableBuilder(
-    column: $table.maySellOnCredit,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get serverCheckedAt => $composableBuilder(
-    column: $table.serverCheckedAt,
-    builder: (column) => column,
-  );
-}
-
-class $LocalUserTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalUser,
-          LocalUserData,
-          $LocalUserFilterComposer,
-          $LocalUserOrderingComposer,
-          $LocalUserAnnotationComposer,
-          $LocalUserCreateCompanionBuilder,
-          $LocalUserUpdateCompanionBuilder,
-          (
-            LocalUserData,
-            BaseReferences<_$RepresentativeDatabase, LocalUser, LocalUserData>,
-          ),
-          LocalUserData,
-          PrefetchHooks Function()
-        > {
-  $LocalUserTableManager(_$RepresentativeDatabase db, LocalUser table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalUserFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalUserOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalUserAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> userId = const Value.absent(),
-                Value<String> representativeId = const Value.absent(),
-                Value<String> username = const Value.absent(),
-                Value<String> displayName = const Value.absent(),
-                Value<String> offlineVerifier = const Value.absent(),
-                Value<String> permissionsJson = const Value.absent(),
-                Value<int> maxDiscountBp = const Value.absent(),
-                Value<int> mayOverridePrice = const Value.absent(),
-                Value<int> maySellOnCredit = const Value.absent(),
-                Value<int> serverCheckedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalUserCompanion(
-                userId: userId,
-                representativeId: representativeId,
-                username: username,
-                displayName: displayName,
-                offlineVerifier: offlineVerifier,
-                permissionsJson: permissionsJson,
-                maxDiscountBp: maxDiscountBp,
-                mayOverridePrice: mayOverridePrice,
-                maySellOnCredit: maySellOnCredit,
-                serverCheckedAt: serverCheckedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String userId,
-                required String representativeId,
-                required String username,
-                required String displayName,
-                required String offlineVerifier,
-                required String permissionsJson,
-                required int maxDiscountBp,
-                required int mayOverridePrice,
-                required int maySellOnCredit,
-                required int serverCheckedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalUserCompanion.insert(
-                userId: userId,
-                representativeId: representativeId,
-                username: username,
-                displayName: displayName,
-                offlineVerifier: offlineVerifier,
-                permissionsJson: permissionsJson,
-                maxDiscountBp: maxDiscountBp,
-                mayOverridePrice: mayOverridePrice,
-                maySellOnCredit: maySellOnCredit,
-                serverCheckedAt: serverCheckedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalUser, LocalUserData>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalUser,
-                    LocalUserData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalUserProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalUser,
-      LocalUserData,
-      $LocalUserFilterComposer,
-      $LocalUserOrderingComposer,
-      $LocalUserAnnotationComposer,
-      $LocalUserCreateCompanionBuilder,
-      $LocalUserUpdateCompanionBuilder,
-      (
-        LocalUserData,
-        BaseReferences<_$RepresentativeDatabase, LocalUser, LocalUserData>,
-      ),
-      LocalUserData,
-      PrefetchHooks Function()
-    >;
 typedef $LocalSettingsCreateCompanionBuilder = LocalSettingsCompanion Function({
   required String key,
   required String value,
@@ -15423,344 +13238,186 @@ typedef $LocalSettingsUpdateCompanionBuilder = LocalSettingsCompanion Function({
   Value<int> rowid,
 });
 
-class $LocalSettingsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettings> {
-  $LocalSettingsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $LocalSettingsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettings> {
-  $LocalSettingsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $LocalSettingsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettings> {
-  $LocalSettingsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get key =>
-      $composableBuilder(column: $table.key, builder: (column) => column);
-
-  GeneratedColumn<String> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
-}
-
-class $LocalSettingsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalSettings,
-          LocalSetting,
-          $LocalSettingsFilterComposer,
-          $LocalSettingsOrderingComposer,
-          $LocalSettingsAnnotationComposer,
-          $LocalSettingsCreateCompanionBuilder,
-          $LocalSettingsUpdateCompanionBuilder,
-          (
-            LocalSetting,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalSettings,
-              LocalSetting
-            >,
-          ),
-          LocalSetting,
-          PrefetchHooks Function()
-        > {
+class $LocalSettingsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalSettings,
+    LocalSetting,
+    $LocalSettingsFilterComposer,
+    $LocalSettingsOrderingComposer,
+    $LocalSettingsCreateCompanionBuilder,
+    $LocalSettingsUpdateCompanionBuilder> {
   $LocalSettingsTableManager(_$RepresentativeDatabase db, LocalSettings table)
-    : super(
-        TableManagerState(
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalSettingsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalSettingsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalSettingsAnnotationComposer($db: db, $table: table),
+          filteringComposer:
+              $LocalSettingsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalSettingsOrderingComposer(ComposerState(db, table)),
           updateCompanionCallback: ({
             Value<String> key = const Value.absent(),
             Value<String> value = const Value.absent(),
             Value<int> rowid = const Value.absent(),
-          }) => LocalSettingsCompanion(key: key, value: value, rowid: rowid),
-          createCompanionCallback:
-              ({
-                required String key,
-                required String value,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalSettingsCompanion.insert(
-                key: key,
-                value: value,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalSettings, LocalSetting>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalSettings,
-                    LocalSetting
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          }) =>
+              LocalSettingsCompanion(
+            key: key,
+            value: value,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String key,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalSettingsCompanion.insert(
+            key: key,
+            value: value,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalSettingsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalSettings,
-      LocalSetting,
-      $LocalSettingsFilterComposer,
-      $LocalSettingsOrderingComposer,
-      $LocalSettingsAnnotationComposer,
-      $LocalSettingsCreateCompanionBuilder,
-      $LocalSettingsUpdateCompanionBuilder,
-      (
-        LocalSetting,
-        BaseReferences<_$RepresentativeDatabase, LocalSettings, LocalSetting>,
-      ),
-      LocalSetting,
-      PrefetchHooks Function()
-    >;
-typedef $LocalCategoriesCreateCompanionBuilder =
-    LocalCategoriesCompanion Function({
-      required String id,
-      Value<String?> parentId,
-      required String nameAr,
-      Value<String?> nameEn,
-      Value<int> rowid,
-    });
-typedef $LocalCategoriesUpdateCompanionBuilder =
-    LocalCategoriesCompanion Function({
-      Value<String> id,
-      Value<String?> parentId,
-      Value<String> nameAr,
-      Value<String?> nameEn,
-      Value<int> rowid,
-    });
+class $LocalSettingsFilterComposer
+    extends FilterComposer<_$RepresentativeDatabase, LocalSettings> {
+  $LocalSettingsFilterComposer(super.$state);
+  ColumnFilters<String> get key => $state.composableBuilder(
+      column: $state.table.key,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get value => $state.composableBuilder(
+      column: $state.table.value,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $LocalSettingsOrderingComposer
+    extends OrderingComposer<_$RepresentativeDatabase, LocalSettings> {
+  $LocalSettingsOrderingComposer(super.$state);
+  ColumnOrderings<String> get key => $state.composableBuilder(
+      column: $state.table.key,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get value => $state.composableBuilder(
+      column: $state.table.value,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
+typedef $LocalCategoriesCreateCompanionBuilder = LocalCategoriesCompanion
+    Function({
+  required String id,
+  Value<String?> parentId,
+  required String nameAr,
+  Value<String?> nameEn,
+  Value<int> rowid,
+});
+typedef $LocalCategoriesUpdateCompanionBuilder = LocalCategoriesCompanion
+    Function({
+  Value<String> id,
+  Value<String?> parentId,
+  Value<String> nameAr,
+  Value<String?> nameEn,
+  Value<int> rowid,
+});
+
+class $LocalCategoriesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalCategories,
+    LocalCategory,
+    $LocalCategoriesFilterComposer,
+    $LocalCategoriesOrderingComposer,
+    $LocalCategoriesCreateCompanionBuilder,
+    $LocalCategoriesUpdateCompanionBuilder> {
+  $LocalCategoriesTableManager(
+      _$RepresentativeDatabase db, LocalCategories table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalCategoriesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalCategoriesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> parentId = const Value.absent(),
+            Value<String> nameAr = const Value.absent(),
+            Value<String?> nameEn = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCategoriesCompanion(
+            id: id,
+            parentId: parentId,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> parentId = const Value.absent(),
+            required String nameAr,
+            Value<String?> nameEn = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCategoriesCompanion.insert(
+            id: id,
+            parentId: parentId,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            rowid: rowid,
+          ),
+        ));
+}
 
 class $LocalCategoriesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalCategories> {
-  $LocalCategoriesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalCategories> {
+  $LocalCategoriesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get parentId => $composableBuilder(
-    column: $table.parentId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get parentId => $state.composableBuilder(
+      column: $state.table.parentId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalCategoriesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalCategories> {
-  $LocalCategoriesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalCategories> {
+  $LocalCategoriesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get parentId => $composableBuilder(
-    column: $table.parentId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get parentId => $state.composableBuilder(
+      column: $state.table.parentId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalCategoriesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalCategories> {
-  $LocalCategoriesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get parentId =>
-      $composableBuilder(column: $table.parentId, builder: (column) => column);
-
-  GeneratedColumn<String> get nameAr =>
-      $composableBuilder(column: $table.nameAr, builder: (column) => column);
-
-  GeneratedColumn<String> get nameEn =>
-      $composableBuilder(column: $table.nameEn, builder: (column) => column);
-}
-
-class $LocalCategoriesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalCategories,
-          LocalCategory,
-          $LocalCategoriesFilterComposer,
-          $LocalCategoriesOrderingComposer,
-          $LocalCategoriesAnnotationComposer,
-          $LocalCategoriesCreateCompanionBuilder,
-          $LocalCategoriesUpdateCompanionBuilder,
-          (
-            LocalCategory,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalCategories,
-              LocalCategory
-            >,
-          ),
-          LocalCategory,
-          PrefetchHooks Function()
-        > {
-  $LocalCategoriesTableManager(
-    _$RepresentativeDatabase db,
-    LocalCategories table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalCategoriesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalCategoriesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalCategoriesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String?> parentId = const Value.absent(),
-                Value<String> nameAr = const Value.absent(),
-                Value<String?> nameEn = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCategoriesCompanion(
-                id: id,
-                parentId: parentId,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                Value<String?> parentId = const Value.absent(),
-                required String nameAr,
-                Value<String?> nameEn = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCategoriesCompanion.insert(
-                id: id,
-                parentId: parentId,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalCategories, LocalCategory>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalCategories,
-                    LocalCategory
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalCategoriesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalCategories,
-      LocalCategory,
-      $LocalCategoriesFilterComposer,
-      $LocalCategoriesOrderingComposer,
-      $LocalCategoriesAnnotationComposer,
-      $LocalCategoriesCreateCompanionBuilder,
-      $LocalCategoriesUpdateCompanionBuilder,
-      (
-        LocalCategory,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalCategories,
-          LocalCategory
-        >,
-      ),
-      LocalCategory,
-      PrefetchHooks Function()
-    >;
 typedef $LocalUnitsCreateCompanionBuilder = LocalUnitsCompanion Function({
   required String id,
   required String nameAr,
@@ -15776,179 +13433,101 @@ typedef $LocalUnitsUpdateCompanionBuilder = LocalUnitsCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalUnitsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalUnits,
+    LocalUnit,
+    $LocalUnitsFilterComposer,
+    $LocalUnitsOrderingComposer,
+    $LocalUnitsCreateCompanionBuilder,
+    $LocalUnitsUpdateCompanionBuilder> {
+  $LocalUnitsTableManager(_$RepresentativeDatabase db, LocalUnits table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalUnitsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalUnitsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> nameAr = const Value.absent(),
+            Value<String> nameEn = const Value.absent(),
+            Value<String> symbol = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalUnitsCompanion(
+            id: id,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            symbol: symbol,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String nameAr,
+            required String nameEn,
+            required String symbol,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalUnitsCompanion.insert(
+            id: id,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            symbol: symbol,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalUnitsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalUnits> {
-  $LocalUnitsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalUnits> {
+  $LocalUnitsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get symbol => $composableBuilder(
-    column: $table.symbol,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get symbol => $state.composableBuilder(
+      column: $state.table.symbol,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalUnitsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalUnits> {
-  $LocalUnitsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalUnits> {
+  $LocalUnitsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get symbol => $composableBuilder(
-    column: $table.symbol,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get symbol => $state.composableBuilder(
+      column: $state.table.symbol,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalUnitsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalUnits> {
-  $LocalUnitsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get nameAr =>
-      $composableBuilder(column: $table.nameAr, builder: (column) => column);
-
-  GeneratedColumn<String> get nameEn =>
-      $composableBuilder(column: $table.nameEn, builder: (column) => column);
-
-  GeneratedColumn<String> get symbol =>
-      $composableBuilder(column: $table.symbol, builder: (column) => column);
-}
-
-class $LocalUnitsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalUnits,
-          LocalUnit,
-          $LocalUnitsFilterComposer,
-          $LocalUnitsOrderingComposer,
-          $LocalUnitsAnnotationComposer,
-          $LocalUnitsCreateCompanionBuilder,
-          $LocalUnitsUpdateCompanionBuilder,
-          (
-            LocalUnit,
-            BaseReferences<_$RepresentativeDatabase, LocalUnits, LocalUnit>,
-          ),
-          LocalUnit,
-          PrefetchHooks Function()
-        > {
-  $LocalUnitsTableManager(_$RepresentativeDatabase db, LocalUnits table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalUnitsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalUnitsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalUnitsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> nameAr = const Value.absent(),
-                Value<String> nameEn = const Value.absent(),
-                Value<String> symbol = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalUnitsCompanion(
-                id: id,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                symbol: symbol,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String nameAr,
-                required String nameEn,
-                required String symbol,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalUnitsCompanion.insert(
-                id: id,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                symbol: symbol,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalUnits, LocalUnit>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalUnits,
-                    LocalUnit
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalUnitsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalUnits,
-      LocalUnit,
-      $LocalUnitsFilterComposer,
-      $LocalUnitsOrderingComposer,
-      $LocalUnitsAnnotationComposer,
-      $LocalUnitsCreateCompanionBuilder,
-      $LocalUnitsUpdateCompanionBuilder,
-      (
-        LocalUnit,
-        BaseReferences<_$RepresentativeDatabase, LocalUnits, LocalUnit>,
-      ),
-      LocalUnit,
-      PrefetchHooks Function()
-    >;
 typedef $LocalProductsCreateCompanionBuilder = LocalProductsCompanion Function({
   required String id,
   required String sku,
@@ -15976,531 +13555,330 @@ typedef $LocalProductsUpdateCompanionBuilder = LocalProductsCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalProductsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalProducts,
+    LocalProduct,
+    $LocalProductsFilterComposer,
+    $LocalProductsOrderingComposer,
+    $LocalProductsCreateCompanionBuilder,
+    $LocalProductsUpdateCompanionBuilder> {
+  $LocalProductsTableManager(_$RepresentativeDatabase db, LocalProducts table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalProductsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalProductsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> sku = const Value.absent(),
+            Value<String> nameAr = const Value.absent(),
+            Value<String?> nameEn = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<String> baseUnitId = const Value.absent(),
+            Value<int> taxRateBp = const Value.absent(),
+            Value<int> tracksBatches = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String?> imagePath = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalProductsCompanion(
+            id: id,
+            sku: sku,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            categoryId: categoryId,
+            baseUnitId: baseUnitId,
+            taxRateBp: taxRateBp,
+            tracksBatches: tracksBatches,
+            status: status,
+            imagePath: imagePath,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String sku,
+            required String nameAr,
+            Value<String?> nameEn = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            required String baseUnitId,
+            required int taxRateBp,
+            required int tracksBatches,
+            required String status,
+            Value<String?> imagePath = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalProductsCompanion.insert(
+            id: id,
+            sku: sku,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            categoryId: categoryId,
+            baseUnitId: baseUnitId,
+            taxRateBp: taxRateBp,
+            tracksBatches: tracksBatches,
+            status: status,
+            imagePath: imagePath,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalProductsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalProducts> {
-  $LocalProductsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalProducts> {
+  $LocalProductsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get sku => $composableBuilder(
-    column: $table.sku,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get sku => $state.composableBuilder(
+      column: $state.table.sku,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get baseUnitId => $composableBuilder(
-    column: $table.baseUnitId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get baseUnitId => $state.composableBuilder(
+      column: $state.table.baseUnitId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get taxRateBp => $composableBuilder(
-    column: $table.taxRateBp,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get taxRateBp => $state.composableBuilder(
+      column: $state.table.taxRateBp,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get tracksBatches => $composableBuilder(
-    column: $table.tracksBatches,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get tracksBatches => $state.composableBuilder(
+      column: $state.table.tracksBatches,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get imagePath => $composableBuilder(
-    column: $table.imagePath,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get imagePath => $state.composableBuilder(
+      column: $state.table.imagePath,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalProductsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalProducts> {
-  $LocalProductsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalProducts> {
+  $LocalProductsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get sku => $composableBuilder(
-    column: $table.sku,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get sku => $state.composableBuilder(
+      column: $state.table.sku,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get baseUnitId => $composableBuilder(
-    column: $table.baseUnitId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get baseUnitId => $state.composableBuilder(
+      column: $state.table.baseUnitId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get taxRateBp => $composableBuilder(
-    column: $table.taxRateBp,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get taxRateBp => $state.composableBuilder(
+      column: $state.table.taxRateBp,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get tracksBatches => $composableBuilder(
-    column: $table.tracksBatches,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get tracksBatches => $state.composableBuilder(
+      column: $state.table.tracksBatches,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get imagePath => $composableBuilder(
-    column: $table.imagePath,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get imagePath => $state.composableBuilder(
+      column: $state.table.imagePath,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalProductsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalProducts> {
-  $LocalProductsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalProductUnitsCreateCompanionBuilder = LocalProductUnitsCompanion
+    Function({
+  required String id,
+  required String productId,
+  required String unitId,
+  required int factor,
+  Value<String?> barcode,
+  required int isDefaultSale,
+  Value<int> rowid,
+});
+typedef $LocalProductUnitsUpdateCompanionBuilder = LocalProductUnitsCompanion
+    Function({
+  Value<String> id,
+  Value<String> productId,
+  Value<String> unitId,
+  Value<int> factor,
+  Value<String?> barcode,
+  Value<int> isDefaultSale,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get sku =>
-      $composableBuilder(column: $table.sku, builder: (column) => column);
-
-  GeneratedColumn<String> get nameAr =>
-      $composableBuilder(column: $table.nameAr, builder: (column) => column);
-
-  GeneratedColumn<String> get nameEn =>
-      $composableBuilder(column: $table.nameEn, builder: (column) => column);
-
-  GeneratedColumn<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get baseUnitId => $composableBuilder(
-    column: $table.baseUnitId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get taxRateBp =>
-      $composableBuilder(column: $table.taxRateBp, builder: (column) => column);
-
-  GeneratedColumn<int> get tracksBatches => $composableBuilder(
-    column: $table.tracksBatches,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<String> get imagePath =>
-      $composableBuilder(column: $table.imagePath, builder: (column) => column);
-}
-
-class $LocalProductsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalProducts,
-          LocalProduct,
-          $LocalProductsFilterComposer,
-          $LocalProductsOrderingComposer,
-          $LocalProductsAnnotationComposer,
-          $LocalProductsCreateCompanionBuilder,
-          $LocalProductsUpdateCompanionBuilder,
-          (
-            LocalProduct,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalProducts,
-              LocalProduct
-            >,
-          ),
-          LocalProduct,
-          PrefetchHooks Function()
-        > {
-  $LocalProductsTableManager(_$RepresentativeDatabase db, LocalProducts table)
-    : super(
-        TableManagerState(
+class $LocalProductUnitsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalProductUnits,
+    LocalProductUnit,
+    $LocalProductUnitsFilterComposer,
+    $LocalProductUnitsOrderingComposer,
+    $LocalProductUnitsCreateCompanionBuilder,
+    $LocalProductUnitsUpdateCompanionBuilder> {
+  $LocalProductUnitsTableManager(
+      _$RepresentativeDatabase db, LocalProductUnits table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalProductsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalProductsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalProductsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> sku = const Value.absent(),
-                Value<String> nameAr = const Value.absent(),
-                Value<String?> nameEn = const Value.absent(),
-                Value<String?> categoryId = const Value.absent(),
-                Value<String> baseUnitId = const Value.absent(),
-                Value<int> taxRateBp = const Value.absent(),
-                Value<int> tracksBatches = const Value.absent(),
-                Value<String> status = const Value.absent(),
-                Value<String?> imagePath = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalProductsCompanion(
-                id: id,
-                sku: sku,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                categoryId: categoryId,
-                baseUnitId: baseUnitId,
-                taxRateBp: taxRateBp,
-                tracksBatches: tracksBatches,
-                status: status,
-                imagePath: imagePath,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String sku,
-                required String nameAr,
-                Value<String?> nameEn = const Value.absent(),
-                Value<String?> categoryId = const Value.absent(),
-                required String baseUnitId,
-                required int taxRateBp,
-                required int tracksBatches,
-                required String status,
-                Value<String?> imagePath = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalProductsCompanion.insert(
-                id: id,
-                sku: sku,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                categoryId: categoryId,
-                baseUnitId: baseUnitId,
-                taxRateBp: taxRateBp,
-                tracksBatches: tracksBatches,
-                status: status,
-                imagePath: imagePath,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalProducts, LocalProduct>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalProducts,
-                    LocalProduct
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalProductUnitsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalProductUnitsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> unitId = const Value.absent(),
+            Value<int> factor = const Value.absent(),
+            Value<String?> barcode = const Value.absent(),
+            Value<int> isDefaultSale = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalProductUnitsCompanion(
+            id: id,
+            productId: productId,
+            unitId: unitId,
+            factor: factor,
+            barcode: barcode,
+            isDefaultSale: isDefaultSale,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String productId,
+            required String unitId,
+            required int factor,
+            Value<String?> barcode = const Value.absent(),
+            required int isDefaultSale,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalProductUnitsCompanion.insert(
+            id: id,
+            productId: productId,
+            unitId: unitId,
+            factor: factor,
+            barcode: barcode,
+            isDefaultSale: isDefaultSale,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalProductsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalProducts,
-      LocalProduct,
-      $LocalProductsFilterComposer,
-      $LocalProductsOrderingComposer,
-      $LocalProductsAnnotationComposer,
-      $LocalProductsCreateCompanionBuilder,
-      $LocalProductsUpdateCompanionBuilder,
-      (
-        LocalProduct,
-        BaseReferences<_$RepresentativeDatabase, LocalProducts, LocalProduct>,
-      ),
-      LocalProduct,
-      PrefetchHooks Function()
-    >;
-typedef $LocalProductUnitsCreateCompanionBuilder =
-    LocalProductUnitsCompanion Function({
-      required String id,
-      required String productId,
-      required String unitId,
-      required int factor,
-      Value<String?> barcode,
-      required int isDefaultSale,
-      Value<int> rowid,
-    });
-typedef $LocalProductUnitsUpdateCompanionBuilder =
-    LocalProductUnitsCompanion Function({
-      Value<String> id,
-      Value<String> productId,
-      Value<String> unitId,
-      Value<int> factor,
-      Value<String?> barcode,
-      Value<int> isDefaultSale,
-      Value<int> rowid,
-    });
-
 class $LocalProductUnitsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalProductUnits> {
-  $LocalProductUnitsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalProductUnits> {
+  $LocalProductUnitsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get unitId => $composableBuilder(
-    column: $table.unitId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get unitId => $state.composableBuilder(
+      column: $state.table.unitId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get factor => $composableBuilder(
-    column: $table.factor,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get factor => $state.composableBuilder(
+      column: $state.table.factor,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get barcode => $composableBuilder(
-    column: $table.barcode,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get barcode => $state.composableBuilder(
+      column: $state.table.barcode,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get isDefaultSale => $composableBuilder(
-    column: $table.isDefaultSale,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get isDefaultSale => $state.composableBuilder(
+      column: $state.table.isDefaultSale,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalProductUnitsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalProductUnits> {
-  $LocalProductUnitsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalProductUnits> {
+  $LocalProductUnitsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get unitId => $composableBuilder(
-    column: $table.unitId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get unitId => $state.composableBuilder(
+      column: $state.table.unitId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get factor => $composableBuilder(
-    column: $table.factor,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get factor => $state.composableBuilder(
+      column: $state.table.factor,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get barcode => $composableBuilder(
-    column: $table.barcode,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get barcode => $state.composableBuilder(
+      column: $state.table.barcode,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get isDefaultSale => $composableBuilder(
-    column: $table.isDefaultSale,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get isDefaultSale => $state.composableBuilder(
+      column: $state.table.isDefaultSale,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalProductUnitsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalProductUnits> {
-  $LocalProductUnitsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get unitId =>
-      $composableBuilder(column: $table.unitId, builder: (column) => column);
-
-  GeneratedColumn<int> get factor =>
-      $composableBuilder(column: $table.factor, builder: (column) => column);
-
-  GeneratedColumn<String> get barcode =>
-      $composableBuilder(column: $table.barcode, builder: (column) => column);
-
-  GeneratedColumn<int> get isDefaultSale => $composableBuilder(
-    column: $table.isDefaultSale,
-    builder: (column) => column,
-  );
-}
-
-class $LocalProductUnitsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalProductUnits,
-          LocalProductUnit,
-          $LocalProductUnitsFilterComposer,
-          $LocalProductUnitsOrderingComposer,
-          $LocalProductUnitsAnnotationComposer,
-          $LocalProductUnitsCreateCompanionBuilder,
-          $LocalProductUnitsUpdateCompanionBuilder,
-          (
-            LocalProductUnit,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalProductUnits,
-              LocalProductUnit
-            >,
-          ),
-          LocalProductUnit,
-          PrefetchHooks Function()
-        > {
-  $LocalProductUnitsTableManager(
-    _$RepresentativeDatabase db,
-    LocalProductUnits table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalProductUnitsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalProductUnitsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalProductUnitsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> productId = const Value.absent(),
-                Value<String> unitId = const Value.absent(),
-                Value<int> factor = const Value.absent(),
-                Value<String?> barcode = const Value.absent(),
-                Value<int> isDefaultSale = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalProductUnitsCompanion(
-                id: id,
-                productId: productId,
-                unitId: unitId,
-                factor: factor,
-                barcode: barcode,
-                isDefaultSale: isDefaultSale,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String productId,
-                required String unitId,
-                required int factor,
-                Value<String?> barcode = const Value.absent(),
-                required int isDefaultSale,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalProductUnitsCompanion.insert(
-                id: id,
-                productId: productId,
-                unitId: unitId,
-                factor: factor,
-                barcode: barcode,
-                isDefaultSale: isDefaultSale,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalProductUnits, LocalProductUnit>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalProductUnits,
-                    LocalProductUnit
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalProductUnitsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalProductUnits,
-      LocalProductUnit,
-      $LocalProductUnitsFilterComposer,
-      $LocalProductUnitsOrderingComposer,
-      $LocalProductUnitsAnnotationComposer,
-      $LocalProductUnitsCreateCompanionBuilder,
-      $LocalProductUnitsUpdateCompanionBuilder,
-      (
-        LocalProductUnit,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalProductUnits,
-          LocalProductUnit
-        >,
-      ),
-      LocalProductUnit,
-      PrefetchHooks Function()
-    >;
 typedef $LocalBatchesCreateCompanionBuilder = LocalBatchesCompanion Function({
   required String id,
   required String productId,
@@ -16516,181 +13894,101 @@ typedef $LocalBatchesUpdateCompanionBuilder = LocalBatchesCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalBatchesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalBatches,
+    LocalBatche,
+    $LocalBatchesFilterComposer,
+    $LocalBatchesOrderingComposer,
+    $LocalBatchesCreateCompanionBuilder,
+    $LocalBatchesUpdateCompanionBuilder> {
+  $LocalBatchesTableManager(_$RepresentativeDatabase db, LocalBatches table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalBatchesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalBatchesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> batchNo = const Value.absent(),
+            Value<String?> expiryDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalBatchesCompanion(
+            id: id,
+            productId: productId,
+            batchNo: batchNo,
+            expiryDate: expiryDate,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String productId,
+            required String batchNo,
+            Value<String?> expiryDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalBatchesCompanion.insert(
+            id: id,
+            productId: productId,
+            batchNo: batchNo,
+            expiryDate: expiryDate,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalBatchesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalBatches> {
-  $LocalBatchesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalBatches> {
+  $LocalBatchesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get batchNo => $composableBuilder(
-    column: $table.batchNo,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get batchNo => $state.composableBuilder(
+      column: $state.table.batchNo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get expiryDate => $composableBuilder(
-    column: $table.expiryDate,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get expiryDate => $state.composableBuilder(
+      column: $state.table.expiryDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalBatchesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalBatches> {
-  $LocalBatchesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalBatches> {
+  $LocalBatchesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get batchNo => $composableBuilder(
-    column: $table.batchNo,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get batchNo => $state.composableBuilder(
+      column: $state.table.batchNo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get expiryDate => $composableBuilder(
-    column: $table.expiryDate,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get expiryDate => $state.composableBuilder(
+      column: $state.table.expiryDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalBatchesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalBatches> {
-  $LocalBatchesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get batchNo =>
-      $composableBuilder(column: $table.batchNo, builder: (column) => column);
-
-  GeneratedColumn<String> get expiryDate => $composableBuilder(
-    column: $table.expiryDate,
-    builder: (column) => column,
-  );
-}
-
-class $LocalBatchesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalBatches,
-          LocalBatche,
-          $LocalBatchesFilterComposer,
-          $LocalBatchesOrderingComposer,
-          $LocalBatchesAnnotationComposer,
-          $LocalBatchesCreateCompanionBuilder,
-          $LocalBatchesUpdateCompanionBuilder,
-          (
-            LocalBatche,
-            BaseReferences<_$RepresentativeDatabase, LocalBatches, LocalBatche>,
-          ),
-          LocalBatche,
-          PrefetchHooks Function()
-        > {
-  $LocalBatchesTableManager(_$RepresentativeDatabase db, LocalBatches table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalBatchesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalBatchesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalBatchesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> productId = const Value.absent(),
-                Value<String> batchNo = const Value.absent(),
-                Value<String?> expiryDate = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBatchesCompanion(
-                id: id,
-                productId: productId,
-                batchNo: batchNo,
-                expiryDate: expiryDate,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String productId,
-                required String batchNo,
-                Value<String?> expiryDate = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBatchesCompanion.insert(
-                id: id,
-                productId: productId,
-                batchNo: batchNo,
-                expiryDate: expiryDate,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalBatches, LocalBatche>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalBatches,
-                    LocalBatche
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalBatchesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalBatches,
-      LocalBatche,
-      $LocalBatchesFilterComposer,
-      $LocalBatchesOrderingComposer,
-      $LocalBatchesAnnotationComposer,
-      $LocalBatchesCreateCompanionBuilder,
-      $LocalBatchesUpdateCompanionBuilder,
-      (
-        LocalBatche,
-        BaseReferences<_$RepresentativeDatabase, LocalBatches, LocalBatche>,
-      ),
-      LocalBatche,
-      PrefetchHooks Function()
-    >;
 typedef $LocalPricesCreateCompanionBuilder = LocalPricesCompanion Function({
   required String id,
   required String productUnitId,
@@ -16714,1413 +14012,849 @@ typedef $LocalPricesUpdateCompanionBuilder = LocalPricesCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalPricesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalPrices,
+    LocalPrice,
+    $LocalPricesFilterComposer,
+    $LocalPricesOrderingComposer,
+    $LocalPricesCreateCompanionBuilder,
+    $LocalPricesUpdateCompanionBuilder> {
+  $LocalPricesTableManager(_$RepresentativeDatabase db, LocalPrices table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalPricesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalPricesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> productUnitId = const Value.absent(),
+            Value<String?> customerId = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<int> amount = const Value.absent(),
+            Value<int> minQty = const Value.absent(),
+            Value<int> validFrom = const Value.absent(),
+            Value<int?> validTo = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalPricesCompanion(
+            id: id,
+            productUnitId: productUnitId,
+            customerId: customerId,
+            kind: kind,
+            amount: amount,
+            minQty: minQty,
+            validFrom: validFrom,
+            validTo: validTo,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String productUnitId,
+            Value<String?> customerId = const Value.absent(),
+            required String kind,
+            required int amount,
+            Value<int> minQty = const Value.absent(),
+            required int validFrom,
+            Value<int?> validTo = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalPricesCompanion.insert(
+            id: id,
+            productUnitId: productUnitId,
+            customerId: customerId,
+            kind: kind,
+            amount: amount,
+            minQty: minQty,
+            validFrom: validFrom,
+            validTo: validTo,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalPricesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalPrices> {
-  $LocalPricesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalPrices> {
+  $LocalPricesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productUnitId => $composableBuilder(
-    column: $table.productUnitId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productUnitId => $state.composableBuilder(
+      column: $state.table.productUnitId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get minQty => $composableBuilder(
-    column: $table.minQty,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get minQty => $state.composableBuilder(
+      column: $state.table.minQty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get validFrom => $composableBuilder(
-    column: $table.validFrom,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get validFrom => $state.composableBuilder(
+      column: $state.table.validFrom,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get validTo => $composableBuilder(
-    column: $table.validTo,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get validTo => $state.composableBuilder(
+      column: $state.table.validTo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalPricesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalPrices> {
-  $LocalPricesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalPrices> {
+  $LocalPricesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productUnitId => $composableBuilder(
-    column: $table.productUnitId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productUnitId => $state.composableBuilder(
+      column: $state.table.productUnitId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get minQty => $composableBuilder(
-    column: $table.minQty,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get minQty => $state.composableBuilder(
+      column: $state.table.minQty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get validFrom => $composableBuilder(
-    column: $table.validFrom,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get validFrom => $state.composableBuilder(
+      column: $state.table.validFrom,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get validTo => $composableBuilder(
-    column: $table.validTo,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get validTo => $state.composableBuilder(
+      column: $state.table.validTo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalPricesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalPrices> {
-  $LocalPricesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalPromotionsCreateCompanionBuilder = LocalPromotionsCompanion
+    Function({
+  required String id,
+  required String kind,
+  required String ruleJson,
+  required int startsAt,
+  Value<int?> endsAt,
+  Value<int> rowid,
+});
+typedef $LocalPromotionsUpdateCompanionBuilder = LocalPromotionsCompanion
+    Function({
+  Value<String> id,
+  Value<String> kind,
+  Value<String> ruleJson,
+  Value<int> startsAt,
+  Value<int?> endsAt,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get productUnitId => $composableBuilder(
-    column: $table.productUnitId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<int> get minQty =>
-      $composableBuilder(column: $table.minQty, builder: (column) => column);
-
-  GeneratedColumn<int> get validFrom =>
-      $composableBuilder(column: $table.validFrom, builder: (column) => column);
-
-  GeneratedColumn<int> get validTo =>
-      $composableBuilder(column: $table.validTo, builder: (column) => column);
-}
-
-class $LocalPricesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalPrices,
-          LocalPrice,
-          $LocalPricesFilterComposer,
-          $LocalPricesOrderingComposer,
-          $LocalPricesAnnotationComposer,
-          $LocalPricesCreateCompanionBuilder,
-          $LocalPricesUpdateCompanionBuilder,
-          (
-            LocalPrice,
-            BaseReferences<_$RepresentativeDatabase, LocalPrices, LocalPrice>,
-          ),
-          LocalPrice,
-          PrefetchHooks Function()
-        > {
-  $LocalPricesTableManager(_$RepresentativeDatabase db, LocalPrices table)
-    : super(
-        TableManagerState(
+class $LocalPromotionsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalPromotions,
+    LocalPromotion,
+    $LocalPromotionsFilterComposer,
+    $LocalPromotionsOrderingComposer,
+    $LocalPromotionsCreateCompanionBuilder,
+    $LocalPromotionsUpdateCompanionBuilder> {
+  $LocalPromotionsTableManager(
+      _$RepresentativeDatabase db, LocalPromotions table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalPricesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalPricesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalPricesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> productUnitId = const Value.absent(),
-                Value<String?> customerId = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<int> minQty = const Value.absent(),
-                Value<int> validFrom = const Value.absent(),
-                Value<int?> validTo = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalPricesCompanion(
-                id: id,
-                productUnitId: productUnitId,
-                customerId: customerId,
-                kind: kind,
-                amount: amount,
-                minQty: minQty,
-                validFrom: validFrom,
-                validTo: validTo,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String productUnitId,
-                Value<String?> customerId = const Value.absent(),
-                required String kind,
-                required int amount,
-                Value<int> minQty = const Value.absent(),
-                required int validFrom,
-                Value<int?> validTo = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalPricesCompanion.insert(
-                id: id,
-                productUnitId: productUnitId,
-                customerId: customerId,
-                kind: kind,
-                amount: amount,
-                minQty: minQty,
-                validFrom: validFrom,
-                validTo: validTo,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalPrices, LocalPrice>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalPrices,
-                    LocalPrice
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalPromotionsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalPromotionsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String> ruleJson = const Value.absent(),
+            Value<int> startsAt = const Value.absent(),
+            Value<int?> endsAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalPromotionsCompanion(
+            id: id,
+            kind: kind,
+            ruleJson: ruleJson,
+            startsAt: startsAt,
+            endsAt: endsAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String kind,
+            required String ruleJson,
+            required int startsAt,
+            Value<int?> endsAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalPromotionsCompanion.insert(
+            id: id,
+            kind: kind,
+            ruleJson: ruleJson,
+            startsAt: startsAt,
+            endsAt: endsAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalPricesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalPrices,
-      LocalPrice,
-      $LocalPricesFilterComposer,
-      $LocalPricesOrderingComposer,
-      $LocalPricesAnnotationComposer,
-      $LocalPricesCreateCompanionBuilder,
-      $LocalPricesUpdateCompanionBuilder,
-      (
-        LocalPrice,
-        BaseReferences<_$RepresentativeDatabase, LocalPrices, LocalPrice>,
-      ),
-      LocalPrice,
-      PrefetchHooks Function()
-    >;
-typedef $LocalPromotionsCreateCompanionBuilder =
-    LocalPromotionsCompanion Function({
-      required String id,
-      required String kind,
-      required String ruleJson,
-      required int startsAt,
-      Value<int?> endsAt,
-      Value<int> rowid,
-    });
-typedef $LocalPromotionsUpdateCompanionBuilder =
-    LocalPromotionsCompanion Function({
-      Value<String> id,
-      Value<String> kind,
-      Value<String> ruleJson,
-      Value<int> startsAt,
-      Value<int?> endsAt,
-      Value<int> rowid,
-    });
-
 class $LocalPromotionsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalPromotions> {
-  $LocalPromotionsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalPromotions> {
+  $LocalPromotionsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get ruleJson => $composableBuilder(
-    column: $table.ruleJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get ruleJson => $state.composableBuilder(
+      column: $state.table.ruleJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get startsAt => $composableBuilder(
-    column: $table.startsAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get startsAt => $state.composableBuilder(
+      column: $state.table.startsAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get endsAt => $composableBuilder(
-    column: $table.endsAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get endsAt => $state.composableBuilder(
+      column: $state.table.endsAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalPromotionsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalPromotions> {
-  $LocalPromotionsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalPromotions> {
+  $LocalPromotionsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get ruleJson => $composableBuilder(
-    column: $table.ruleJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get ruleJson => $state.composableBuilder(
+      column: $state.table.ruleJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get startsAt => $composableBuilder(
-    column: $table.startsAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get startsAt => $state.composableBuilder(
+      column: $state.table.startsAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get endsAt => $composableBuilder(
-    column: $table.endsAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get endsAt => $state.composableBuilder(
+      column: $state.table.endsAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalPromotionsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalPromotions> {
-  $LocalPromotionsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalCustomersCreateCompanionBuilder = LocalCustomersCompanion
+    Function({
+  required String id,
+  Value<String?> code,
+  required String name,
+  Value<String?> category,
+  Value<String?> phone,
+  Value<String?> address,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  required int creditLimit,
+  required String status,
+  Value<int> rowid,
+});
+typedef $LocalCustomersUpdateCompanionBuilder = LocalCustomersCompanion
+    Function({
+  Value<String> id,
+  Value<String?> code,
+  Value<String> name,
+  Value<String?> category,
+  Value<String?> phone,
+  Value<String?> address,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<int> creditLimit,
+  Value<String> status,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<String> get ruleJson =>
-      $composableBuilder(column: $table.ruleJson, builder: (column) => column);
-
-  GeneratedColumn<int> get startsAt =>
-      $composableBuilder(column: $table.startsAt, builder: (column) => column);
-
-  GeneratedColumn<int> get endsAt =>
-      $composableBuilder(column: $table.endsAt, builder: (column) => column);
-}
-
-class $LocalPromotionsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalPromotions,
-          LocalPromotion,
-          $LocalPromotionsFilterComposer,
-          $LocalPromotionsOrderingComposer,
-          $LocalPromotionsAnnotationComposer,
-          $LocalPromotionsCreateCompanionBuilder,
-          $LocalPromotionsUpdateCompanionBuilder,
-          (
-            LocalPromotion,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalPromotions,
-              LocalPromotion
-            >,
-          ),
-          LocalPromotion,
-          PrefetchHooks Function()
-        > {
-  $LocalPromotionsTableManager(
-    _$RepresentativeDatabase db,
-    LocalPromotions table,
-  ) : super(
-        TableManagerState(
+class $LocalCustomersTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalCustomers,
+    LocalCustomer,
+    $LocalCustomersFilterComposer,
+    $LocalCustomersOrderingComposer,
+    $LocalCustomersCreateCompanionBuilder,
+    $LocalCustomersUpdateCompanionBuilder> {
+  $LocalCustomersTableManager(_$RepresentativeDatabase db, LocalCustomers table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalPromotionsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalPromotionsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalPromotionsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String> ruleJson = const Value.absent(),
-                Value<int> startsAt = const Value.absent(),
-                Value<int?> endsAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalPromotionsCompanion(
-                id: id,
-                kind: kind,
-                ruleJson: ruleJson,
-                startsAt: startsAt,
-                endsAt: endsAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String kind,
-                required String ruleJson,
-                required int startsAt,
-                Value<int?> endsAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalPromotionsCompanion.insert(
-                id: id,
-                kind: kind,
-                ruleJson: ruleJson,
-                startsAt: startsAt,
-                endsAt: endsAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalPromotions, LocalPromotion>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalPromotions,
-                    LocalPromotion
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalCustomersFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalCustomersOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> code = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String?> category = const Value.absent(),
+            Value<String?> phone = const Value.absent(),
+            Value<String?> address = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            Value<int> creditLimit = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomersCompanion(
+            id: id,
+            code: code,
+            name: name,
+            category: category,
+            phone: phone,
+            address: address,
+            latitude: latitude,
+            longitude: longitude,
+            creditLimit: creditLimit,
+            status: status,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> code = const Value.absent(),
+            required String name,
+            Value<String?> category = const Value.absent(),
+            Value<String?> phone = const Value.absent(),
+            Value<String?> address = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            required int creditLimit,
+            required String status,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomersCompanion.insert(
+            id: id,
+            code: code,
+            name: name,
+            category: category,
+            phone: phone,
+            address: address,
+            latitude: latitude,
+            longitude: longitude,
+            creditLimit: creditLimit,
+            status: status,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalPromotionsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalPromotions,
-      LocalPromotion,
-      $LocalPromotionsFilterComposer,
-      $LocalPromotionsOrderingComposer,
-      $LocalPromotionsAnnotationComposer,
-      $LocalPromotionsCreateCompanionBuilder,
-      $LocalPromotionsUpdateCompanionBuilder,
-      (
-        LocalPromotion,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalPromotions,
-          LocalPromotion
-        >,
-      ),
-      LocalPromotion,
-      PrefetchHooks Function()
-    >;
-typedef $LocalCustomersCreateCompanionBuilder =
-    LocalCustomersCompanion Function({
-      required String id,
-      Value<String?> code,
-      required String name,
-      Value<String?> category,
-      Value<String?> phone,
-      Value<String?> address,
-      Value<double?> latitude,
-      Value<double?> longitude,
-      required int creditLimit,
-      required String status,
-      Value<int> rowid,
-    });
-typedef $LocalCustomersUpdateCompanionBuilder =
-    LocalCustomersCompanion Function({
-      Value<String> id,
-      Value<String?> code,
-      Value<String> name,
-      Value<String?> category,
-      Value<String?> phone,
-      Value<String?> address,
-      Value<double?> latitude,
-      Value<double?> longitude,
-      Value<int> creditLimit,
-      Value<String> status,
-      Value<int> rowid,
-    });
-
 class $LocalCustomersFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomers> {
-  $LocalCustomersFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalCustomers> {
+  $LocalCustomersFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get code => $composableBuilder(
-    column: $table.code,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get code => $state.composableBuilder(
+      column: $state.table.code,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get category => $state.composableBuilder(
+      column: $state.table.category,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get phone => $composableBuilder(
-    column: $table.phone,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get address => $state.composableBuilder(
+      column: $state.table.address,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get latitude => $state.composableBuilder(
+      column: $state.table.latitude,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get longitude => $state.composableBuilder(
+      column: $state.table.longitude,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get creditLimit => $composableBuilder(
-    column: $table.creditLimit,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get creditLimit => $state.composableBuilder(
+      column: $state.table.creditLimit,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalCustomersOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomers> {
-  $LocalCustomersOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalCustomers> {
+  $LocalCustomersOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get code => $composableBuilder(
-    column: $table.code,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get code => $state.composableBuilder(
+      column: $state.table.code,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get category => $state.composableBuilder(
+      column: $state.table.category,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get phone => $composableBuilder(
-    column: $table.phone,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get address => $state.composableBuilder(
+      column: $state.table.address,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get latitude => $state.composableBuilder(
+      column: $state.table.latitude,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get longitude => $state.composableBuilder(
+      column: $state.table.longitude,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get creditLimit => $composableBuilder(
-    column: $table.creditLimit,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get creditLimit => $state.composableBuilder(
+      column: $state.table.creditLimit,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalCustomersAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomers> {
-  $LocalCustomersAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalCustomerBalancesCreateCompanionBuilder
+    = LocalCustomerBalancesCompanion Function({
+  required String customerId,
+  required int postedBalance,
+  required int asOf,
+  Value<int> rowid,
+});
+typedef $LocalCustomerBalancesUpdateCompanionBuilder
+    = LocalCustomerBalancesCompanion Function({
+  Value<String> customerId,
+  Value<int> postedBalance,
+  Value<int> asOf,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get category =>
-      $composableBuilder(column: $table.category, builder: (column) => column);
-
-  GeneratedColumn<String> get phone =>
-      $composableBuilder(column: $table.phone, builder: (column) => column);
-
-  GeneratedColumn<String> get address =>
-      $composableBuilder(column: $table.address, builder: (column) => column);
-
-  GeneratedColumn<double> get latitude =>
-      $composableBuilder(column: $table.latitude, builder: (column) => column);
-
-  GeneratedColumn<double> get longitude =>
-      $composableBuilder(column: $table.longitude, builder: (column) => column);
-
-  GeneratedColumn<int> get creditLimit => $composableBuilder(
-    column: $table.creditLimit,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-}
-
-class $LocalCustomersTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalCustomers,
-          LocalCustomer,
-          $LocalCustomersFilterComposer,
-          $LocalCustomersOrderingComposer,
-          $LocalCustomersAnnotationComposer,
-          $LocalCustomersCreateCompanionBuilder,
-          $LocalCustomersUpdateCompanionBuilder,
-          (
-            LocalCustomer,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalCustomers,
-              LocalCustomer
-            >,
-          ),
-          LocalCustomer,
-          PrefetchHooks Function()
-        > {
-  $LocalCustomersTableManager(_$RepresentativeDatabase db, LocalCustomers table)
-    : super(
-        TableManagerState(
+class $LocalCustomerBalancesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalCustomerBalances,
+    LocalCustomerBalance,
+    $LocalCustomerBalancesFilterComposer,
+    $LocalCustomerBalancesOrderingComposer,
+    $LocalCustomerBalancesCreateCompanionBuilder,
+    $LocalCustomerBalancesUpdateCompanionBuilder> {
+  $LocalCustomerBalancesTableManager(
+      _$RepresentativeDatabase db, LocalCustomerBalances table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalCustomersFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalCustomersOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalCustomersAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String?> code = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String?> category = const Value.absent(),
-                Value<String?> phone = const Value.absent(),
-                Value<String?> address = const Value.absent(),
-                Value<double?> latitude = const Value.absent(),
-                Value<double?> longitude = const Value.absent(),
-                Value<int> creditLimit = const Value.absent(),
-                Value<String> status = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomersCompanion(
-                id: id,
-                code: code,
-                name: name,
-                category: category,
-                phone: phone,
-                address: address,
-                latitude: latitude,
-                longitude: longitude,
-                creditLimit: creditLimit,
-                status: status,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                Value<String?> code = const Value.absent(),
-                required String name,
-                Value<String?> category = const Value.absent(),
-                Value<String?> phone = const Value.absent(),
-                Value<String?> address = const Value.absent(),
-                Value<double?> latitude = const Value.absent(),
-                Value<double?> longitude = const Value.absent(),
-                required int creditLimit,
-                required String status,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomersCompanion.insert(
-                id: id,
-                code: code,
-                name: name,
-                category: category,
-                phone: phone,
-                address: address,
-                latitude: latitude,
-                longitude: longitude,
-                creditLimit: creditLimit,
-                status: status,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalCustomers, LocalCustomer>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalCustomers,
-                    LocalCustomer
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalCustomerBalancesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalCustomerBalancesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> customerId = const Value.absent(),
+            Value<int> postedBalance = const Value.absent(),
+            Value<int> asOf = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomerBalancesCompanion(
+            customerId: customerId,
+            postedBalance: postedBalance,
+            asOf: asOf,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String customerId,
+            required int postedBalance,
+            required int asOf,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomerBalancesCompanion.insert(
+            customerId: customerId,
+            postedBalance: postedBalance,
+            asOf: asOf,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalCustomersProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalCustomers,
-      LocalCustomer,
-      $LocalCustomersFilterComposer,
-      $LocalCustomersOrderingComposer,
-      $LocalCustomersAnnotationComposer,
-      $LocalCustomersCreateCompanionBuilder,
-      $LocalCustomersUpdateCompanionBuilder,
-      (
-        LocalCustomer,
-        BaseReferences<_$RepresentativeDatabase, LocalCustomers, LocalCustomer>,
-      ),
-      LocalCustomer,
-      PrefetchHooks Function()
-    >;
-typedef $LocalCustomerBalancesCreateCompanionBuilder =
-    LocalCustomerBalancesCompanion Function({
-      required String customerId,
-      required int postedBalance,
-      required int asOf,
-      Value<int> rowid,
-    });
-typedef $LocalCustomerBalancesUpdateCompanionBuilder =
-    LocalCustomerBalancesCompanion Function({
-      Value<String> customerId,
-      Value<int> postedBalance,
-      Value<int> asOf,
-      Value<int> rowid,
-    });
-
 class $LocalCustomerBalancesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerBalances> {
-  $LocalCustomerBalancesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalCustomerBalances> {
+  $LocalCustomerBalancesFilterComposer(super.$state);
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get postedBalance => $composableBuilder(
-    column: $table.postedBalance,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get postedBalance => $state.composableBuilder(
+      column: $state.table.postedBalance,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get asOf => $composableBuilder(
-    column: $table.asOf,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get asOf => $state.composableBuilder(
+      column: $state.table.asOf,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalCustomerBalancesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerBalances> {
-  $LocalCustomerBalancesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalCustomerBalances> {
+  $LocalCustomerBalancesOrderingComposer(super.$state);
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get postedBalance => $composableBuilder(
-    column: $table.postedBalance,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get postedBalance => $state.composableBuilder(
+      column: $state.table.postedBalance,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get asOf => $composableBuilder(
-    column: $table.asOf,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get asOf => $state.composableBuilder(
+      column: $state.table.asOf,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalCustomerBalancesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerBalances> {
-  $LocalCustomerBalancesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
+typedef $LocalCustomerHistoryCreateCompanionBuilder
+    = LocalCustomerHistoryCompanion Function({
+  required String id,
+  required String customerId,
+  required String kind,
+  required String number,
+  required int amount,
+  required int occurredAt,
+  Value<String?> linesJson,
+  Value<int> rowid,
+});
+typedef $LocalCustomerHistoryUpdateCompanionBuilder
+    = LocalCustomerHistoryCompanion Function({
+  Value<String> id,
+  Value<String> customerId,
+  Value<String> kind,
+  Value<String> number,
+  Value<int> amount,
+  Value<int> occurredAt,
+  Value<String?> linesJson,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<int> get postedBalance => $composableBuilder(
-    column: $table.postedBalance,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get asOf =>
-      $composableBuilder(column: $table.asOf, builder: (column) => column);
-}
-
-class $LocalCustomerBalancesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalCustomerBalances,
-          LocalCustomerBalance,
-          $LocalCustomerBalancesFilterComposer,
-          $LocalCustomerBalancesOrderingComposer,
-          $LocalCustomerBalancesAnnotationComposer,
-          $LocalCustomerBalancesCreateCompanionBuilder,
-          $LocalCustomerBalancesUpdateCompanionBuilder,
-          (
-            LocalCustomerBalance,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalCustomerBalances,
-              LocalCustomerBalance
-            >,
-          ),
-          LocalCustomerBalance,
-          PrefetchHooks Function()
-        > {
-  $LocalCustomerBalancesTableManager(
-    _$RepresentativeDatabase db,
-    LocalCustomerBalances table,
-  ) : super(
-        TableManagerState(
+class $LocalCustomerHistoryTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalCustomerHistory,
+    LocalCustomerHistoryData,
+    $LocalCustomerHistoryFilterComposer,
+    $LocalCustomerHistoryOrderingComposer,
+    $LocalCustomerHistoryCreateCompanionBuilder,
+    $LocalCustomerHistoryUpdateCompanionBuilder> {
+  $LocalCustomerHistoryTableManager(
+      _$RepresentativeDatabase db, LocalCustomerHistory table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalCustomerBalancesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalCustomerBalancesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalCustomerBalancesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> customerId = const Value.absent(),
-                Value<int> postedBalance = const Value.absent(),
-                Value<int> asOf = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomerBalancesCompanion(
-                customerId: customerId,
-                postedBalance: postedBalance,
-                asOf: asOf,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String customerId,
-                required int postedBalance,
-                required int asOf,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomerBalancesCompanion.insert(
-                customerId: customerId,
-                postedBalance: postedBalance,
-                asOf: asOf,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalCustomerBalances, LocalCustomerBalance>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalCustomerBalances,
-                    LocalCustomerBalance
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalCustomerHistoryFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalCustomerHistoryOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<int> amount = const Value.absent(),
+            Value<int> occurredAt = const Value.absent(),
+            Value<String?> linesJson = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomerHistoryCompanion(
+            id: id,
+            customerId: customerId,
+            kind: kind,
+            number: number,
+            amount: amount,
+            occurredAt: occurredAt,
+            linesJson: linesJson,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String customerId,
+            required String kind,
+            required String number,
+            required int amount,
+            required int occurredAt,
+            Value<String?> linesJson = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCustomerHistoryCompanion.insert(
+            id: id,
+            customerId: customerId,
+            kind: kind,
+            number: number,
+            amount: amount,
+            occurredAt: occurredAt,
+            linesJson: linesJson,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalCustomerBalancesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalCustomerBalances,
-      LocalCustomerBalance,
-      $LocalCustomerBalancesFilterComposer,
-      $LocalCustomerBalancesOrderingComposer,
-      $LocalCustomerBalancesAnnotationComposer,
-      $LocalCustomerBalancesCreateCompanionBuilder,
-      $LocalCustomerBalancesUpdateCompanionBuilder,
-      (
-        LocalCustomerBalance,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalCustomerBalances,
-          LocalCustomerBalance
-        >,
-      ),
-      LocalCustomerBalance,
-      PrefetchHooks Function()
-    >;
-typedef $LocalCustomerHistoryCreateCompanionBuilder =
-    LocalCustomerHistoryCompanion Function({
-      required String id,
-      required String customerId,
-      required String kind,
-      required String number,
-      required int amount,
-      required int occurredAt,
-      Value<String?> linesJson,
-      Value<int> rowid,
-    });
-typedef $LocalCustomerHistoryUpdateCompanionBuilder =
-    LocalCustomerHistoryCompanion Function({
-      Value<String> id,
-      Value<String> customerId,
-      Value<String> kind,
-      Value<String> number,
-      Value<int> amount,
-      Value<int> occurredAt,
-      Value<String?> linesJson,
-      Value<int> rowid,
-    });
-
 class $LocalCustomerHistoryFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerHistory> {
-  $LocalCustomerHistoryFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalCustomerHistory> {
+  $LocalCustomerHistoryFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get linesJson => $composableBuilder(
-    column: $table.linesJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get linesJson => $state.composableBuilder(
+      column: $state.table.linesJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalCustomerHistoryOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerHistory> {
-  $LocalCustomerHistoryOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalCustomerHistory> {
+  $LocalCustomerHistoryOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get linesJson => $composableBuilder(
-    column: $table.linesJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get linesJson => $state.composableBuilder(
+      column: $state.table.linesJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalCustomerHistoryAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalCustomerHistory> {
-  $LocalCustomerHistoryAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalExpenseCategoriesCreateCompanionBuilder
+    = LocalExpenseCategoriesCompanion Function({
+  required String id,
+  required String nameAr,
+  Value<String?> nameEn,
+  Value<int> rowid,
+});
+typedef $LocalExpenseCategoriesUpdateCompanionBuilder
+    = LocalExpenseCategoriesCompanion Function({
+  Value<String> id,
+  Value<String> nameAr,
+  Value<String?> nameEn,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get linesJson =>
-      $composableBuilder(column: $table.linesJson, builder: (column) => column);
-}
-
-class $LocalCustomerHistoryTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalCustomerHistory,
-          LocalCustomerHistoryData,
-          $LocalCustomerHistoryFilterComposer,
-          $LocalCustomerHistoryOrderingComposer,
-          $LocalCustomerHistoryAnnotationComposer,
-          $LocalCustomerHistoryCreateCompanionBuilder,
-          $LocalCustomerHistoryUpdateCompanionBuilder,
-          (
-            LocalCustomerHistoryData,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalCustomerHistory,
-              LocalCustomerHistoryData
-            >,
-          ),
-          LocalCustomerHistoryData,
-          PrefetchHooks Function()
-        > {
-  $LocalCustomerHistoryTableManager(
-    _$RepresentativeDatabase db,
-    LocalCustomerHistory table,
-  ) : super(
-        TableManagerState(
+class $LocalExpenseCategoriesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalExpenseCategories,
+    LocalExpenseCategory,
+    $LocalExpenseCategoriesFilterComposer,
+    $LocalExpenseCategoriesOrderingComposer,
+    $LocalExpenseCategoriesCreateCompanionBuilder,
+    $LocalExpenseCategoriesUpdateCompanionBuilder> {
+  $LocalExpenseCategoriesTableManager(
+      _$RepresentativeDatabase db, LocalExpenseCategories table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalCustomerHistoryFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalCustomerHistoryOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalCustomerHistoryAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<int> occurredAt = const Value.absent(),
-                Value<String?> linesJson = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomerHistoryCompanion(
-                id: id,
-                customerId: customerId,
-                kind: kind,
-                number: number,
-                amount: amount,
-                occurredAt: occurredAt,
-                linesJson: linesJson,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String customerId,
-                required String kind,
-                required String number,
-                required int amount,
-                required int occurredAt,
-                Value<String?> linesJson = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCustomerHistoryCompanion.insert(
-                id: id,
-                customerId: customerId,
-                kind: kind,
-                number: number,
-                amount: amount,
-                occurredAt: occurredAt,
-                linesJson: linesJson,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalCustomerHistory, LocalCustomerHistoryData>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalCustomerHistory,
-                    LocalCustomerHistoryData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalExpenseCategoriesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalExpenseCategoriesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> nameAr = const Value.absent(),
+            Value<String?> nameEn = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalExpenseCategoriesCompanion(
+            id: id,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String nameAr,
+            Value<String?> nameEn = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalExpenseCategoriesCompanion.insert(
+            id: id,
+            nameAr: nameAr,
+            nameEn: nameEn,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalCustomerHistoryProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalCustomerHistory,
-      LocalCustomerHistoryData,
-      $LocalCustomerHistoryFilterComposer,
-      $LocalCustomerHistoryOrderingComposer,
-      $LocalCustomerHistoryAnnotationComposer,
-      $LocalCustomerHistoryCreateCompanionBuilder,
-      $LocalCustomerHistoryUpdateCompanionBuilder,
-      (
-        LocalCustomerHistoryData,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalCustomerHistory,
-          LocalCustomerHistoryData
-        >,
-      ),
-      LocalCustomerHistoryData,
-      PrefetchHooks Function()
-    >;
-typedef $LocalExpenseCategoriesCreateCompanionBuilder =
-    LocalExpenseCategoriesCompanion Function({
-      required String id,
-      required String nameAr,
-      Value<String?> nameEn,
-      Value<int> rowid,
-    });
-typedef $LocalExpenseCategoriesUpdateCompanionBuilder =
-    LocalExpenseCategoriesCompanion Function({
-      Value<String> id,
-      Value<String> nameAr,
-      Value<String?> nameEn,
-      Value<int> rowid,
-    });
-
 class $LocalExpenseCategoriesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenseCategories> {
-  $LocalExpenseCategoriesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalExpenseCategories> {
+  $LocalExpenseCategoriesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalExpenseCategoriesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenseCategories> {
-  $LocalExpenseCategoriesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalExpenseCategories> {
+  $LocalExpenseCategoriesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameAr => $composableBuilder(
-    column: $table.nameAr,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameAr => $state.composableBuilder(
+      column: $state.table.nameAr,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get nameEn => $state.composableBuilder(
+      column: $state.table.nameEn,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalExpenseCategoriesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenseCategories> {
-  $LocalExpenseCategoriesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get nameAr =>
-      $composableBuilder(column: $table.nameAr, builder: (column) => column);
-
-  GeneratedColumn<String> get nameEn =>
-      $composableBuilder(column: $table.nameEn, builder: (column) => column);
-}
-
-class $LocalExpenseCategoriesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalExpenseCategories,
-          LocalExpenseCategory,
-          $LocalExpenseCategoriesFilterComposer,
-          $LocalExpenseCategoriesOrderingComposer,
-          $LocalExpenseCategoriesAnnotationComposer,
-          $LocalExpenseCategoriesCreateCompanionBuilder,
-          $LocalExpenseCategoriesUpdateCompanionBuilder,
-          (
-            LocalExpenseCategory,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalExpenseCategories,
-              LocalExpenseCategory
-            >,
-          ),
-          LocalExpenseCategory,
-          PrefetchHooks Function()
-        > {
-  $LocalExpenseCategoriesTableManager(
-    _$RepresentativeDatabase db,
-    LocalExpenseCategories table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalExpenseCategoriesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalExpenseCategoriesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalExpenseCategoriesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> nameAr = const Value.absent(),
-                Value<String?> nameEn = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalExpenseCategoriesCompanion(
-                id: id,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String nameAr,
-                Value<String?> nameEn = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalExpenseCategoriesCompanion.insert(
-                id: id,
-                nameAr: nameAr,
-                nameEn: nameEn,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalExpenseCategories, LocalExpenseCategory>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalExpenseCategories,
-                    LocalExpenseCategory
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalExpenseCategoriesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalExpenseCategories,
-      LocalExpenseCategory,
-      $LocalExpenseCategoriesFilterComposer,
-      $LocalExpenseCategoriesOrderingComposer,
-      $LocalExpenseCategoriesAnnotationComposer,
-      $LocalExpenseCategoriesCreateCompanionBuilder,
-      $LocalExpenseCategoriesUpdateCompanionBuilder,
-      (
-        LocalExpenseCategory,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalExpenseCategories,
-          LocalExpenseCategory
-        >,
-      ),
-      LocalExpenseCategory,
-      PrefetchHooks Function()
-    >;
 typedef $LocalRoutesCreateCompanionBuilder = LocalRoutesCompanion Function({
   required String id,
   required String name,
@@ -18132,320 +14866,170 @@ typedef $LocalRoutesUpdateCompanionBuilder = LocalRoutesCompanion Function({
   Value<int> rowid,
 });
 
-class $LocalRoutesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalRoutes> {
-  $LocalRoutesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $LocalRoutesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalRoutes> {
-  $LocalRoutesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $LocalRoutesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalRoutes> {
-  $LocalRoutesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-}
-
-class $LocalRoutesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalRoutes,
-          LocalRoute,
-          $LocalRoutesFilterComposer,
-          $LocalRoutesOrderingComposer,
-          $LocalRoutesAnnotationComposer,
-          $LocalRoutesCreateCompanionBuilder,
-          $LocalRoutesUpdateCompanionBuilder,
-          (
-            LocalRoute,
-            BaseReferences<_$RepresentativeDatabase, LocalRoutes, LocalRoute>,
-          ),
-          LocalRoute,
-          PrefetchHooks Function()
-        > {
+class $LocalRoutesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalRoutes,
+    LocalRoute,
+    $LocalRoutesFilterComposer,
+    $LocalRoutesOrderingComposer,
+    $LocalRoutesCreateCompanionBuilder,
+    $LocalRoutesUpdateCompanionBuilder> {
   $LocalRoutesTableManager(_$RepresentativeDatabase db, LocalRoutes table)
-    : super(
-        TableManagerState(
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalRoutesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalRoutesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalRoutesAnnotationComposer($db: db, $table: table),
+          filteringComposer:
+              $LocalRoutesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalRoutesOrderingComposer(ComposerState(db, table)),
           updateCompanionCallback: ({
             Value<String> id = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<int> rowid = const Value.absent(),
-          }) => LocalRoutesCompanion(id: id, name: name, rowid: rowid),
+          }) =>
+              LocalRoutesCompanion(
+            id: id,
+            name: name,
+            rowid: rowid,
+          ),
           createCompanionCallback: ({
             required String id,
             required String name,
             Value<int> rowid = const Value.absent(),
-          }) => LocalRoutesCompanion.insert(id: id, name: name, rowid: rowid),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalRoutes, LocalRoute>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalRoutes,
-                    LocalRoute
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          }) =>
+              LocalRoutesCompanion.insert(
+            id: id,
+            name: name,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalRoutesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalRoutes,
-      LocalRoute,
-      $LocalRoutesFilterComposer,
-      $LocalRoutesOrderingComposer,
-      $LocalRoutesAnnotationComposer,
-      $LocalRoutesCreateCompanionBuilder,
-      $LocalRoutesUpdateCompanionBuilder,
-      (
-        LocalRoute,
-        BaseReferences<_$RepresentativeDatabase, LocalRoutes, LocalRoute>,
-      ),
-      LocalRoute,
-      PrefetchHooks Function()
-    >;
-typedef $LocalRouteCustomersCreateCompanionBuilder =
-    LocalRouteCustomersCompanion Function({
-      required String routeId,
-      required String customerId,
-      required int visitOrder,
-      Value<int> rowid,
-    });
-typedef $LocalRouteCustomersUpdateCompanionBuilder =
-    LocalRouteCustomersCompanion Function({
-      Value<String> routeId,
-      Value<String> customerId,
-      Value<int> visitOrder,
-      Value<int> rowid,
-    });
+class $LocalRoutesFilterComposer
+    extends FilterComposer<_$RepresentativeDatabase, LocalRoutes> {
+  $LocalRoutesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $LocalRoutesOrderingComposer
+    extends OrderingComposer<_$RepresentativeDatabase, LocalRoutes> {
+  $LocalRoutesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
+typedef $LocalRouteCustomersCreateCompanionBuilder
+    = LocalRouteCustomersCompanion Function({
+  required String routeId,
+  required String customerId,
+  required int visitOrder,
+  Value<int> rowid,
+});
+typedef $LocalRouteCustomersUpdateCompanionBuilder
+    = LocalRouteCustomersCompanion Function({
+  Value<String> routeId,
+  Value<String> customerId,
+  Value<int> visitOrder,
+  Value<int> rowid,
+});
+
+class $LocalRouteCustomersTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalRouteCustomers,
+    LocalRouteCustomer,
+    $LocalRouteCustomersFilterComposer,
+    $LocalRouteCustomersOrderingComposer,
+    $LocalRouteCustomersCreateCompanionBuilder,
+    $LocalRouteCustomersUpdateCompanionBuilder> {
+  $LocalRouteCustomersTableManager(
+      _$RepresentativeDatabase db, LocalRouteCustomers table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalRouteCustomersFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalRouteCustomersOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> routeId = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<int> visitOrder = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalRouteCustomersCompanion(
+            routeId: routeId,
+            customerId: customerId,
+            visitOrder: visitOrder,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String routeId,
+            required String customerId,
+            required int visitOrder,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalRouteCustomersCompanion.insert(
+            routeId: routeId,
+            customerId: customerId,
+            visitOrder: visitOrder,
+            rowid: rowid,
+          ),
+        ));
+}
 
 class $LocalRouteCustomersFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalRouteCustomers> {
-  $LocalRouteCustomersFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get routeId => $composableBuilder(
-    column: $table.routeId,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalRouteCustomers> {
+  $LocalRouteCustomersFilterComposer(super.$state);
+  ColumnFilters<String> get routeId => $state.composableBuilder(
+      column: $state.table.routeId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get visitOrder => $composableBuilder(
-    column: $table.visitOrder,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get visitOrder => $state.composableBuilder(
+      column: $state.table.visitOrder,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalRouteCustomersOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalRouteCustomers> {
-  $LocalRouteCustomersOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get routeId => $composableBuilder(
-    column: $table.routeId,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalRouteCustomers> {
+  $LocalRouteCustomersOrderingComposer(super.$state);
+  ColumnOrderings<String> get routeId => $state.composableBuilder(
+      column: $state.table.routeId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get visitOrder => $composableBuilder(
-    column: $table.visitOrder,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get visitOrder => $state.composableBuilder(
+      column: $state.table.visitOrder,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalRouteCustomersAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalRouteCustomers> {
-  $LocalRouteCustomersAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get routeId =>
-      $composableBuilder(column: $table.routeId, builder: (column) => column);
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get visitOrder => $composableBuilder(
-    column: $table.visitOrder,
-    builder: (column) => column,
-  );
-}
-
-class $LocalRouteCustomersTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalRouteCustomers,
-          LocalRouteCustomer,
-          $LocalRouteCustomersFilterComposer,
-          $LocalRouteCustomersOrderingComposer,
-          $LocalRouteCustomersAnnotationComposer,
-          $LocalRouteCustomersCreateCompanionBuilder,
-          $LocalRouteCustomersUpdateCompanionBuilder,
-          (
-            LocalRouteCustomer,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalRouteCustomers,
-              LocalRouteCustomer
-            >,
-          ),
-          LocalRouteCustomer,
-          PrefetchHooks Function()
-        > {
-  $LocalRouteCustomersTableManager(
-    _$RepresentativeDatabase db,
-    LocalRouteCustomers table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalRouteCustomersFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalRouteCustomersOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalRouteCustomersAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> routeId = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<int> visitOrder = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalRouteCustomersCompanion(
-                routeId: routeId,
-                customerId: customerId,
-                visitOrder: visitOrder,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String routeId,
-                required String customerId,
-                required int visitOrder,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalRouteCustomersCompanion.insert(
-                routeId: routeId,
-                customerId: customerId,
-                visitOrder: visitOrder,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalRouteCustomers, LocalRouteCustomer>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalRouteCustomers,
-                    LocalRouteCustomer
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalRouteCustomersProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalRouteCustomers,
-      LocalRouteCustomer,
-      $LocalRouteCustomersFilterComposer,
-      $LocalRouteCustomersOrderingComposer,
-      $LocalRouteCustomersAnnotationComposer,
-      $LocalRouteCustomersCreateCompanionBuilder,
-      $LocalRouteCustomersUpdateCompanionBuilder,
-      (
-        LocalRouteCustomer,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalRouteCustomers,
-          LocalRouteCustomer
-        >,
-      ),
-      LocalRouteCustomer,
-      PrefetchHooks Function()
-    >;
 typedef $LocalTripsCreateCompanionBuilder = LocalTripsCompanion Function({
   required String id,
   required String number,
@@ -18465,780 +15049,483 @@ typedef $LocalTripsUpdateCompanionBuilder = LocalTripsCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalTripsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalTrips,
+    LocalTrip,
+    $LocalTripsFilterComposer,
+    $LocalTripsOrderingComposer,
+    $LocalTripsCreateCompanionBuilder,
+    $LocalTripsUpdateCompanionBuilder> {
+  $LocalTripsTableManager(_$RepresentativeDatabase db, LocalTrips table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalTripsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalTripsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String?> routeId = const Value.absent(),
+            Value<String> scheduledDate = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> customersJson = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalTripsCompanion(
+            id: id,
+            number: number,
+            routeId: routeId,
+            scheduledDate: scheduledDate,
+            status: status,
+            customersJson: customersJson,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            Value<String?> routeId = const Value.absent(),
+            required String scheduledDate,
+            required String status,
+            required String customersJson,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalTripsCompanion.insert(
+            id: id,
+            number: number,
+            routeId: routeId,
+            scheduledDate: scheduledDate,
+            status: status,
+            customersJson: customersJson,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalTripsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalTrips> {
-  $LocalTripsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalTrips> {
+  $LocalTripsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get routeId => $composableBuilder(
-    column: $table.routeId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get routeId => $state.composableBuilder(
+      column: $state.table.routeId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get scheduledDate => $composableBuilder(
-    column: $table.scheduledDate,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get scheduledDate => $state.composableBuilder(
+      column: $state.table.scheduledDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customersJson => $composableBuilder(
-    column: $table.customersJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customersJson => $state.composableBuilder(
+      column: $state.table.customersJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalTripsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalTrips> {
-  $LocalTripsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalTrips> {
+  $LocalTripsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get routeId => $composableBuilder(
-    column: $table.routeId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get routeId => $state.composableBuilder(
+      column: $state.table.routeId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get scheduledDate => $composableBuilder(
-    column: $table.scheduledDate,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get scheduledDate => $state.composableBuilder(
+      column: $state.table.scheduledDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customersJson => $composableBuilder(
-    column: $table.customersJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customersJson => $state.composableBuilder(
+      column: $state.table.customersJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalTripsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalTrips> {
-  $LocalTripsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalDispatchOrdersCreateCompanionBuilder
+    = LocalDispatchOrdersCompanion Function({
+  required String id,
+  required String number,
+  required String tripId,
+  required String status,
+  required String itemsJson,
+  Value<int?> confirmedAt,
+  Value<int> rowid,
+});
+typedef $LocalDispatchOrdersUpdateCompanionBuilder
+    = LocalDispatchOrdersCompanion Function({
+  Value<String> id,
+  Value<String> number,
+  Value<String> tripId,
+  Value<String> status,
+  Value<String> itemsJson,
+  Value<int?> confirmedAt,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get routeId =>
-      $composableBuilder(column: $table.routeId, builder: (column) => column);
-
-  GeneratedColumn<String> get scheduledDate => $composableBuilder(
-    column: $table.scheduledDate,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<String> get customersJson => $composableBuilder(
-    column: $table.customersJson,
-    builder: (column) => column,
-  );
-}
-
-class $LocalTripsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalTrips,
-          LocalTrip,
-          $LocalTripsFilterComposer,
-          $LocalTripsOrderingComposer,
-          $LocalTripsAnnotationComposer,
-          $LocalTripsCreateCompanionBuilder,
-          $LocalTripsUpdateCompanionBuilder,
-          (
-            LocalTrip,
-            BaseReferences<_$RepresentativeDatabase, LocalTrips, LocalTrip>,
-          ),
-          LocalTrip,
-          PrefetchHooks Function()
-        > {
-  $LocalTripsTableManager(_$RepresentativeDatabase db, LocalTrips table)
-    : super(
-        TableManagerState(
+class $LocalDispatchOrdersTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalDispatchOrders,
+    LocalDispatchOrder,
+    $LocalDispatchOrdersFilterComposer,
+    $LocalDispatchOrdersOrderingComposer,
+    $LocalDispatchOrdersCreateCompanionBuilder,
+    $LocalDispatchOrdersUpdateCompanionBuilder> {
+  $LocalDispatchOrdersTableManager(
+      _$RepresentativeDatabase db, LocalDispatchOrders table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalTripsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalTripsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalTripsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String?> routeId = const Value.absent(),
-                Value<String> scheduledDate = const Value.absent(),
-                Value<String> status = const Value.absent(),
-                Value<String> customersJson = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalTripsCompanion(
-                id: id,
-                number: number,
-                routeId: routeId,
-                scheduledDate: scheduledDate,
-                status: status,
-                customersJson: customersJson,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                Value<String?> routeId = const Value.absent(),
-                required String scheduledDate,
-                required String status,
-                required String customersJson,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalTripsCompanion.insert(
-                id: id,
-                number: number,
-                routeId: routeId,
-                scheduledDate: scheduledDate,
-                status: status,
-                customersJson: customersJson,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalTrips, LocalTrip>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalTrips,
-                    LocalTrip
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalDispatchOrdersFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalDispatchOrdersOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String> tripId = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> itemsJson = const Value.absent(),
+            Value<int?> confirmedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDispatchOrdersCompanion(
+            id: id,
+            number: number,
+            tripId: tripId,
+            status: status,
+            itemsJson: itemsJson,
+            confirmedAt: confirmedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required String tripId,
+            required String status,
+            required String itemsJson,
+            Value<int?> confirmedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDispatchOrdersCompanion.insert(
+            id: id,
+            number: number,
+            tripId: tripId,
+            status: status,
+            itemsJson: itemsJson,
+            confirmedAt: confirmedAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalTripsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalTrips,
-      LocalTrip,
-      $LocalTripsFilterComposer,
-      $LocalTripsOrderingComposer,
-      $LocalTripsAnnotationComposer,
-      $LocalTripsCreateCompanionBuilder,
-      $LocalTripsUpdateCompanionBuilder,
-      (
-        LocalTrip,
-        BaseReferences<_$RepresentativeDatabase, LocalTrips, LocalTrip>,
-      ),
-      LocalTrip,
-      PrefetchHooks Function()
-    >;
-typedef $LocalDispatchOrdersCreateCompanionBuilder =
-    LocalDispatchOrdersCompanion Function({
-      required String id,
-      required String number,
-      required String tripId,
-      required String status,
-      required String itemsJson,
-      Value<int?> confirmedAt,
-      Value<int> rowid,
-    });
-typedef $LocalDispatchOrdersUpdateCompanionBuilder =
-    LocalDispatchOrdersCompanion Function({
-      Value<String> id,
-      Value<String> number,
-      Value<String> tripId,
-      Value<String> status,
-      Value<String> itemsJson,
-      Value<int?> confirmedAt,
-      Value<int> rowid,
-    });
-
 class $LocalDispatchOrdersFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalDispatchOrders> {
-  $LocalDispatchOrdersFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalDispatchOrders> {
+  $LocalDispatchOrdersFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get itemsJson => $composableBuilder(
-    column: $table.itemsJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get itemsJson => $state.composableBuilder(
+      column: $state.table.itemsJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get confirmedAt => $composableBuilder(
-    column: $table.confirmedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get confirmedAt => $state.composableBuilder(
+      column: $state.table.confirmedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalDispatchOrdersOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalDispatchOrders> {
-  $LocalDispatchOrdersOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalDispatchOrders> {
+  $LocalDispatchOrdersOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get itemsJson => $composableBuilder(
-    column: $table.itemsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get itemsJson => $state.composableBuilder(
+      column: $state.table.itemsJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get confirmedAt => $composableBuilder(
-    column: $table.confirmedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get confirmedAt => $state.composableBuilder(
+      column: $state.table.confirmedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalDispatchOrdersAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalDispatchOrders> {
-  $LocalDispatchOrdersAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalInventoryMovementsCreateCompanionBuilder
+    = LocalInventoryMovementsCompanion Function({
+  required String id,
+  required String type,
+  required String productId,
+  required String batchId,
+  required String bucket,
+  required int qtyDelta,
+  required String sourceType,
+  required String sourceId,
+  required String origin,
+  required int occurredAt,
+  Value<int> rowid,
+});
+typedef $LocalInventoryMovementsUpdateCompanionBuilder
+    = LocalInventoryMovementsCompanion Function({
+  Value<String> id,
+  Value<String> type,
+  Value<String> productId,
+  Value<String> batchId,
+  Value<String> bucket,
+  Value<int> qtyDelta,
+  Value<String> sourceType,
+  Value<String> sourceId,
+  Value<String> origin,
+  Value<int> occurredAt,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get tripId =>
-      $composableBuilder(column: $table.tripId, builder: (column) => column);
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<String> get itemsJson =>
-      $composableBuilder(column: $table.itemsJson, builder: (column) => column);
-
-  GeneratedColumn<int> get confirmedAt => $composableBuilder(
-    column: $table.confirmedAt,
-    builder: (column) => column,
-  );
-}
-
-class $LocalDispatchOrdersTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalDispatchOrders,
-          LocalDispatchOrder,
-          $LocalDispatchOrdersFilterComposer,
-          $LocalDispatchOrdersOrderingComposer,
-          $LocalDispatchOrdersAnnotationComposer,
-          $LocalDispatchOrdersCreateCompanionBuilder,
-          $LocalDispatchOrdersUpdateCompanionBuilder,
-          (
-            LocalDispatchOrder,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalDispatchOrders,
-              LocalDispatchOrder
-            >,
-          ),
-          LocalDispatchOrder,
-          PrefetchHooks Function()
-        > {
-  $LocalDispatchOrdersTableManager(
-    _$RepresentativeDatabase db,
-    LocalDispatchOrders table,
-  ) : super(
-        TableManagerState(
+class $LocalInventoryMovementsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalInventoryMovements,
+    LocalInventoryMovement,
+    $LocalInventoryMovementsFilterComposer,
+    $LocalInventoryMovementsOrderingComposer,
+    $LocalInventoryMovementsCreateCompanionBuilder,
+    $LocalInventoryMovementsUpdateCompanionBuilder> {
+  $LocalInventoryMovementsTableManager(
+      _$RepresentativeDatabase db, LocalInventoryMovements table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalDispatchOrdersFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalDispatchOrdersOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalDispatchOrdersAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String> tripId = const Value.absent(),
-                Value<String> status = const Value.absent(),
-                Value<String> itemsJson = const Value.absent(),
-                Value<int?> confirmedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalDispatchOrdersCompanion(
-                id: id,
-                number: number,
-                tripId: tripId,
-                status: status,
-                itemsJson: itemsJson,
-                confirmedAt: confirmedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                required String tripId,
-                required String status,
-                required String itemsJson,
-                Value<int?> confirmedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalDispatchOrdersCompanion.insert(
-                id: id,
-                number: number,
-                tripId: tripId,
-                status: status,
-                itemsJson: itemsJson,
-                confirmedAt: confirmedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalDispatchOrders, LocalDispatchOrder>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalDispatchOrders,
-                    LocalDispatchOrder
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalInventoryMovementsFilterComposer(ComposerState(db, table)),
+          orderingComposer: $LocalInventoryMovementsOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> batchId = const Value.absent(),
+            Value<String> bucket = const Value.absent(),
+            Value<int> qtyDelta = const Value.absent(),
+            Value<String> sourceType = const Value.absent(),
+            Value<String> sourceId = const Value.absent(),
+            Value<String> origin = const Value.absent(),
+            Value<int> occurredAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInventoryMovementsCompanion(
+            id: id,
+            type: type,
+            productId: productId,
+            batchId: batchId,
+            bucket: bucket,
+            qtyDelta: qtyDelta,
+            sourceType: sourceType,
+            sourceId: sourceId,
+            origin: origin,
+            occurredAt: occurredAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String type,
+            required String productId,
+            required String batchId,
+            required String bucket,
+            required int qtyDelta,
+            required String sourceType,
+            required String sourceId,
+            required String origin,
+            required int occurredAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInventoryMovementsCompanion.insert(
+            id: id,
+            type: type,
+            productId: productId,
+            batchId: batchId,
+            bucket: bucket,
+            qtyDelta: qtyDelta,
+            sourceType: sourceType,
+            sourceId: sourceId,
+            origin: origin,
+            occurredAt: occurredAt,
+            rowid: rowid,
+          ),
+        ));
 }
-
-typedef $LocalDispatchOrdersProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalDispatchOrders,
-      LocalDispatchOrder,
-      $LocalDispatchOrdersFilterComposer,
-      $LocalDispatchOrdersOrderingComposer,
-      $LocalDispatchOrdersAnnotationComposer,
-      $LocalDispatchOrdersCreateCompanionBuilder,
-      $LocalDispatchOrdersUpdateCompanionBuilder,
-      (
-        LocalDispatchOrder,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalDispatchOrders,
-          LocalDispatchOrder
-        >,
-      ),
-      LocalDispatchOrder,
-      PrefetchHooks Function()
-    >;
-typedef $LocalInventoryMovementsCreateCompanionBuilder =
-    LocalInventoryMovementsCompanion Function({
-      required String id,
-      required String type,
-      required String productId,
-      required String batchId,
-      required String bucket,
-      required int qtyDelta,
-      required String sourceType,
-      required String sourceId,
-      required String origin,
-      required int occurredAt,
-      Value<int> rowid,
-    });
-typedef $LocalInventoryMovementsUpdateCompanionBuilder =
-    LocalInventoryMovementsCompanion Function({
-      Value<String> id,
-      Value<String> type,
-      Value<String> productId,
-      Value<String> batchId,
-      Value<String> bucket,
-      Value<int> qtyDelta,
-      Value<String> sourceType,
-      Value<String> sourceId,
-      Value<String> origin,
-      Value<int> occurredAt,
-      Value<int> rowid,
-    });
 
 class $LocalInventoryMovementsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalInventoryMovements> {
-  $LocalInventoryMovementsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalInventoryMovements> {
+  $LocalInventoryMovementsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get bucket => $composableBuilder(
-    column: $table.bucket,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get bucket => $state.composableBuilder(
+      column: $state.table.bucket,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get qtyDelta => $composableBuilder(
-    column: $table.qtyDelta,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get qtyDelta => $state.composableBuilder(
+      column: $state.table.qtyDelta,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get sourceType => $composableBuilder(
-    column: $table.sourceType,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get sourceType => $state.composableBuilder(
+      column: $state.table.sourceType,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get sourceId => $composableBuilder(
-    column: $table.sourceId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get sourceId => $state.composableBuilder(
+      column: $state.table.sourceId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get origin => $composableBuilder(
-    column: $table.origin,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get origin => $state.composableBuilder(
+      column: $state.table.origin,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
-class $LocalInventoryMovementsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalInventoryMovements> {
-  $LocalInventoryMovementsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+class $LocalInventoryMovementsOrderingComposer extends OrderingComposer<
+    _$RepresentativeDatabase, LocalInventoryMovements> {
+  $LocalInventoryMovementsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get bucket => $composableBuilder(
-    column: $table.bucket,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get bucket => $state.composableBuilder(
+      column: $state.table.bucket,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get qtyDelta => $composableBuilder(
-    column: $table.qtyDelta,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get qtyDelta => $state.composableBuilder(
+      column: $state.table.qtyDelta,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get sourceType => $composableBuilder(
-    column: $table.sourceType,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get sourceType => $state.composableBuilder(
+      column: $state.table.sourceType,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get sourceId => $composableBuilder(
-    column: $table.sourceId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get sourceId => $state.composableBuilder(
+      column: $state.table.sourceId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get origin => $composableBuilder(
-    column: $table.origin,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get origin => $state.composableBuilder(
+      column: $state.table.origin,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalInventoryMovementsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalInventoryMovements> {
-  $LocalInventoryMovementsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
-
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get batchId =>
-      $composableBuilder(column: $table.batchId, builder: (column) => column);
-
-  GeneratedColumn<String> get bucket =>
-      $composableBuilder(column: $table.bucket, builder: (column) => column);
-
-  GeneratedColumn<int> get qtyDelta =>
-      $composableBuilder(column: $table.qtyDelta, builder: (column) => column);
-
-  GeneratedColumn<String> get sourceType => $composableBuilder(
-    column: $table.sourceType,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get sourceId =>
-      $composableBuilder(column: $table.sourceId, builder: (column) => column);
-
-  GeneratedColumn<String> get origin =>
-      $composableBuilder(column: $table.origin, builder: (column) => column);
-
-  GeneratedColumn<int> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => column,
-  );
-}
-
-class $LocalInventoryMovementsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalInventoryMovements,
-          LocalInventoryMovement,
-          $LocalInventoryMovementsFilterComposer,
-          $LocalInventoryMovementsOrderingComposer,
-          $LocalInventoryMovementsAnnotationComposer,
-          $LocalInventoryMovementsCreateCompanionBuilder,
-          $LocalInventoryMovementsUpdateCompanionBuilder,
-          (
-            LocalInventoryMovement,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalInventoryMovements,
-              LocalInventoryMovement
-            >,
-          ),
-          LocalInventoryMovement,
-          PrefetchHooks Function()
-        > {
-  $LocalInventoryMovementsTableManager(
-    _$RepresentativeDatabase db,
-    LocalInventoryMovements table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalInventoryMovementsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalInventoryMovementsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalInventoryMovementsAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> type = const Value.absent(),
-                Value<String> productId = const Value.absent(),
-                Value<String> batchId = const Value.absent(),
-                Value<String> bucket = const Value.absent(),
-                Value<int> qtyDelta = const Value.absent(),
-                Value<String> sourceType = const Value.absent(),
-                Value<String> sourceId = const Value.absent(),
-                Value<String> origin = const Value.absent(),
-                Value<int> occurredAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInventoryMovementsCompanion(
-                id: id,
-                type: type,
-                productId: productId,
-                batchId: batchId,
-                bucket: bucket,
-                qtyDelta: qtyDelta,
-                sourceType: sourceType,
-                sourceId: sourceId,
-                origin: origin,
-                occurredAt: occurredAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String type,
-                required String productId,
-                required String batchId,
-                required String bucket,
-                required int qtyDelta,
-                required String sourceType,
-                required String sourceId,
-                required String origin,
-                required int occurredAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInventoryMovementsCompanion.insert(
-                id: id,
-                type: type,
-                productId: productId,
-                batchId: batchId,
-                bucket: bucket,
-                qtyDelta: qtyDelta,
-                sourceType: sourceType,
-                sourceId: sourceId,
-                origin: origin,
-                occurredAt: occurredAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalInventoryMovements, LocalInventoryMovement>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalInventoryMovements,
-                    LocalInventoryMovement
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalInventoryMovementsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalInventoryMovements,
-      LocalInventoryMovement,
-      $LocalInventoryMovementsFilterComposer,
-      $LocalInventoryMovementsOrderingComposer,
-      $LocalInventoryMovementsAnnotationComposer,
-      $LocalInventoryMovementsCreateCompanionBuilder,
-      $LocalInventoryMovementsUpdateCompanionBuilder,
-      (
-        LocalInventoryMovement,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalInventoryMovements,
-          LocalInventoryMovement
-        >,
-      ),
-      LocalInventoryMovement,
-      PrefetchHooks Function()
-    >;
 typedef $LocalStockCreateCompanionBuilder = LocalStockCompanion Function({
   required String productId,
   required String batchId,
@@ -19254,183 +15541,101 @@ typedef $LocalStockUpdateCompanionBuilder = LocalStockCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalStockTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalStock,
+    LocalStockData,
+    $LocalStockFilterComposer,
+    $LocalStockOrderingComposer,
+    $LocalStockCreateCompanionBuilder,
+    $LocalStockUpdateCompanionBuilder> {
+  $LocalStockTableManager(_$RepresentativeDatabase db, LocalStock table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalStockFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalStockOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> productId = const Value.absent(),
+            Value<String> batchId = const Value.absent(),
+            Value<String> bucket = const Value.absent(),
+            Value<int> qty = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalStockCompanion(
+            productId: productId,
+            batchId: batchId,
+            bucket: bucket,
+            qty: qty,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String productId,
+            required String batchId,
+            required String bucket,
+            required int qty,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalStockCompanion.insert(
+            productId: productId,
+            batchId: batchId,
+            bucket: bucket,
+            qty: qty,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalStockFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalStock> {
-  $LocalStockFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalStock> {
+  $LocalStockFilterComposer(super.$state);
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get bucket => $composableBuilder(
-    column: $table.bucket,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get bucket => $state.composableBuilder(
+      column: $state.table.bucket,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get qty => $composableBuilder(
-    column: $table.qty,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get qty => $state.composableBuilder(
+      column: $state.table.qty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalStockOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalStock> {
-  $LocalStockOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalStock> {
+  $LocalStockOrderingComposer(super.$state);
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get bucket => $composableBuilder(
-    column: $table.bucket,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get bucket => $state.composableBuilder(
+      column: $state.table.bucket,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get qty => $composableBuilder(
-    column: $table.qty,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get qty => $state.composableBuilder(
+      column: $state.table.qty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalStockAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalStock> {
-  $LocalStockAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get batchId =>
-      $composableBuilder(column: $table.batchId, builder: (column) => column);
-
-  GeneratedColumn<String> get bucket =>
-      $composableBuilder(column: $table.bucket, builder: (column) => column);
-
-  GeneratedColumn<int> get qty =>
-      $composableBuilder(column: $table.qty, builder: (column) => column);
-}
-
-class $LocalStockTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalStock,
-          LocalStockData,
-          $LocalStockFilterComposer,
-          $LocalStockOrderingComposer,
-          $LocalStockAnnotationComposer,
-          $LocalStockCreateCompanionBuilder,
-          $LocalStockUpdateCompanionBuilder,
-          (
-            LocalStockData,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalStock,
-              LocalStockData
-            >,
-          ),
-          LocalStockData,
-          PrefetchHooks Function()
-        > {
-  $LocalStockTableManager(_$RepresentativeDatabase db, LocalStock table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalStockFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalStockOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalStockAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> productId = const Value.absent(),
-                Value<String> batchId = const Value.absent(),
-                Value<String> bucket = const Value.absent(),
-                Value<int> qty = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalStockCompanion(
-                productId: productId,
-                batchId: batchId,
-                bucket: bucket,
-                qty: qty,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String productId,
-                required String batchId,
-                required String bucket,
-                required int qty,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalStockCompanion.insert(
-                productId: productId,
-                batchId: batchId,
-                bucket: bucket,
-                qty: qty,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalStock, LocalStockData>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalStock,
-                    LocalStockData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalStockProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalStock,
-      LocalStockData,
-      $LocalStockFilterComposer,
-      $LocalStockOrderingComposer,
-      $LocalStockAnnotationComposer,
-      $LocalStockCreateCompanionBuilder,
-      $LocalStockUpdateCompanionBuilder,
-      (
-        LocalStockData,
-        BaseReferences<_$RepresentativeDatabase, LocalStock, LocalStockData>,
-      ),
-      LocalStockData,
-      PrefetchHooks Function()
-    >;
 typedef $LocalInvoicesCreateCompanionBuilder = LocalInvoicesCompanion Function({
   required String id,
   required String number,
@@ -19462,1317 +15667,786 @@ typedef $LocalInvoicesUpdateCompanionBuilder = LocalInvoicesCompanion Function({
   Value<int> rowid,
 });
 
-final class $LocalInvoicesReferences
-    extends
-        BaseReferences<_$RepresentativeDatabase, LocalInvoices, LocalInvoice> {
-  $LocalInvoicesReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<LocalInvoiceItems, List<LocalInvoiceItem>>
-  _localInvoiceItemsRefsTable(_$RepresentativeDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.localInvoiceItems,
-        aliasName: 'local_invoices__id__local_invoice_items__invoice_id',
-      );
-
-  $LocalInvoiceItemsProcessedTableManager get localInvoiceItemsRefs {
-    final manager = $LocalInvoiceItemsTableManager(
-      $_db,
-      $_db.localInvoiceItems,
-    ).filter((f) => f.invoiceId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _localInvoiceItemsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
+class $LocalInvoicesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalInvoices,
+    LocalInvoice,
+    $LocalInvoicesFilterComposer,
+    $LocalInvoicesOrderingComposer,
+    $LocalInvoicesCreateCompanionBuilder,
+    $LocalInvoicesUpdateCompanionBuilder> {
+  $LocalInvoicesTableManager(_$RepresentativeDatabase db, LocalInvoices table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalInvoicesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalInvoicesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<String?> tripId = const Value.absent(),
+            Value<String> paymentTerms = const Value.absent(),
+            Value<int> subtotal = const Value.absent(),
+            Value<int> discountTotal = const Value.absent(),
+            Value<int> taxTotal = const Value.absent(),
+            Value<int> total = const Value.absent(),
+            Value<int> paid = const Value.absent(),
+            Value<int> issuedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInvoicesCompanion(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            tripId: tripId,
+            paymentTerms: paymentTerms,
+            subtotal: subtotal,
+            discountTotal: discountTotal,
+            taxTotal: taxTotal,
+            total: total,
+            paid: paid,
+            issuedAt: issuedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required String opId,
+            required String customerId,
+            Value<String?> tripId = const Value.absent(),
+            required String paymentTerms,
+            required int subtotal,
+            required int discountTotal,
+            required int taxTotal,
+            required int total,
+            required int paid,
+            required int issuedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInvoicesCompanion.insert(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            tripId: tripId,
+            paymentTerms: paymentTerms,
+            subtotal: subtotal,
+            discountTotal: discountTotal,
+            taxTotal: taxTotal,
+            total: total,
+            paid: paid,
+            issuedAt: issuedAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
 class $LocalInvoicesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoices> {
-  $LocalInvoicesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalInvoices> {
+  $LocalInvoicesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get paymentTerms => $composableBuilder(
-    column: $table.paymentTerms,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get paymentTerms => $state.composableBuilder(
+      column: $state.table.paymentTerms,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get subtotal => $composableBuilder(
-    column: $table.subtotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get subtotal => $state.composableBuilder(
+      column: $state.table.subtotal,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get discountTotal => $composableBuilder(
-    column: $table.discountTotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get discountTotal => $state.composableBuilder(
+      column: $state.table.discountTotal,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get taxTotal => $composableBuilder(
-    column: $table.taxTotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get taxTotal => $state.composableBuilder(
+      column: $state.table.taxTotal,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get total => $composableBuilder(
-    column: $table.total,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get paid => $composableBuilder(
-    column: $table.paid,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get paid => $state.composableBuilder(
+      column: $state.table.paid,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get issuedAt => $composableBuilder(
-    column: $table.issuedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get issuedAt => $state.composableBuilder(
+      column: $state.table.issuedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  Expression<bool> localInvoiceItemsRefs(
-    Expression<bool> Function($LocalInvoiceItemsFilterComposer f) f,
-  ) {
-    final $LocalInvoiceItemsFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localInvoiceItems,
-      getReferencedColumn: (t) => t.invoiceId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalInvoiceItemsFilterComposer(
-            $db: $db,
-            $table: $db.localInvoiceItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+  ComposableFilter localInvoiceItemsRefs(
+      ComposableFilter Function($LocalInvoiceItemsFilterComposer f) f) {
+    final $LocalInvoiceItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.localInvoiceItems,
+        getReferencedColumn: (t) => t.invoiceId,
+        builder: (joinBuilder, parentComposers) =>
+            $LocalInvoiceItemsFilterComposer(ComposerState($state.db,
+                $state.db.localInvoiceItems, joinBuilder, parentComposers)));
     return f(composer);
   }
 }
 
 class $LocalInvoicesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoices> {
-  $LocalInvoicesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalInvoices> {
+  $LocalInvoicesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get paymentTerms => $composableBuilder(
-    column: $table.paymentTerms,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get paymentTerms => $state.composableBuilder(
+      column: $state.table.paymentTerms,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get subtotal => $composableBuilder(
-    column: $table.subtotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get subtotal => $state.composableBuilder(
+      column: $state.table.subtotal,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get discountTotal => $composableBuilder(
-    column: $table.discountTotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get discountTotal => $state.composableBuilder(
+      column: $state.table.discountTotal,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get taxTotal => $composableBuilder(
-    column: $table.taxTotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get taxTotal => $state.composableBuilder(
+      column: $state.table.taxTotal,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get total => $composableBuilder(
-    column: $table.total,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get paid => $composableBuilder(
-    column: $table.paid,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get paid => $state.composableBuilder(
+      column: $state.table.paid,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get issuedAt => $composableBuilder(
-    column: $table.issuedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get issuedAt => $state.composableBuilder(
+      column: $state.table.issuedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalInvoicesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoices> {
-  $LocalInvoicesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalInvoiceItemsCreateCompanionBuilder = LocalInvoiceItemsCompanion
+    Function({
+  required String id,
+  required String invoiceId,
+  required int lineNo,
+  required String productId,
+  required String batchId,
+  required String productNameSnapshot,
+  required String unitId,
+  required int unitFactor,
+  required int unitQty,
+  required int baseQty,
+  required int listPrice,
+  required int unitPrice,
+  required String priceSource,
+  required int discount,
+  required int taxRateBp,
+  required int tax,
+  required int lineTotal,
+  Value<String?> promotionId,
+  required int isFree,
+  Value<int> rowid,
+});
+typedef $LocalInvoiceItemsUpdateCompanionBuilder = LocalInvoiceItemsCompanion
+    Function({
+  Value<String> id,
+  Value<String> invoiceId,
+  Value<int> lineNo,
+  Value<String> productId,
+  Value<String> batchId,
+  Value<String> productNameSnapshot,
+  Value<String> unitId,
+  Value<int> unitFactor,
+  Value<int> unitQty,
+  Value<int> baseQty,
+  Value<int> listPrice,
+  Value<int> unitPrice,
+  Value<String> priceSource,
+  Value<int> discount,
+  Value<int> taxRateBp,
+  Value<int> tax,
+  Value<int> lineTotal,
+  Value<String?> promotionId,
+  Value<int> isFree,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get tripId =>
-      $composableBuilder(column: $table.tripId, builder: (column) => column);
-
-  GeneratedColumn<String> get paymentTerms => $composableBuilder(
-    column: $table.paymentTerms,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get subtotal =>
-      $composableBuilder(column: $table.subtotal, builder: (column) => column);
-
-  GeneratedColumn<int> get discountTotal => $composableBuilder(
-    column: $table.discountTotal,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get taxTotal =>
-      $composableBuilder(column: $table.taxTotal, builder: (column) => column);
-
-  GeneratedColumn<int> get total =>
-      $composableBuilder(column: $table.total, builder: (column) => column);
-
-  GeneratedColumn<int> get paid =>
-      $composableBuilder(column: $table.paid, builder: (column) => column);
-
-  GeneratedColumn<int> get issuedAt =>
-      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
-
-  Expression<T> localInvoiceItemsRefs<T extends Object>(
-    Expression<T> Function($LocalInvoiceItemsAnnotationComposer a) f,
-  ) {
-    final $LocalInvoiceItemsAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localInvoiceItems,
-      getReferencedColumn: (t) => t.invoiceId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalInvoiceItemsAnnotationComposer(
-            $db: $db,
-            $table: $db.localInvoiceItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $LocalInvoicesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalInvoices,
-          LocalInvoice,
-          $LocalInvoicesFilterComposer,
-          $LocalInvoicesOrderingComposer,
-          $LocalInvoicesAnnotationComposer,
-          $LocalInvoicesCreateCompanionBuilder,
-          $LocalInvoicesUpdateCompanionBuilder,
-          (LocalInvoice, $LocalInvoicesReferences),
-          LocalInvoice,
-          PrefetchHooks Function({bool localInvoiceItemsRefs})
-        > {
-  $LocalInvoicesTableManager(_$RepresentativeDatabase db, LocalInvoices table)
-    : super(
-        TableManagerState(
+class $LocalInvoiceItemsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalInvoiceItems,
+    LocalInvoiceItem,
+    $LocalInvoiceItemsFilterComposer,
+    $LocalInvoiceItemsOrderingComposer,
+    $LocalInvoiceItemsCreateCompanionBuilder,
+    $LocalInvoiceItemsUpdateCompanionBuilder> {
+  $LocalInvoiceItemsTableManager(
+      _$RepresentativeDatabase db, LocalInvoiceItems table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalInvoicesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalInvoicesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalInvoicesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<String?> tripId = const Value.absent(),
-                Value<String> paymentTerms = const Value.absent(),
-                Value<int> subtotal = const Value.absent(),
-                Value<int> discountTotal = const Value.absent(),
-                Value<int> taxTotal = const Value.absent(),
-                Value<int> total = const Value.absent(),
-                Value<int> paid = const Value.absent(),
-                Value<int> issuedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInvoicesCompanion(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                tripId: tripId,
-                paymentTerms: paymentTerms,
-                subtotal: subtotal,
-                discountTotal: discountTotal,
-                taxTotal: taxTotal,
-                total: total,
-                paid: paid,
-                issuedAt: issuedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                required String opId,
-                required String customerId,
-                Value<String?> tripId = const Value.absent(),
-                required String paymentTerms,
-                required int subtotal,
-                required int discountTotal,
-                required int taxTotal,
-                required int total,
-                required int paid,
-                required int issuedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInvoicesCompanion.insert(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                tripId: tripId,
-                paymentTerms: paymentTerms,
-                subtotal: subtotal,
-                discountTotal: discountTotal,
-                taxTotal: taxTotal,
-                total: total,
-                paid: paid,
-                issuedAt: issuedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalInvoices, LocalInvoice>(table),
-                  $LocalInvoicesReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({localInvoiceItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (localInvoiceItemsRefs) db.localInvoiceItems,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (localInvoiceItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      LocalInvoice,
-                      LocalInvoices,
-                      LocalInvoiceItem,
-                      LocalInvoiceItems
-                    >(
-                      currentTable: table,
-                      referencedTable: $LocalInvoicesReferences
-                          ._localInvoiceItemsRefsTable(db),
-                      managerFromTypedResult: (p0) => $LocalInvoicesReferences(
-                        db,
-                        table,
-                        p0,
-                      ).localInvoiceItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'invoice_id',
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $LocalInvoicesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalInvoices,
-      LocalInvoice,
-      $LocalInvoicesFilterComposer,
-      $LocalInvoicesOrderingComposer,
-      $LocalInvoicesAnnotationComposer,
-      $LocalInvoicesCreateCompanionBuilder,
-      $LocalInvoicesUpdateCompanionBuilder,
-      (LocalInvoice, $LocalInvoicesReferences),
-      LocalInvoice,
-      PrefetchHooks Function({bool localInvoiceItemsRefs})
-    >;
-typedef $LocalInvoiceItemsCreateCompanionBuilder =
-    LocalInvoiceItemsCompanion Function({
-      required String id,
-      required String invoiceId,
-      required int lineNo,
-      required String productId,
-      required String batchId,
-      required String productNameSnapshot,
-      required String unitId,
-      required int unitFactor,
-      required int unitQty,
-      required int baseQty,
-      required int listPrice,
-      required int unitPrice,
-      required String priceSource,
-      required int discount,
-      required int taxRateBp,
-      required int tax,
-      required int lineTotal,
-      Value<String?> promotionId,
-      required int isFree,
-      Value<int> rowid,
-    });
-typedef $LocalInvoiceItemsUpdateCompanionBuilder =
-    LocalInvoiceItemsCompanion Function({
-      Value<String> id,
-      Value<String> invoiceId,
-      Value<int> lineNo,
-      Value<String> productId,
-      Value<String> batchId,
-      Value<String> productNameSnapshot,
-      Value<String> unitId,
-      Value<int> unitFactor,
-      Value<int> unitQty,
-      Value<int> baseQty,
-      Value<int> listPrice,
-      Value<int> unitPrice,
-      Value<String> priceSource,
-      Value<int> discount,
-      Value<int> taxRateBp,
-      Value<int> tax,
-      Value<int> lineTotal,
-      Value<String?> promotionId,
-      Value<int> isFree,
-      Value<int> rowid,
-    });
-
-final class $LocalInvoiceItemsReferences
-    extends
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalInvoiceItems,
-          LocalInvoiceItem
-        > {
-  $LocalInvoiceItemsReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static LocalInvoices _invoiceIdTable(_$RepresentativeDatabase db) => db
-      .localInvoices
-      .createAlias('local_invoice_items__invoice_id__local_invoices__id');
-
-  $LocalInvoicesProcessedTableManager get invoiceId {
-    final $_column = $_itemColumn<String>('invoice_id')!;
-
-    final manager = $LocalInvoicesTableManager(
-      $_db,
-      $_db.localInvoices,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_invoiceIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
+          filteringComposer:
+              $LocalInvoiceItemsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalInvoiceItemsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> invoiceId = const Value.absent(),
+            Value<int> lineNo = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> batchId = const Value.absent(),
+            Value<String> productNameSnapshot = const Value.absent(),
+            Value<String> unitId = const Value.absent(),
+            Value<int> unitFactor = const Value.absent(),
+            Value<int> unitQty = const Value.absent(),
+            Value<int> baseQty = const Value.absent(),
+            Value<int> listPrice = const Value.absent(),
+            Value<int> unitPrice = const Value.absent(),
+            Value<String> priceSource = const Value.absent(),
+            Value<int> discount = const Value.absent(),
+            Value<int> taxRateBp = const Value.absent(),
+            Value<int> tax = const Value.absent(),
+            Value<int> lineTotal = const Value.absent(),
+            Value<String?> promotionId = const Value.absent(),
+            Value<int> isFree = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInvoiceItemsCompanion(
+            id: id,
+            invoiceId: invoiceId,
+            lineNo: lineNo,
+            productId: productId,
+            batchId: batchId,
+            productNameSnapshot: productNameSnapshot,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitQty: unitQty,
+            baseQty: baseQty,
+            listPrice: listPrice,
+            unitPrice: unitPrice,
+            priceSource: priceSource,
+            discount: discount,
+            taxRateBp: taxRateBp,
+            tax: tax,
+            lineTotal: lineTotal,
+            promotionId: promotionId,
+            isFree: isFree,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String invoiceId,
+            required int lineNo,
+            required String productId,
+            required String batchId,
+            required String productNameSnapshot,
+            required String unitId,
+            required int unitFactor,
+            required int unitQty,
+            required int baseQty,
+            required int listPrice,
+            required int unitPrice,
+            required String priceSource,
+            required int discount,
+            required int taxRateBp,
+            required int tax,
+            required int lineTotal,
+            Value<String?> promotionId = const Value.absent(),
+            required int isFree,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalInvoiceItemsCompanion.insert(
+            id: id,
+            invoiceId: invoiceId,
+            lineNo: lineNo,
+            productId: productId,
+            batchId: batchId,
+            productNameSnapshot: productNameSnapshot,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitQty: unitQty,
+            baseQty: baseQty,
+            listPrice: listPrice,
+            unitPrice: unitPrice,
+            priceSource: priceSource,
+            discount: discount,
+            taxRateBp: taxRateBp,
+            tax: tax,
+            lineTotal: lineTotal,
+            promotionId: promotionId,
+            isFree: isFree,
+            rowid: rowid,
+          ),
+        ));
 }
 
 class $LocalInvoiceItemsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoiceItems> {
-  $LocalInvoiceItemsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalInvoiceItems> {
+  $LocalInvoiceItemsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get lineNo => $composableBuilder(
-    column: $table.lineNo,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productNameSnapshot => $composableBuilder(
-    column: $table.productNameSnapshot,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productNameSnapshot => $state.composableBuilder(
+      column: $state.table.productNameSnapshot,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get unitId => $composableBuilder(
-    column: $table.unitId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get unitId => $state.composableBuilder(
+      column: $state.table.unitId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get unitFactor => $composableBuilder(
-    column: $table.unitFactor,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get unitQty => $composableBuilder(
-    column: $table.unitQty,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get unitQty => $state.composableBuilder(
+      column: $state.table.unitQty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get baseQty => $composableBuilder(
-    column: $table.baseQty,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get baseQty => $state.composableBuilder(
+      column: $state.table.baseQty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get listPrice => $composableBuilder(
-    column: $table.listPrice,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get listPrice => $state.composableBuilder(
+      column: $state.table.listPrice,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get unitPrice => $composableBuilder(
-    column: $table.unitPrice,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get unitPrice => $state.composableBuilder(
+      column: $state.table.unitPrice,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get priceSource => $composableBuilder(
-    column: $table.priceSource,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get priceSource => $state.composableBuilder(
+      column: $state.table.priceSource,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get discount => $composableBuilder(
-    column: $table.discount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get taxRateBp => $composableBuilder(
-    column: $table.taxRateBp,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get taxRateBp => $state.composableBuilder(
+      column: $state.table.taxRateBp,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get tax => $composableBuilder(
-    column: $table.tax,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get tax => $state.composableBuilder(
+      column: $state.table.tax,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get lineTotal => $composableBuilder(
-    column: $table.lineTotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lineTotal => $state.composableBuilder(
+      column: $state.table.lineTotal,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get promotionId => $composableBuilder(
-    column: $table.promotionId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get promotionId => $state.composableBuilder(
+      column: $state.table.promotionId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get isFree => $composableBuilder(
-    column: $table.isFree,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get isFree => $state.composableBuilder(
+      column: $state.table.isFree,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
   $LocalInvoicesFilterComposer get invoiceId {
-    final $LocalInvoicesFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.invoiceId,
-      referencedTable: $db.localInvoices,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalInvoicesFilterComposer(
-            $db: $db,
-            $table: $db.localInvoices,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+    final $LocalInvoicesFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.invoiceId,
+        referencedTable: $state.db.localInvoices,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $LocalInvoicesFilterComposer(
+            ComposerState($state.db, $state.db.localInvoices, joinBuilder,
+                parentComposers)));
     return composer;
   }
 }
 
 class $LocalInvoiceItemsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoiceItems> {
-  $LocalInvoiceItemsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalInvoiceItems> {
+  $LocalInvoiceItemsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get lineNo => $composableBuilder(
-    column: $table.lineNo,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productNameSnapshot => $composableBuilder(
-    column: $table.productNameSnapshot,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productNameSnapshot => $state.composableBuilder(
+      column: $state.table.productNameSnapshot,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get unitId => $composableBuilder(
-    column: $table.unitId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get unitId => $state.composableBuilder(
+      column: $state.table.unitId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get unitFactor => $composableBuilder(
-    column: $table.unitFactor,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get unitQty => $composableBuilder(
-    column: $table.unitQty,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get unitQty => $state.composableBuilder(
+      column: $state.table.unitQty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get baseQty => $composableBuilder(
-    column: $table.baseQty,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get baseQty => $state.composableBuilder(
+      column: $state.table.baseQty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get listPrice => $composableBuilder(
-    column: $table.listPrice,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get listPrice => $state.composableBuilder(
+      column: $state.table.listPrice,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get unitPrice => $composableBuilder(
-    column: $table.unitPrice,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get unitPrice => $state.composableBuilder(
+      column: $state.table.unitPrice,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get priceSource => $composableBuilder(
-    column: $table.priceSource,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get priceSource => $state.composableBuilder(
+      column: $state.table.priceSource,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get discount => $composableBuilder(
-    column: $table.discount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get taxRateBp => $composableBuilder(
-    column: $table.taxRateBp,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get taxRateBp => $state.composableBuilder(
+      column: $state.table.taxRateBp,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get tax => $composableBuilder(
-    column: $table.tax,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get tax => $state.composableBuilder(
+      column: $state.table.tax,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get lineTotal => $composableBuilder(
-    column: $table.lineTotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lineTotal => $state.composableBuilder(
+      column: $state.table.lineTotal,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get promotionId => $composableBuilder(
-    column: $table.promotionId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get promotionId => $state.composableBuilder(
+      column: $state.table.promotionId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get isFree => $composableBuilder(
-    column: $table.isFree,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get isFree => $state.composableBuilder(
+      column: $state.table.isFree,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
   $LocalInvoicesOrderingComposer get invoiceId {
-    final $LocalInvoicesOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.invoiceId,
-      referencedTable: $db.localInvoices,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalInvoicesOrderingComposer(
-            $db: $db,
-            $table: $db.localInvoices,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+    final $LocalInvoicesOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.invoiceId,
+        referencedTable: $state.db.localInvoices,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $LocalInvoicesOrderingComposer(ComposerState($state.db,
+                $state.db.localInvoices, joinBuilder, parentComposers)));
     return composer;
   }
 }
 
-class $LocalInvoiceItemsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalInvoiceItems> {
-  $LocalInvoiceItemsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalCollectionsCreateCompanionBuilder = LocalCollectionsCompanion
+    Function({
+  required String id,
+  required String number,
+  required String opId,
+  required String customerId,
+  Value<String?> invoiceId,
+  required int amount,
+  required String method,
+  Value<String?> bankReference,
+  required int collectedAt,
+  Value<int> rowid,
+});
+typedef $LocalCollectionsUpdateCompanionBuilder = LocalCollectionsCompanion
+    Function({
+  Value<String> id,
+  Value<String> number,
+  Value<String> opId,
+  Value<String> customerId,
+  Value<String?> invoiceId,
+  Value<int> amount,
+  Value<String> method,
+  Value<String?> bankReference,
+  Value<int> collectedAt,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<int> get lineNo =>
-      $composableBuilder(column: $table.lineNo, builder: (column) => column);
-
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get batchId =>
-      $composableBuilder(column: $table.batchId, builder: (column) => column);
-
-  GeneratedColumn<String> get productNameSnapshot => $composableBuilder(
-    column: $table.productNameSnapshot,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get unitId =>
-      $composableBuilder(column: $table.unitId, builder: (column) => column);
-
-  GeneratedColumn<int> get unitFactor => $composableBuilder(
-    column: $table.unitFactor,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get unitQty =>
-      $composableBuilder(column: $table.unitQty, builder: (column) => column);
-
-  GeneratedColumn<int> get baseQty =>
-      $composableBuilder(column: $table.baseQty, builder: (column) => column);
-
-  GeneratedColumn<int> get listPrice =>
-      $composableBuilder(column: $table.listPrice, builder: (column) => column);
-
-  GeneratedColumn<int> get unitPrice =>
-      $composableBuilder(column: $table.unitPrice, builder: (column) => column);
-
-  GeneratedColumn<String> get priceSource => $composableBuilder(
-    column: $table.priceSource,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get discount =>
-      $composableBuilder(column: $table.discount, builder: (column) => column);
-
-  GeneratedColumn<int> get taxRateBp =>
-      $composableBuilder(column: $table.taxRateBp, builder: (column) => column);
-
-  GeneratedColumn<int> get tax =>
-      $composableBuilder(column: $table.tax, builder: (column) => column);
-
-  GeneratedColumn<int> get lineTotal =>
-      $composableBuilder(column: $table.lineTotal, builder: (column) => column);
-
-  GeneratedColumn<String> get promotionId => $composableBuilder(
-    column: $table.promotionId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get isFree =>
-      $composableBuilder(column: $table.isFree, builder: (column) => column);
-
-  $LocalInvoicesAnnotationComposer get invoiceId {
-    final $LocalInvoicesAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.invoiceId,
-      referencedTable: $db.localInvoices,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalInvoicesAnnotationComposer(
-            $db: $db,
-            $table: $db.localInvoices,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $LocalInvoiceItemsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalInvoiceItems,
-          LocalInvoiceItem,
-          $LocalInvoiceItemsFilterComposer,
-          $LocalInvoiceItemsOrderingComposer,
-          $LocalInvoiceItemsAnnotationComposer,
-          $LocalInvoiceItemsCreateCompanionBuilder,
-          $LocalInvoiceItemsUpdateCompanionBuilder,
-          (LocalInvoiceItem, $LocalInvoiceItemsReferences),
-          LocalInvoiceItem,
-          PrefetchHooks Function({bool invoiceId})
-        > {
-  $LocalInvoiceItemsTableManager(
-    _$RepresentativeDatabase db,
-    LocalInvoiceItems table,
-  ) : super(
-        TableManagerState(
+class $LocalCollectionsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalCollections,
+    LocalCollection,
+    $LocalCollectionsFilterComposer,
+    $LocalCollectionsOrderingComposer,
+    $LocalCollectionsCreateCompanionBuilder,
+    $LocalCollectionsUpdateCompanionBuilder> {
+  $LocalCollectionsTableManager(
+      _$RepresentativeDatabase db, LocalCollections table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalInvoiceItemsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalInvoiceItemsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalInvoiceItemsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> invoiceId = const Value.absent(),
-                Value<int> lineNo = const Value.absent(),
-                Value<String> productId = const Value.absent(),
-                Value<String> batchId = const Value.absent(),
-                Value<String> productNameSnapshot = const Value.absent(),
-                Value<String> unitId = const Value.absent(),
-                Value<int> unitFactor = const Value.absent(),
-                Value<int> unitQty = const Value.absent(),
-                Value<int> baseQty = const Value.absent(),
-                Value<int> listPrice = const Value.absent(),
-                Value<int> unitPrice = const Value.absent(),
-                Value<String> priceSource = const Value.absent(),
-                Value<int> discount = const Value.absent(),
-                Value<int> taxRateBp = const Value.absent(),
-                Value<int> tax = const Value.absent(),
-                Value<int> lineTotal = const Value.absent(),
-                Value<String?> promotionId = const Value.absent(),
-                Value<int> isFree = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInvoiceItemsCompanion(
-                id: id,
-                invoiceId: invoiceId,
-                lineNo: lineNo,
-                productId: productId,
-                batchId: batchId,
-                productNameSnapshot: productNameSnapshot,
-                unitId: unitId,
-                unitFactor: unitFactor,
-                unitQty: unitQty,
-                baseQty: baseQty,
-                listPrice: listPrice,
-                unitPrice: unitPrice,
-                priceSource: priceSource,
-                discount: discount,
-                taxRateBp: taxRateBp,
-                tax: tax,
-                lineTotal: lineTotal,
-                promotionId: promotionId,
-                isFree: isFree,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String invoiceId,
-                required int lineNo,
-                required String productId,
-                required String batchId,
-                required String productNameSnapshot,
-                required String unitId,
-                required int unitFactor,
-                required int unitQty,
-                required int baseQty,
-                required int listPrice,
-                required int unitPrice,
-                required String priceSource,
-                required int discount,
-                required int taxRateBp,
-                required int tax,
-                required int lineTotal,
-                Value<String?> promotionId = const Value.absent(),
-                required int isFree,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalInvoiceItemsCompanion.insert(
-                id: id,
-                invoiceId: invoiceId,
-                lineNo: lineNo,
-                productId: productId,
-                batchId: batchId,
-                productNameSnapshot: productNameSnapshot,
-                unitId: unitId,
-                unitFactor: unitFactor,
-                unitQty: unitQty,
-                baseQty: baseQty,
-                listPrice: listPrice,
-                unitPrice: unitPrice,
-                priceSource: priceSource,
-                discount: discount,
-                taxRateBp: taxRateBp,
-                tax: tax,
-                lineTotal: lineTotal,
-                promotionId: promotionId,
-                isFree: isFree,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalInvoiceItems, LocalInvoiceItem>(table),
-                  $LocalInvoiceItemsReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({invoiceId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (invoiceId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.invoiceId,
-                        referencedTable: $LocalInvoiceItemsReferences
-                            ._invoiceIdTable(db),
-                        referencedColumn: $LocalInvoiceItemsReferences
-                            ._invoiceIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
+          filteringComposer:
+              $LocalCollectionsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalCollectionsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<String?> invoiceId = const Value.absent(),
+            Value<int> amount = const Value.absent(),
+            Value<String> method = const Value.absent(),
+            Value<String?> bankReference = const Value.absent(),
+            Value<int> collectedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCollectionsCompanion(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            invoiceId: invoiceId,
+            amount: amount,
+            method: method,
+            bankReference: bankReference,
+            collectedAt: collectedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required String opId,
+            required String customerId,
+            Value<String?> invoiceId = const Value.absent(),
+            required int amount,
+            required String method,
+            Value<String?> bankReference = const Value.absent(),
+            required int collectedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCollectionsCompanion.insert(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            invoiceId: invoiceId,
+            amount: amount,
+            method: method,
+            bankReference: bankReference,
+            collectedAt: collectedAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalInvoiceItemsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalInvoiceItems,
-      LocalInvoiceItem,
-      $LocalInvoiceItemsFilterComposer,
-      $LocalInvoiceItemsOrderingComposer,
-      $LocalInvoiceItemsAnnotationComposer,
-      $LocalInvoiceItemsCreateCompanionBuilder,
-      $LocalInvoiceItemsUpdateCompanionBuilder,
-      (LocalInvoiceItem, $LocalInvoiceItemsReferences),
-      LocalInvoiceItem,
-      PrefetchHooks Function({bool invoiceId})
-    >;
-typedef $LocalCollectionsCreateCompanionBuilder =
-    LocalCollectionsCompanion Function({
-      required String id,
-      required String number,
-      required String opId,
-      required String customerId,
-      Value<String?> invoiceId,
-      required int amount,
-      required String method,
-      Value<String?> bankReference,
-      required int collectedAt,
-      Value<int> rowid,
-    });
-typedef $LocalCollectionsUpdateCompanionBuilder =
-    LocalCollectionsCompanion Function({
-      Value<String> id,
-      Value<String> number,
-      Value<String> opId,
-      Value<String> customerId,
-      Value<String?> invoiceId,
-      Value<int> amount,
-      Value<String> method,
-      Value<String?> bankReference,
-      Value<int> collectedAt,
-      Value<int> rowid,
-    });
-
 class $LocalCollectionsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalCollections> {
-  $LocalCollectionsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalCollections> {
+  $LocalCollectionsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get invoiceId => $composableBuilder(
-    column: $table.invoiceId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get invoiceId => $state.composableBuilder(
+      column: $state.table.invoiceId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get method => $composableBuilder(
-    column: $table.method,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get method => $state.composableBuilder(
+      column: $state.table.method,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get bankReference => $composableBuilder(
-    column: $table.bankReference,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get bankReference => $state.composableBuilder(
+      column: $state.table.bankReference,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get collectedAt => $composableBuilder(
-    column: $table.collectedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get collectedAt => $state.composableBuilder(
+      column: $state.table.collectedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalCollectionsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalCollections> {
-  $LocalCollectionsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalCollections> {
+  $LocalCollectionsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get invoiceId => $composableBuilder(
-    column: $table.invoiceId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get invoiceId => $state.composableBuilder(
+      column: $state.table.invoiceId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get method => $composableBuilder(
-    column: $table.method,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get method => $state.composableBuilder(
+      column: $state.table.method,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get bankReference => $composableBuilder(
-    column: $table.bankReference,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get bankReference => $state.composableBuilder(
+      column: $state.table.bankReference,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get collectedAt => $composableBuilder(
-    column: $table.collectedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get collectedAt => $state.composableBuilder(
+      column: $state.table.collectedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalCollectionsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalCollections> {
-  $LocalCollectionsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get invoiceId =>
-      $composableBuilder(column: $table.invoiceId, builder: (column) => column);
-
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<String> get method =>
-      $composableBuilder(column: $table.method, builder: (column) => column);
-
-  GeneratedColumn<String> get bankReference => $composableBuilder(
-    column: $table.bankReference,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get collectedAt => $composableBuilder(
-    column: $table.collectedAt,
-    builder: (column) => column,
-  );
-}
-
-class $LocalCollectionsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalCollections,
-          LocalCollection,
-          $LocalCollectionsFilterComposer,
-          $LocalCollectionsOrderingComposer,
-          $LocalCollectionsAnnotationComposer,
-          $LocalCollectionsCreateCompanionBuilder,
-          $LocalCollectionsUpdateCompanionBuilder,
-          (
-            LocalCollection,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalCollections,
-              LocalCollection
-            >,
-          ),
-          LocalCollection,
-          PrefetchHooks Function()
-        > {
-  $LocalCollectionsTableManager(
-    _$RepresentativeDatabase db,
-    LocalCollections table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalCollectionsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalCollectionsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalCollectionsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<String?> invoiceId = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<String> method = const Value.absent(),
-                Value<String?> bankReference = const Value.absent(),
-                Value<int> collectedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCollectionsCompanion(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                invoiceId: invoiceId,
-                amount: amount,
-                method: method,
-                bankReference: bankReference,
-                collectedAt: collectedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                required String opId,
-                required String customerId,
-                Value<String?> invoiceId = const Value.absent(),
-                required int amount,
-                required String method,
-                Value<String?> bankReference = const Value.absent(),
-                required int collectedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalCollectionsCompanion.insert(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                invoiceId: invoiceId,
-                amount: amount,
-                method: method,
-                bankReference: bankReference,
-                collectedAt: collectedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalCollections, LocalCollection>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalCollections,
-                    LocalCollection
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalCollectionsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalCollections,
-      LocalCollection,
-      $LocalCollectionsFilterComposer,
-      $LocalCollectionsOrderingComposer,
-      $LocalCollectionsAnnotationComposer,
-      $LocalCollectionsCreateCompanionBuilder,
-      $LocalCollectionsUpdateCompanionBuilder,
-      (
-        LocalCollection,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalCollections,
-          LocalCollection
-        >,
-      ),
-      LocalCollection,
-      PrefetchHooks Function()
-    >;
 typedef $LocalReturnsCreateCompanionBuilder = LocalReturnsCompanion Function({
   required String id,
   required String number,
@@ -20794,718 +16468,347 @@ typedef $LocalReturnsUpdateCompanionBuilder = LocalReturnsCompanion Function({
   Value<int> rowid,
 });
 
-final class $LocalReturnsReferences
-    extends
-        BaseReferences<_$RepresentativeDatabase, LocalReturns, LocalReturn> {
-  $LocalReturnsReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<LocalReturnItems, List<LocalReturnItem>>
-  _localReturnItemsRefsTable(_$RepresentativeDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.localReturnItems,
-        aliasName: 'local_returns__id__local_return_items__return_id',
-      );
-
-  $LocalReturnItemsProcessedTableManager get localReturnItemsRefs {
-    final manager = $LocalReturnItemsTableManager(
-      $_db,
-      $_db.localReturnItems,
-    ).filter((f) => f.returnId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _localReturnItemsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
+class $LocalReturnsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalReturns,
+    LocalReturn,
+    $LocalReturnsFilterComposer,
+    $LocalReturnsOrderingComposer,
+    $LocalReturnsCreateCompanionBuilder,
+    $LocalReturnsUpdateCompanionBuilder> {
+  $LocalReturnsTableManager(_$RepresentativeDatabase db, LocalReturns table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalReturnsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalReturnsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<String?> invoiceRef = const Value.absent(),
+            Value<int> creditTotal = const Value.absent(),
+            Value<int> returnedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReturnsCompanion(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            invoiceRef: invoiceRef,
+            creditTotal: creditTotal,
+            returnedAt: returnedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required String opId,
+            required String customerId,
+            Value<String?> invoiceRef = const Value.absent(),
+            required int creditTotal,
+            required int returnedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReturnsCompanion.insert(
+            id: id,
+            number: number,
+            opId: opId,
+            customerId: customerId,
+            invoiceRef: invoiceRef,
+            creditTotal: creditTotal,
+            returnedAt: returnedAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
 class $LocalReturnsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturns> {
-  $LocalReturnsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalReturns> {
+  $LocalReturnsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get invoiceRef => $composableBuilder(
-    column: $table.invoiceRef,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get invoiceRef => $state.composableBuilder(
+      column: $state.table.invoiceRef,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get creditTotal => $composableBuilder(
-    column: $table.creditTotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get creditTotal => $state.composableBuilder(
+      column: $state.table.creditTotal,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get returnedAt => $composableBuilder(
-    column: $table.returnedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get returnedAt => $state.composableBuilder(
+      column: $state.table.returnedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  Expression<bool> localReturnItemsRefs(
-    Expression<bool> Function($LocalReturnItemsFilterComposer f) f,
-  ) {
-    final $LocalReturnItemsFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localReturnItems,
-      getReferencedColumn: (t) => t.returnId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalReturnItemsFilterComposer(
-            $db: $db,
-            $table: $db.localReturnItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+  ComposableFilter localReturnItemsRefs(
+      ComposableFilter Function($LocalReturnItemsFilterComposer f) f) {
+    final $LocalReturnItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.localReturnItems,
+        getReferencedColumn: (t) => t.returnId,
+        builder: (joinBuilder, parentComposers) =>
+            $LocalReturnItemsFilterComposer(ComposerState($state.db,
+                $state.db.localReturnItems, joinBuilder, parentComposers)));
     return f(composer);
   }
 }
 
 class $LocalReturnsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturns> {
-  $LocalReturnsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalReturns> {
+  $LocalReturnsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get invoiceRef => $composableBuilder(
-    column: $table.invoiceRef,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get invoiceRef => $state.composableBuilder(
+      column: $state.table.invoiceRef,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get creditTotal => $composableBuilder(
-    column: $table.creditTotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get creditTotal => $state.composableBuilder(
+      column: $state.table.creditTotal,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get returnedAt => $composableBuilder(
-    column: $table.returnedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get returnedAt => $state.composableBuilder(
+      column: $state.table.returnedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalReturnsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturns> {
-  $LocalReturnsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalReturnItemsCreateCompanionBuilder = LocalReturnItemsCompanion
+    Function({
+  required String id,
+  required String returnId,
+  required String productId,
+  required String batchId,
+  required int baseQty,
+  required int credit,
+  required String reason,
+  required String declaredCondition,
+  Value<int> rowid,
+});
+typedef $LocalReturnItemsUpdateCompanionBuilder = LocalReturnItemsCompanion
+    Function({
+  Value<String> id,
+  Value<String> returnId,
+  Value<String> productId,
+  Value<String> batchId,
+  Value<int> baseQty,
+  Value<int> credit,
+  Value<String> reason,
+  Value<String> declaredCondition,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get invoiceRef => $composableBuilder(
-    column: $table.invoiceRef,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get creditTotal => $composableBuilder(
-    column: $table.creditTotal,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get returnedAt => $composableBuilder(
-    column: $table.returnedAt,
-    builder: (column) => column,
-  );
-
-  Expression<T> localReturnItemsRefs<T extends Object>(
-    Expression<T> Function($LocalReturnItemsAnnotationComposer a) f,
-  ) {
-    final $LocalReturnItemsAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localReturnItems,
-      getReferencedColumn: (t) => t.returnId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalReturnItemsAnnotationComposer(
-            $db: $db,
-            $table: $db.localReturnItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $LocalReturnsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalReturns,
-          LocalReturn,
-          $LocalReturnsFilterComposer,
-          $LocalReturnsOrderingComposer,
-          $LocalReturnsAnnotationComposer,
-          $LocalReturnsCreateCompanionBuilder,
-          $LocalReturnsUpdateCompanionBuilder,
-          (LocalReturn, $LocalReturnsReferences),
-          LocalReturn,
-          PrefetchHooks Function({bool localReturnItemsRefs})
-        > {
-  $LocalReturnsTableManager(_$RepresentativeDatabase db, LocalReturns table)
-    : super(
-        TableManagerState(
+class $LocalReturnItemsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalReturnItems,
+    LocalReturnItem,
+    $LocalReturnItemsFilterComposer,
+    $LocalReturnItemsOrderingComposer,
+    $LocalReturnItemsCreateCompanionBuilder,
+    $LocalReturnItemsUpdateCompanionBuilder> {
+  $LocalReturnItemsTableManager(
+      _$RepresentativeDatabase db, LocalReturnItems table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalReturnsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalReturnsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalReturnsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<String?> invoiceRef = const Value.absent(),
-                Value<int> creditTotal = const Value.absent(),
-                Value<int> returnedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalReturnsCompanion(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                invoiceRef: invoiceRef,
-                creditTotal: creditTotal,
-                returnedAt: returnedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                required String opId,
-                required String customerId,
-                Value<String?> invoiceRef = const Value.absent(),
-                required int creditTotal,
-                required int returnedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalReturnsCompanion.insert(
-                id: id,
-                number: number,
-                opId: opId,
-                customerId: customerId,
-                invoiceRef: invoiceRef,
-                creditTotal: creditTotal,
-                returnedAt: returnedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalReturns, LocalReturn>(table),
-                  $LocalReturnsReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({localReturnItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (localReturnItemsRefs) db.localReturnItems,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (localReturnItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      LocalReturn,
-                      LocalReturns,
-                      LocalReturnItem,
-                      LocalReturnItems
-                    >(
-                      currentTable: table,
-                      referencedTable: $LocalReturnsReferences
-                          ._localReturnItemsRefsTable(db),
-                      managerFromTypedResult: (p0) => $LocalReturnsReferences(
-                        db,
-                        table,
-                        p0,
-                      ).localReturnItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'return_id',
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $LocalReturnsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalReturns,
-      LocalReturn,
-      $LocalReturnsFilterComposer,
-      $LocalReturnsOrderingComposer,
-      $LocalReturnsAnnotationComposer,
-      $LocalReturnsCreateCompanionBuilder,
-      $LocalReturnsUpdateCompanionBuilder,
-      (LocalReturn, $LocalReturnsReferences),
-      LocalReturn,
-      PrefetchHooks Function({bool localReturnItemsRefs})
-    >;
-typedef $LocalReturnItemsCreateCompanionBuilder =
-    LocalReturnItemsCompanion Function({
-      required String id,
-      required String returnId,
-      required String productId,
-      required String batchId,
-      required int baseQty,
-      required int credit,
-      required String reason,
-      required String declaredCondition,
-      Value<int> rowid,
-    });
-typedef $LocalReturnItemsUpdateCompanionBuilder =
-    LocalReturnItemsCompanion Function({
-      Value<String> id,
-      Value<String> returnId,
-      Value<String> productId,
-      Value<String> batchId,
-      Value<int> baseQty,
-      Value<int> credit,
-      Value<String> reason,
-      Value<String> declaredCondition,
-      Value<int> rowid,
-    });
-
-final class $LocalReturnItemsReferences
-    extends
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalReturnItems,
-          LocalReturnItem
-        > {
-  $LocalReturnItemsReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static LocalReturns _returnIdTable(_$RepresentativeDatabase db) => db
-      .localReturns
-      .createAlias('local_return_items__return_id__local_returns__id');
-
-  $LocalReturnsProcessedTableManager get returnId {
-    final $_column = $_itemColumn<String>('return_id')!;
-
-    final manager = $LocalReturnsTableManager(
-      $_db,
-      $_db.localReturns,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_returnIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
+          filteringComposer:
+              $LocalReturnItemsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalReturnItemsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> returnId = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> batchId = const Value.absent(),
+            Value<int> baseQty = const Value.absent(),
+            Value<int> credit = const Value.absent(),
+            Value<String> reason = const Value.absent(),
+            Value<String> declaredCondition = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReturnItemsCompanion(
+            id: id,
+            returnId: returnId,
+            productId: productId,
+            batchId: batchId,
+            baseQty: baseQty,
+            credit: credit,
+            reason: reason,
+            declaredCondition: declaredCondition,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String returnId,
+            required String productId,
+            required String batchId,
+            required int baseQty,
+            required int credit,
+            required String reason,
+            required String declaredCondition,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReturnItemsCompanion.insert(
+            id: id,
+            returnId: returnId,
+            productId: productId,
+            batchId: batchId,
+            baseQty: baseQty,
+            credit: credit,
+            reason: reason,
+            declaredCondition: declaredCondition,
+            rowid: rowid,
+          ),
+        ));
 }
 
 class $LocalReturnItemsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturnItems> {
-  $LocalReturnItemsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalReturnItems> {
+  $LocalReturnItemsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get baseQty => $composableBuilder(
-    column: $table.baseQty,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get baseQty => $state.composableBuilder(
+      column: $state.table.baseQty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get credit => $composableBuilder(
-    column: $table.credit,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get credit => $state.composableBuilder(
+      column: $state.table.credit,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get reason => $composableBuilder(
-    column: $table.reason,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get declaredCondition => $composableBuilder(
-    column: $table.declaredCondition,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get declaredCondition => $state.composableBuilder(
+      column: $state.table.declaredCondition,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
   $LocalReturnsFilterComposer get returnId {
-    final $LocalReturnsFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.returnId,
-      referencedTable: $db.localReturns,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalReturnsFilterComposer(
-            $db: $db,
-            $table: $db.localReturns,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+    final $LocalReturnsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.returnId,
+        referencedTable: $state.db.localReturns,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $LocalReturnsFilterComposer(
+            ComposerState($state.db, $state.db.localReturns, joinBuilder,
+                parentComposers)));
     return composer;
   }
 }
 
 class $LocalReturnItemsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturnItems> {
-  $LocalReturnItemsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalReturnItems> {
+  $LocalReturnItemsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get productId => $composableBuilder(
-    column: $table.productId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get productId => $state.composableBuilder(
+      column: $state.table.productId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get batchId => $composableBuilder(
-    column: $table.batchId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get batchId => $state.composableBuilder(
+      column: $state.table.batchId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get baseQty => $composableBuilder(
-    column: $table.baseQty,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get baseQty => $state.composableBuilder(
+      column: $state.table.baseQty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get credit => $composableBuilder(
-    column: $table.credit,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get credit => $state.composableBuilder(
+      column: $state.table.credit,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get reason => $composableBuilder(
-    column: $table.reason,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get declaredCondition => $composableBuilder(
-    column: $table.declaredCondition,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get declaredCondition => $state.composableBuilder(
+      column: $state.table.declaredCondition,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
   $LocalReturnsOrderingComposer get returnId {
-    final $LocalReturnsOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.returnId,
-      referencedTable: $db.localReturns,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalReturnsOrderingComposer(
-            $db: $db,
-            $table: $db.localReturns,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
+    final $LocalReturnsOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.returnId,
+        referencedTable: $state.db.localReturns,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $LocalReturnsOrderingComposer(ComposerState($state.db,
+                $state.db.localReturns, joinBuilder, parentComposers)));
     return composer;
   }
 }
 
-class $LocalReturnItemsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalReturnItems> {
-  $LocalReturnItemsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get productId =>
-      $composableBuilder(column: $table.productId, builder: (column) => column);
-
-  GeneratedColumn<String> get batchId =>
-      $composableBuilder(column: $table.batchId, builder: (column) => column);
-
-  GeneratedColumn<int> get baseQty =>
-      $composableBuilder(column: $table.baseQty, builder: (column) => column);
-
-  GeneratedColumn<int> get credit =>
-      $composableBuilder(column: $table.credit, builder: (column) => column);
-
-  GeneratedColumn<String> get reason =>
-      $composableBuilder(column: $table.reason, builder: (column) => column);
-
-  GeneratedColumn<String> get declaredCondition => $composableBuilder(
-    column: $table.declaredCondition,
-    builder: (column) => column,
-  );
-
-  $LocalReturnsAnnotationComposer get returnId {
-    final $LocalReturnsAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.returnId,
-      referencedTable: $db.localReturns,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $LocalReturnsAnnotationComposer(
-            $db: $db,
-            $table: $db.localReturns,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $LocalReturnItemsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalReturnItems,
-          LocalReturnItem,
-          $LocalReturnItemsFilterComposer,
-          $LocalReturnItemsOrderingComposer,
-          $LocalReturnItemsAnnotationComposer,
-          $LocalReturnItemsCreateCompanionBuilder,
-          $LocalReturnItemsUpdateCompanionBuilder,
-          (LocalReturnItem, $LocalReturnItemsReferences),
-          LocalReturnItem,
-          PrefetchHooks Function({bool returnId})
-        > {
-  $LocalReturnItemsTableManager(
-    _$RepresentativeDatabase db,
-    LocalReturnItems table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalReturnItemsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalReturnItemsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalReturnItemsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> returnId = const Value.absent(),
-                Value<String> productId = const Value.absent(),
-                Value<String> batchId = const Value.absent(),
-                Value<int> baseQty = const Value.absent(),
-                Value<int> credit = const Value.absent(),
-                Value<String> reason = const Value.absent(),
-                Value<String> declaredCondition = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalReturnItemsCompanion(
-                id: id,
-                returnId: returnId,
-                productId: productId,
-                batchId: batchId,
-                baseQty: baseQty,
-                credit: credit,
-                reason: reason,
-                declaredCondition: declaredCondition,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String returnId,
-                required String productId,
-                required String batchId,
-                required int baseQty,
-                required int credit,
-                required String reason,
-                required String declaredCondition,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalReturnItemsCompanion.insert(
-                id: id,
-                returnId: returnId,
-                productId: productId,
-                batchId: batchId,
-                baseQty: baseQty,
-                credit: credit,
-                reason: reason,
-                declaredCondition: declaredCondition,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalReturnItems, LocalReturnItem>(table),
-                  $LocalReturnItemsReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({returnId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (returnId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.returnId,
-                        referencedTable: $LocalReturnItemsReferences
-                            ._returnIdTable(db),
-                        referencedColumn: $LocalReturnItemsReferences
-                            ._returnIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $LocalReturnItemsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalReturnItems,
-      LocalReturnItem,
-      $LocalReturnItemsFilterComposer,
-      $LocalReturnItemsOrderingComposer,
-      $LocalReturnItemsAnnotationComposer,
-      $LocalReturnItemsCreateCompanionBuilder,
-      $LocalReturnItemsUpdateCompanionBuilder,
-      (LocalReturnItem, $LocalReturnItemsReferences),
-      LocalReturnItem,
-      PrefetchHooks Function({bool returnId})
-    >;
 typedef $LocalExpensesCreateCompanionBuilder = LocalExpensesCompanion Function({
   required String id,
   required String number,
@@ -21527,238 +16830,143 @@ typedef $LocalExpensesUpdateCompanionBuilder = LocalExpensesCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalExpensesTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalExpenses,
+    LocalExpense,
+    $LocalExpensesFilterComposer,
+    $LocalExpensesOrderingComposer,
+    $LocalExpensesCreateCompanionBuilder,
+    $LocalExpensesUpdateCompanionBuilder> {
+  $LocalExpensesTableManager(_$RepresentativeDatabase db, LocalExpenses table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalExpensesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalExpensesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> categoryId = const Value.absent(),
+            Value<int> amount = const Value.absent(),
+            Value<String?> description = const Value.absent(),
+            Value<int> spentAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalExpensesCompanion(
+            id: id,
+            number: number,
+            opId: opId,
+            categoryId: categoryId,
+            amount: amount,
+            description: description,
+            spentAt: spentAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required String opId,
+            required String categoryId,
+            required int amount,
+            Value<String?> description = const Value.absent(),
+            required int spentAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalExpensesCompanion.insert(
+            id: id,
+            number: number,
+            opId: opId,
+            categoryId: categoryId,
+            amount: amount,
+            description: description,
+            spentAt: spentAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalExpensesFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenses> {
-  $LocalExpensesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalExpenses> {
+  $LocalExpensesFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get description => $state.composableBuilder(
+      column: $state.table.description,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get spentAt => $composableBuilder(
-    column: $table.spentAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get spentAt => $state.composableBuilder(
+      column: $state.table.spentAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalExpensesOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenses> {
-  $LocalExpensesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalExpenses> {
+  $LocalExpensesOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get number => $composableBuilder(
-    column: $table.number,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get description => $state.composableBuilder(
+      column: $state.table.description,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get spentAt => $composableBuilder(
-    column: $table.spentAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get spentAt => $state.composableBuilder(
+      column: $state.table.spentAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalExpensesAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalExpenses> {
-  $LocalExpensesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get number =>
-      $composableBuilder(column: $table.number, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get categoryId => $composableBuilder(
-    column: $table.categoryId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get spentAt =>
-      $composableBuilder(column: $table.spentAt, builder: (column) => column);
-}
-
-class $LocalExpensesTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalExpenses,
-          LocalExpense,
-          $LocalExpensesFilterComposer,
-          $LocalExpensesOrderingComposer,
-          $LocalExpensesAnnotationComposer,
-          $LocalExpensesCreateCompanionBuilder,
-          $LocalExpensesUpdateCompanionBuilder,
-          (
-            LocalExpense,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalExpenses,
-              LocalExpense
-            >,
-          ),
-          LocalExpense,
-          PrefetchHooks Function()
-        > {
-  $LocalExpensesTableManager(_$RepresentativeDatabase db, LocalExpenses table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalExpensesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalExpensesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalExpensesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> number = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> categoryId = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<String?> description = const Value.absent(),
-                Value<int> spentAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalExpensesCompanion(
-                id: id,
-                number: number,
-                opId: opId,
-                categoryId: categoryId,
-                amount: amount,
-                description: description,
-                spentAt: spentAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String number,
-                required String opId,
-                required String categoryId,
-                required int amount,
-                Value<String?> description = const Value.absent(),
-                required int spentAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalExpensesCompanion.insert(
-                id: id,
-                number: number,
-                opId: opId,
-                categoryId: categoryId,
-                amount: amount,
-                description: description,
-                spentAt: spentAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalExpenses, LocalExpense>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalExpenses,
-                    LocalExpense
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalExpensesProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalExpenses,
-      LocalExpense,
-      $LocalExpensesFilterComposer,
-      $LocalExpensesOrderingComposer,
-      $LocalExpensesAnnotationComposer,
-      $LocalExpensesCreateCompanionBuilder,
-      $LocalExpensesUpdateCompanionBuilder,
-      (
-        LocalExpense,
-        BaseReferences<_$RepresentativeDatabase, LocalExpenses, LocalExpense>,
-      ),
-      LocalExpense,
-      PrefetchHooks Function()
-    >;
 typedef $LocalVisitsCreateCompanionBuilder = LocalVisitsCompanion Function({
   required String id,
   Value<String?> opId,
@@ -21788,586 +16996,376 @@ typedef $LocalVisitsUpdateCompanionBuilder = LocalVisitsCompanion Function({
   Value<int> rowid,
 });
 
+class $LocalVisitsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalVisits,
+    LocalVisit,
+    $LocalVisitsFilterComposer,
+    $LocalVisitsOrderingComposer,
+    $LocalVisitsCreateCompanionBuilder,
+    $LocalVisitsUpdateCompanionBuilder> {
+  $LocalVisitsTableManager(_$RepresentativeDatabase db, LocalVisits table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $LocalVisitsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalVisitsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> opId = const Value.absent(),
+            Value<String> customerId = const Value.absent(),
+            Value<String?> tripId = const Value.absent(),
+            Value<int> checkedInAt = const Value.absent(),
+            Value<int?> checkedOutAt = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            Value<String?> outcome = const Value.absent(),
+            Value<String?> reason = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalVisitsCompanion(
+            id: id,
+            opId: opId,
+            customerId: customerId,
+            tripId: tripId,
+            checkedInAt: checkedInAt,
+            checkedOutAt: checkedOutAt,
+            latitude: latitude,
+            longitude: longitude,
+            outcome: outcome,
+            reason: reason,
+            note: note,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> opId = const Value.absent(),
+            required String customerId,
+            Value<String?> tripId = const Value.absent(),
+            required int checkedInAt,
+            Value<int?> checkedOutAt = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            Value<String?> outcome = const Value.absent(),
+            Value<String?> reason = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalVisitsCompanion.insert(
+            id: id,
+            opId: opId,
+            customerId: customerId,
+            tripId: tripId,
+            checkedInAt: checkedInAt,
+            checkedOutAt: checkedOutAt,
+            latitude: latitude,
+            longitude: longitude,
+            outcome: outcome,
+            reason: reason,
+            note: note,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $LocalVisitsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalVisits> {
-  $LocalVisitsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalVisits> {
+  $LocalVisitsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get checkedInAt => $composableBuilder(
-    column: $table.checkedInAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get checkedInAt => $state.composableBuilder(
+      column: $state.table.checkedInAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get checkedOutAt => $composableBuilder(
-    column: $table.checkedOutAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get checkedOutAt => $state.composableBuilder(
+      column: $state.table.checkedOutAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get latitude => $state.composableBuilder(
+      column: $state.table.latitude,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get longitude => $state.composableBuilder(
+      column: $state.table.longitude,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get outcome => $composableBuilder(
-    column: $table.outcome,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get outcome => $state.composableBuilder(
+      column: $state.table.outcome,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get reason => $composableBuilder(
-    column: $table.reason,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalVisitsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalVisits> {
-  $LocalVisitsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalVisits> {
+  $LocalVisitsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId => $state.composableBuilder(
+      column: $state.table.customerId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get checkedInAt => $composableBuilder(
-    column: $table.checkedInAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get checkedInAt => $state.composableBuilder(
+      column: $state.table.checkedInAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get checkedOutAt => $composableBuilder(
-    column: $table.checkedOutAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get checkedOutAt => $state.composableBuilder(
+      column: $state.table.checkedOutAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get latitude => $state.composableBuilder(
+      column: $state.table.latitude,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get longitude => $state.composableBuilder(
+      column: $state.table.longitude,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get outcome => $composableBuilder(
-    column: $table.outcome,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get outcome => $state.composableBuilder(
+      column: $state.table.outcome,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get reason => $composableBuilder(
-    column: $table.reason,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalVisitsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalVisits> {
-  $LocalVisitsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalSettlementsCreateCompanionBuilder = LocalSettlementsCompanion
+    Function({
+  required String id,
+  required String opId,
+  required String tripId,
+  required int expectedCash,
+  required int actualCash,
+  required String itemsJson,
+  Value<String?> note,
+  required int submittedAt,
+  Value<int> rowid,
+});
+typedef $LocalSettlementsUpdateCompanionBuilder = LocalSettlementsCompanion
+    Function({
+  Value<String> id,
+  Value<String> opId,
+  Value<String> tripId,
+  Value<int> expectedCash,
+  Value<int> actualCash,
+  Value<String> itemsJson,
+  Value<String?> note,
+  Value<int> submittedAt,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get tripId =>
-      $composableBuilder(column: $table.tripId, builder: (column) => column);
-
-  GeneratedColumn<int> get checkedInAt => $composableBuilder(
-    column: $table.checkedInAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get checkedOutAt => $composableBuilder(
-    column: $table.checkedOutAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get latitude =>
-      $composableBuilder(column: $table.latitude, builder: (column) => column);
-
-  GeneratedColumn<double> get longitude =>
-      $composableBuilder(column: $table.longitude, builder: (column) => column);
-
-  GeneratedColumn<String> get outcome =>
-      $composableBuilder(column: $table.outcome, builder: (column) => column);
-
-  GeneratedColumn<String> get reason =>
-      $composableBuilder(column: $table.reason, builder: (column) => column);
-
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
-}
-
-class $LocalVisitsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalVisits,
-          LocalVisit,
-          $LocalVisitsFilterComposer,
-          $LocalVisitsOrderingComposer,
-          $LocalVisitsAnnotationComposer,
-          $LocalVisitsCreateCompanionBuilder,
-          $LocalVisitsUpdateCompanionBuilder,
-          (
-            LocalVisit,
-            BaseReferences<_$RepresentativeDatabase, LocalVisits, LocalVisit>,
-          ),
-          LocalVisit,
-          PrefetchHooks Function()
-        > {
-  $LocalVisitsTableManager(_$RepresentativeDatabase db, LocalVisits table)
-    : super(
-        TableManagerState(
+class $LocalSettlementsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalSettlements,
+    LocalSettlement,
+    $LocalSettlementsFilterComposer,
+    $LocalSettlementsOrderingComposer,
+    $LocalSettlementsCreateCompanionBuilder,
+    $LocalSettlementsUpdateCompanionBuilder> {
+  $LocalSettlementsTableManager(
+      _$RepresentativeDatabase db, LocalSettlements table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $LocalVisitsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalVisitsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalVisitsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String?> opId = const Value.absent(),
-                Value<String> customerId = const Value.absent(),
-                Value<String?> tripId = const Value.absent(),
-                Value<int> checkedInAt = const Value.absent(),
-                Value<int?> checkedOutAt = const Value.absent(),
-                Value<double?> latitude = const Value.absent(),
-                Value<double?> longitude = const Value.absent(),
-                Value<String?> outcome = const Value.absent(),
-                Value<String?> reason = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalVisitsCompanion(
-                id: id,
-                opId: opId,
-                customerId: customerId,
-                tripId: tripId,
-                checkedInAt: checkedInAt,
-                checkedOutAt: checkedOutAt,
-                latitude: latitude,
-                longitude: longitude,
-                outcome: outcome,
-                reason: reason,
-                note: note,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                Value<String?> opId = const Value.absent(),
-                required String customerId,
-                Value<String?> tripId = const Value.absent(),
-                required int checkedInAt,
-                Value<int?> checkedOutAt = const Value.absent(),
-                Value<double?> latitude = const Value.absent(),
-                Value<double?> longitude = const Value.absent(),
-                Value<String?> outcome = const Value.absent(),
-                Value<String?> reason = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalVisitsCompanion.insert(
-                id: id,
-                opId: opId,
-                customerId: customerId,
-                tripId: tripId,
-                checkedInAt: checkedInAt,
-                checkedOutAt: checkedOutAt,
-                latitude: latitude,
-                longitude: longitude,
-                outcome: outcome,
-                reason: reason,
-                note: note,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalVisits, LocalVisit>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalVisits,
-                    LocalVisit
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalSettlementsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalSettlementsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> tripId = const Value.absent(),
+            Value<int> expectedCash = const Value.absent(),
+            Value<int> actualCash = const Value.absent(),
+            Value<String> itemsJson = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int> submittedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalSettlementsCompanion(
+            id: id,
+            opId: opId,
+            tripId: tripId,
+            expectedCash: expectedCash,
+            actualCash: actualCash,
+            itemsJson: itemsJson,
+            note: note,
+            submittedAt: submittedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String opId,
+            required String tripId,
+            required int expectedCash,
+            required int actualCash,
+            required String itemsJson,
+            Value<String?> note = const Value.absent(),
+            required int submittedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalSettlementsCompanion.insert(
+            id: id,
+            opId: opId,
+            tripId: tripId,
+            expectedCash: expectedCash,
+            actualCash: actualCash,
+            itemsJson: itemsJson,
+            note: note,
+            submittedAt: submittedAt,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $LocalVisitsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalVisits,
-      LocalVisit,
-      $LocalVisitsFilterComposer,
-      $LocalVisitsOrderingComposer,
-      $LocalVisitsAnnotationComposer,
-      $LocalVisitsCreateCompanionBuilder,
-      $LocalVisitsUpdateCompanionBuilder,
-      (
-        LocalVisit,
-        BaseReferences<_$RepresentativeDatabase, LocalVisits, LocalVisit>,
-      ),
-      LocalVisit,
-      PrefetchHooks Function()
-    >;
-typedef $LocalSettlementsCreateCompanionBuilder =
-    LocalSettlementsCompanion Function({
-      required String id,
-      required String opId,
-      required String tripId,
-      required int expectedCash,
-      required int actualCash,
-      required String itemsJson,
-      Value<String?> note,
-      required int submittedAt,
-      Value<int> rowid,
-    });
-typedef $LocalSettlementsUpdateCompanionBuilder =
-    LocalSettlementsCompanion Function({
-      Value<String> id,
-      Value<String> opId,
-      Value<String> tripId,
-      Value<int> expectedCash,
-      Value<int> actualCash,
-      Value<String> itemsJson,
-      Value<String?> note,
-      Value<int> submittedAt,
-      Value<int> rowid,
-    });
-
 class $LocalSettlementsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettlements> {
-  $LocalSettlementsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalSettlements> {
+  $LocalSettlementsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get expectedCash => $composableBuilder(
-    column: $table.expectedCash,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get expectedCash => $state.composableBuilder(
+      column: $state.table.expectedCash,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get actualCash => $composableBuilder(
-    column: $table.actualCash,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get actualCash => $state.composableBuilder(
+      column: $state.table.actualCash,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get itemsJson => $composableBuilder(
-    column: $table.itemsJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get itemsJson => $state.composableBuilder(
+      column: $state.table.itemsJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get submittedAt => $composableBuilder(
-    column: $table.submittedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get submittedAt => $state.composableBuilder(
+      column: $state.table.submittedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalSettlementsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettlements> {
-  $LocalSettlementsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalSettlements> {
+  $LocalSettlementsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get expectedCash => $composableBuilder(
-    column: $table.expectedCash,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get expectedCash => $state.composableBuilder(
+      column: $state.table.expectedCash,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get actualCash => $composableBuilder(
-    column: $table.actualCash,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get actualCash => $state.composableBuilder(
+      column: $state.table.actualCash,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get itemsJson => $composableBuilder(
-    column: $table.itemsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get itemsJson => $state.composableBuilder(
+      column: $state.table.itemsJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get submittedAt => $composableBuilder(
-    column: $table.submittedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get submittedAt => $state.composableBuilder(
+      column: $state.table.submittedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $LocalSettlementsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalSettlements> {
-  $LocalSettlementsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get tripId =>
-      $composableBuilder(column: $table.tripId, builder: (column) => column);
-
-  GeneratedColumn<int> get expectedCash => $composableBuilder(
-    column: $table.expectedCash,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get actualCash => $composableBuilder(
-    column: $table.actualCash,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get itemsJson =>
-      $composableBuilder(column: $table.itemsJson, builder: (column) => column);
-
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
-
-  GeneratedColumn<int> get submittedAt => $composableBuilder(
-    column: $table.submittedAt,
-    builder: (column) => column,
-  );
-}
-
-class $LocalSettlementsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalSettlements,
-          LocalSettlement,
-          $LocalSettlementsFilterComposer,
-          $LocalSettlementsOrderingComposer,
-          $LocalSettlementsAnnotationComposer,
-          $LocalSettlementsCreateCompanionBuilder,
-          $LocalSettlementsUpdateCompanionBuilder,
-          (
-            LocalSettlement,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalSettlements,
-              LocalSettlement
-            >,
-          ),
-          LocalSettlement,
-          PrefetchHooks Function()
-        > {
-  $LocalSettlementsTableManager(
-    _$RepresentativeDatabase db,
-    LocalSettlements table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalSettlementsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalSettlementsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalSettlementsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> tripId = const Value.absent(),
-                Value<int> expectedCash = const Value.absent(),
-                Value<int> actualCash = const Value.absent(),
-                Value<String> itemsJson = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int> submittedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalSettlementsCompanion(
-                id: id,
-                opId: opId,
-                tripId: tripId,
-                expectedCash: expectedCash,
-                actualCash: actualCash,
-                itemsJson: itemsJson,
-                note: note,
-                submittedAt: submittedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String opId,
-                required String tripId,
-                required int expectedCash,
-                required int actualCash,
-                required String itemsJson,
-                Value<String?> note = const Value.absent(),
-                required int submittedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalSettlementsCompanion.insert(
-                id: id,
-                opId: opId,
-                tripId: tripId,
-                expectedCash: expectedCash,
-                actualCash: actualCash,
-                itemsJson: itemsJson,
-                note: note,
-                submittedAt: submittedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalSettlements, LocalSettlement>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalSettlements,
-                    LocalSettlement
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalSettlementsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalSettlements,
-      LocalSettlement,
-      $LocalSettlementsFilterComposer,
-      $LocalSettlementsOrderingComposer,
-      $LocalSettlementsAnnotationComposer,
-      $LocalSettlementsCreateCompanionBuilder,
-      $LocalSettlementsUpdateCompanionBuilder,
-      (
-        LocalSettlement,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalSettlements,
-          LocalSettlement
-        >,
-      ),
-      LocalSettlement,
-      PrefetchHooks Function()
-    >;
 typedef $SyncOutboxCreateCompanionBuilder = SyncOutboxCompanion Function({
   required String opId,
   required int deviceSeq,
@@ -22409,422 +17407,283 @@ typedef $SyncOutboxUpdateCompanionBuilder = SyncOutboxCompanion Function({
   Value<int> rowid,
 });
 
+class $SyncOutboxTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    SyncOutbox,
+    SyncOutboxData,
+    $SyncOutboxFilterComposer,
+    $SyncOutboxOrderingComposer,
+    $SyncOutboxCreateCompanionBuilder,
+    $SyncOutboxUpdateCompanionBuilder> {
+  $SyncOutboxTableManager(_$RepresentativeDatabase db, SyncOutbox table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $SyncOutboxFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $SyncOutboxOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> opId = const Value.absent(),
+            Value<int> deviceSeq = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<int> schemaVersion = const Value.absent(),
+            Value<String?> tripId = const Value.absent(),
+            Value<String> payload = const Value.absent(),
+            Value<String> payloadSha256 = const Value.absent(),
+            Value<Uint8List> signature = const Value.absent(),
+            Value<int> createdAt = const Value.absent(),
+            Value<String> transferState = const Value.absent(),
+            Value<String?> reviewState = const Value.absent(),
+            Value<String?> reviewReason = const Value.absent(),
+            Value<int> retryCount = const Value.absent(),
+            Value<int?> nextAttemptAt = const Value.absent(),
+            Value<String?> lastError = const Value.absent(),
+            Value<String?> serverEpoch = const Value.absent(),
+            Value<int?> receivedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncOutboxCompanion(
+            opId: opId,
+            deviceSeq: deviceSeq,
+            type: type,
+            schemaVersion: schemaVersion,
+            tripId: tripId,
+            payload: payload,
+            payloadSha256: payloadSha256,
+            signature: signature,
+            createdAt: createdAt,
+            transferState: transferState,
+            reviewState: reviewState,
+            reviewReason: reviewReason,
+            retryCount: retryCount,
+            nextAttemptAt: nextAttemptAt,
+            lastError: lastError,
+            serverEpoch: serverEpoch,
+            receivedAt: receivedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String opId,
+            required int deviceSeq,
+            required String type,
+            required int schemaVersion,
+            Value<String?> tripId = const Value.absent(),
+            required String payload,
+            required String payloadSha256,
+            required Uint8List signature,
+            required int createdAt,
+            required String transferState,
+            Value<String?> reviewState = const Value.absent(),
+            Value<String?> reviewReason = const Value.absent(),
+            Value<int> retryCount = const Value.absent(),
+            Value<int?> nextAttemptAt = const Value.absent(),
+            Value<String?> lastError = const Value.absent(),
+            Value<String?> serverEpoch = const Value.absent(),
+            Value<int?> receivedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncOutboxCompanion.insert(
+            opId: opId,
+            deviceSeq: deviceSeq,
+            type: type,
+            schemaVersion: schemaVersion,
+            tripId: tripId,
+            payload: payload,
+            payloadSha256: payloadSha256,
+            signature: signature,
+            createdAt: createdAt,
+            transferState: transferState,
+            reviewState: reviewState,
+            reviewReason: reviewReason,
+            retryCount: retryCount,
+            nextAttemptAt: nextAttemptAt,
+            lastError: lastError,
+            serverEpoch: serverEpoch,
+            receivedAt: receivedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $SyncOutboxFilterComposer
-    extends Composer<_$RepresentativeDatabase, SyncOutbox> {
-  $SyncOutboxFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, SyncOutbox> {
+  $SyncOutboxFilterComposer(super.$state);
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get deviceSeq => $composableBuilder(
-    column: $table.deviceSeq,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get deviceSeq => $state.composableBuilder(
+      column: $state.table.deviceSeq,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get schemaVersion => $composableBuilder(
-    column: $table.schemaVersion,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get schemaVersion => $state.composableBuilder(
+      column: $state.table.schemaVersion,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get payload => $composableBuilder(
-    column: $table.payload,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get payload => $state.composableBuilder(
+      column: $state.table.payload,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get payloadSha256 => $composableBuilder(
-    column: $table.payloadSha256,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get payloadSha256 => $state.composableBuilder(
+      column: $state.table.payloadSha256,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<Uint8List> get signature => $composableBuilder(
-    column: $table.signature,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<Uint8List> get signature => $state.composableBuilder(
+      column: $state.table.signature,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get transferState => $composableBuilder(
-    column: $table.transferState,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get transferState => $state.composableBuilder(
+      column: $state.table.transferState,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get reviewState => $composableBuilder(
-    column: $table.reviewState,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get reviewState => $state.composableBuilder(
+      column: $state.table.reviewState,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get reviewReason => $composableBuilder(
-    column: $table.reviewReason,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get reviewReason => $state.composableBuilder(
+      column: $state.table.reviewReason,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get retryCount => $composableBuilder(
-    column: $table.retryCount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get retryCount => $state.composableBuilder(
+      column: $state.table.retryCount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get nextAttemptAt => $composableBuilder(
-    column: $table.nextAttemptAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get nextAttemptAt => $state.composableBuilder(
+      column: $state.table.nextAttemptAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get lastError => $state.composableBuilder(
+      column: $state.table.lastError,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get serverEpoch => $state.composableBuilder(
+      column: $state.table.serverEpoch,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get receivedAt => $composableBuilder(
-    column: $table.receivedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get receivedAt => $state.composableBuilder(
+      column: $state.table.receivedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $SyncOutboxOrderingComposer
-    extends Composer<_$RepresentativeDatabase, SyncOutbox> {
-  $SyncOutboxOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, SyncOutbox> {
+  $SyncOutboxOrderingComposer(super.$state);
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get deviceSeq => $composableBuilder(
-    column: $table.deviceSeq,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get deviceSeq => $state.composableBuilder(
+      column: $state.table.deviceSeq,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get schemaVersion => $composableBuilder(
-    column: $table.schemaVersion,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get schemaVersion => $state.composableBuilder(
+      column: $state.table.schemaVersion,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get tripId => $composableBuilder(
-    column: $table.tripId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get tripId => $state.composableBuilder(
+      column: $state.table.tripId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get payload => $composableBuilder(
-    column: $table.payload,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get payload => $state.composableBuilder(
+      column: $state.table.payload,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get payloadSha256 => $composableBuilder(
-    column: $table.payloadSha256,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get payloadSha256 => $state.composableBuilder(
+      column: $state.table.payloadSha256,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<Uint8List> get signature => $composableBuilder(
-    column: $table.signature,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<Uint8List> get signature => $state.composableBuilder(
+      column: $state.table.signature,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get transferState => $composableBuilder(
-    column: $table.transferState,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get transferState => $state.composableBuilder(
+      column: $state.table.transferState,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get reviewState => $composableBuilder(
-    column: $table.reviewState,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get reviewState => $state.composableBuilder(
+      column: $state.table.reviewState,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get reviewReason => $composableBuilder(
-    column: $table.reviewReason,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get reviewReason => $state.composableBuilder(
+      column: $state.table.reviewReason,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get retryCount => $composableBuilder(
-    column: $table.retryCount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get retryCount => $state.composableBuilder(
+      column: $state.table.retryCount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get nextAttemptAt => $composableBuilder(
-    column: $table.nextAttemptAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get nextAttemptAt => $state.composableBuilder(
+      column: $state.table.nextAttemptAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get lastError => $state.composableBuilder(
+      column: $state.table.lastError,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get serverEpoch => $state.composableBuilder(
+      column: $state.table.serverEpoch,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get receivedAt => $composableBuilder(
-    column: $table.receivedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get receivedAt => $state.composableBuilder(
+      column: $state.table.receivedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $SyncOutboxAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, SyncOutbox> {
-  $SyncOutboxAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<int> get deviceSeq =>
-      $composableBuilder(column: $table.deviceSeq, builder: (column) => column);
-
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
-
-  GeneratedColumn<int> get schemaVersion => $composableBuilder(
-    column: $table.schemaVersion,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get tripId =>
-      $composableBuilder(column: $table.tripId, builder: (column) => column);
-
-  GeneratedColumn<String> get payload =>
-      $composableBuilder(column: $table.payload, builder: (column) => column);
-
-  GeneratedColumn<String> get payloadSha256 => $composableBuilder(
-    column: $table.payloadSha256,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<Uint8List> get signature =>
-      $composableBuilder(column: $table.signature, builder: (column) => column);
-
-  GeneratedColumn<int> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<String> get transferState => $composableBuilder(
-    column: $table.transferState,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get reviewState => $composableBuilder(
-    column: $table.reviewState,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get reviewReason => $composableBuilder(
-    column: $table.reviewReason,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get retryCount => $composableBuilder(
-    column: $table.retryCount,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get nextAttemptAt => $composableBuilder(
-    column: $table.nextAttemptAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get lastError =>
-      $composableBuilder(column: $table.lastError, builder: (column) => column);
-
-  GeneratedColumn<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get receivedAt => $composableBuilder(
-    column: $table.receivedAt,
-    builder: (column) => column,
-  );
-}
-
-class $SyncOutboxTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          SyncOutbox,
-          SyncOutboxData,
-          $SyncOutboxFilterComposer,
-          $SyncOutboxOrderingComposer,
-          $SyncOutboxAnnotationComposer,
-          $SyncOutboxCreateCompanionBuilder,
-          $SyncOutboxUpdateCompanionBuilder,
-          (
-            SyncOutboxData,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              SyncOutbox,
-              SyncOutboxData
-            >,
-          ),
-          SyncOutboxData,
-          PrefetchHooks Function()
-        > {
-  $SyncOutboxTableManager(_$RepresentativeDatabase db, SyncOutbox table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $SyncOutboxFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $SyncOutboxOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $SyncOutboxAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> opId = const Value.absent(),
-                Value<int> deviceSeq = const Value.absent(),
-                Value<String> type = const Value.absent(),
-                Value<int> schemaVersion = const Value.absent(),
-                Value<String?> tripId = const Value.absent(),
-                Value<String> payload = const Value.absent(),
-                Value<String> payloadSha256 = const Value.absent(),
-                Value<Uint8List> signature = const Value.absent(),
-                Value<int> createdAt = const Value.absent(),
-                Value<String> transferState = const Value.absent(),
-                Value<String?> reviewState = const Value.absent(),
-                Value<String?> reviewReason = const Value.absent(),
-                Value<int> retryCount = const Value.absent(),
-                Value<int?> nextAttemptAt = const Value.absent(),
-                Value<String?> lastError = const Value.absent(),
-                Value<String?> serverEpoch = const Value.absent(),
-                Value<int?> receivedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncOutboxCompanion(
-                opId: opId,
-                deviceSeq: deviceSeq,
-                type: type,
-                schemaVersion: schemaVersion,
-                tripId: tripId,
-                payload: payload,
-                payloadSha256: payloadSha256,
-                signature: signature,
-                createdAt: createdAt,
-                transferState: transferState,
-                reviewState: reviewState,
-                reviewReason: reviewReason,
-                retryCount: retryCount,
-                nextAttemptAt: nextAttemptAt,
-                lastError: lastError,
-                serverEpoch: serverEpoch,
-                receivedAt: receivedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String opId,
-                required int deviceSeq,
-                required String type,
-                required int schemaVersion,
-                Value<String?> tripId = const Value.absent(),
-                required String payload,
-                required String payloadSha256,
-                required Uint8List signature,
-                required int createdAt,
-                required String transferState,
-                Value<String?> reviewState = const Value.absent(),
-                Value<String?> reviewReason = const Value.absent(),
-                Value<int> retryCount = const Value.absent(),
-                Value<int?> nextAttemptAt = const Value.absent(),
-                Value<String?> lastError = const Value.absent(),
-                Value<String?> serverEpoch = const Value.absent(),
-                Value<int?> receivedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncOutboxCompanion.insert(
-                opId: opId,
-                deviceSeq: deviceSeq,
-                type: type,
-                schemaVersion: schemaVersion,
-                tripId: tripId,
-                payload: payload,
-                payloadSha256: payloadSha256,
-                signature: signature,
-                createdAt: createdAt,
-                transferState: transferState,
-                reviewState: reviewState,
-                reviewReason: reviewReason,
-                retryCount: retryCount,
-                nextAttemptAt: nextAttemptAt,
-                lastError: lastError,
-                serverEpoch: serverEpoch,
-                receivedAt: receivedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<SyncOutbox, SyncOutboxData>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    SyncOutbox,
-                    SyncOutboxData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $SyncOutboxProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      SyncOutbox,
-      SyncOutboxData,
-      $SyncOutboxFilterComposer,
-      $SyncOutboxOrderingComposer,
-      $SyncOutboxAnnotationComposer,
-      $SyncOutboxCreateCompanionBuilder,
-      $SyncOutboxUpdateCompanionBuilder,
-      (
-        SyncOutboxData,
-        BaseReferences<_$RepresentativeDatabase, SyncOutbox, SyncOutboxData>,
-      ),
-      SyncOutboxData,
-      PrefetchHooks Function()
-    >;
 typedef $SyncInboxCreateCompanionBuilder = SyncInboxCompanion Function({
   required String serverEpoch,
   required int changeSeq,
@@ -22846,232 +17705,142 @@ typedef $SyncInboxUpdateCompanionBuilder = SyncInboxCompanion Function({
   Value<int> rowid,
 });
 
+class $SyncInboxTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    SyncInbox,
+    SyncInboxData,
+    $SyncInboxFilterComposer,
+    $SyncInboxOrderingComposer,
+    $SyncInboxCreateCompanionBuilder,
+    $SyncInboxUpdateCompanionBuilder> {
+  $SyncInboxTableManager(_$RepresentativeDatabase db, SyncInbox table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer: $SyncInboxFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $SyncInboxOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> serverEpoch = const Value.absent(),
+            Value<int> changeSeq = const Value.absent(),
+            Value<String> entity = const Value.absent(),
+            Value<String> entityId = const Value.absent(),
+            Value<String> action = const Value.absent(),
+            Value<String?> data = const Value.absent(),
+            Value<int?> appliedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncInboxCompanion(
+            serverEpoch: serverEpoch,
+            changeSeq: changeSeq,
+            entity: entity,
+            entityId: entityId,
+            action: action,
+            data: data,
+            appliedAt: appliedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String serverEpoch,
+            required int changeSeq,
+            required String entity,
+            required String entityId,
+            required String action,
+            Value<String?> data = const Value.absent(),
+            Value<int?> appliedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncInboxCompanion.insert(
+            serverEpoch: serverEpoch,
+            changeSeq: changeSeq,
+            entity: entity,
+            entityId: entityId,
+            action: action,
+            data: data,
+            appliedAt: appliedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $SyncInboxFilterComposer
-    extends Composer<_$RepresentativeDatabase, SyncInbox> {
-  $SyncInboxFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, SyncInbox> {
+  $SyncInboxFilterComposer(super.$state);
+  ColumnFilters<String> get serverEpoch => $state.composableBuilder(
+      column: $state.table.serverEpoch,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get changeSeq => $composableBuilder(
-    column: $table.changeSeq,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get changeSeq => $state.composableBuilder(
+      column: $state.table.changeSeq,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get entity => $composableBuilder(
-    column: $table.entity,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get entity => $state.composableBuilder(
+      column: $state.table.entity,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get entityId => $composableBuilder(
-    column: $table.entityId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get entityId => $state.composableBuilder(
+      column: $state.table.entityId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get action => $composableBuilder(
-    column: $table.action,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get action => $state.composableBuilder(
+      column: $state.table.action,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get data => $composableBuilder(
-    column: $table.data,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get data => $state.composableBuilder(
+      column: $state.table.data,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get appliedAt => $composableBuilder(
-    column: $table.appliedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get appliedAt => $state.composableBuilder(
+      column: $state.table.appliedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $SyncInboxOrderingComposer
-    extends Composer<_$RepresentativeDatabase, SyncInbox> {
-  $SyncInboxOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, SyncInbox> {
+  $SyncInboxOrderingComposer(super.$state);
+  ColumnOrderings<String> get serverEpoch => $state.composableBuilder(
+      column: $state.table.serverEpoch,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get changeSeq => $composableBuilder(
-    column: $table.changeSeq,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get changeSeq => $state.composableBuilder(
+      column: $state.table.changeSeq,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get entity => $composableBuilder(
-    column: $table.entity,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get entity => $state.composableBuilder(
+      column: $state.table.entity,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get entityId => $composableBuilder(
-    column: $table.entityId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get entityId => $state.composableBuilder(
+      column: $state.table.entityId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get action => $composableBuilder(
-    column: $table.action,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get action => $state.composableBuilder(
+      column: $state.table.action,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get data => $composableBuilder(
-    column: $table.data,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get data => $state.composableBuilder(
+      column: $state.table.data,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get appliedAt => $composableBuilder(
-    column: $table.appliedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get appliedAt => $state.composableBuilder(
+      column: $state.table.appliedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $SyncInboxAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, SyncInbox> {
-  $SyncInboxAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get serverEpoch => $composableBuilder(
-    column: $table.serverEpoch,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get changeSeq =>
-      $composableBuilder(column: $table.changeSeq, builder: (column) => column);
-
-  GeneratedColumn<String> get entity =>
-      $composableBuilder(column: $table.entity, builder: (column) => column);
-
-  GeneratedColumn<String> get entityId =>
-      $composableBuilder(column: $table.entityId, builder: (column) => column);
-
-  GeneratedColumn<String> get action =>
-      $composableBuilder(column: $table.action, builder: (column) => column);
-
-  GeneratedColumn<String> get data =>
-      $composableBuilder(column: $table.data, builder: (column) => column);
-
-  GeneratedColumn<int> get appliedAt =>
-      $composableBuilder(column: $table.appliedAt, builder: (column) => column);
-}
-
-class $SyncInboxTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          SyncInbox,
-          SyncInboxData,
-          $SyncInboxFilterComposer,
-          $SyncInboxOrderingComposer,
-          $SyncInboxAnnotationComposer,
-          $SyncInboxCreateCompanionBuilder,
-          $SyncInboxUpdateCompanionBuilder,
-          (
-            SyncInboxData,
-            BaseReferences<_$RepresentativeDatabase, SyncInbox, SyncInboxData>,
-          ),
-          SyncInboxData,
-          PrefetchHooks Function()
-        > {
-  $SyncInboxTableManager(_$RepresentativeDatabase db, SyncInbox table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $SyncInboxFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $SyncInboxOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $SyncInboxAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> serverEpoch = const Value.absent(),
-                Value<int> changeSeq = const Value.absent(),
-                Value<String> entity = const Value.absent(),
-                Value<String> entityId = const Value.absent(),
-                Value<String> action = const Value.absent(),
-                Value<String?> data = const Value.absent(),
-                Value<int?> appliedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncInboxCompanion(
-                serverEpoch: serverEpoch,
-                changeSeq: changeSeq,
-                entity: entity,
-                entityId: entityId,
-                action: action,
-                data: data,
-                appliedAt: appliedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String serverEpoch,
-                required int changeSeq,
-                required String entity,
-                required String entityId,
-                required String action,
-                Value<String?> data = const Value.absent(),
-                Value<int?> appliedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncInboxCompanion.insert(
-                serverEpoch: serverEpoch,
-                changeSeq: changeSeq,
-                entity: entity,
-                entityId: entityId,
-                action: action,
-                data: data,
-                appliedAt: appliedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<SyncInbox, SyncInboxData>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    SyncInbox,
-                    SyncInboxData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $SyncInboxProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      SyncInbox,
-      SyncInboxData,
-      $SyncInboxFilterComposer,
-      $SyncInboxOrderingComposer,
-      $SyncInboxAnnotationComposer,
-      $SyncInboxCreateCompanionBuilder,
-      $SyncInboxUpdateCompanionBuilder,
-      (
-        SyncInboxData,
-        BaseReferences<_$RepresentativeDatabase, SyncInbox, SyncInboxData>,
-      ),
-      SyncInboxData,
-      PrefetchHooks Function()
-    >;
 typedef $SyncHistoryCreateCompanionBuilder = SyncHistoryCompanion Function({
   required String id,
   required int startedAt,
@@ -23091,499 +17860,305 @@ typedef $SyncHistoryUpdateCompanionBuilder = SyncHistoryCompanion Function({
   Value<int> rowid,
 });
 
+class $SyncHistoryTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    SyncHistory,
+    SyncHistoryData,
+    $SyncHistoryFilterComposer,
+    $SyncHistoryOrderingComposer,
+    $SyncHistoryCreateCompanionBuilder,
+    $SyncHistoryUpdateCompanionBuilder> {
+  $SyncHistoryTableManager(_$RepresentativeDatabase db, SyncHistory table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $SyncHistoryFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $SyncHistoryOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<int> startedAt = const Value.absent(),
+            Value<int?> finishedAt = const Value.absent(),
+            Value<int> uploaded = const Value.absent(),
+            Value<int> downloaded = const Value.absent(),
+            Value<String?> error = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncHistoryCompanion(
+            id: id,
+            startedAt: startedAt,
+            finishedAt: finishedAt,
+            uploaded: uploaded,
+            downloaded: downloaded,
+            error: error,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required int startedAt,
+            Value<int?> finishedAt = const Value.absent(),
+            Value<int> uploaded = const Value.absent(),
+            Value<int> downloaded = const Value.absent(),
+            Value<String?> error = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncHistoryCompanion.insert(
+            id: id,
+            startedAt: startedAt,
+            finishedAt: finishedAt,
+            uploaded: uploaded,
+            downloaded: downloaded,
+            error: error,
+            rowid: rowid,
+          ),
+        ));
+}
+
 class $SyncHistoryFilterComposer
-    extends Composer<_$RepresentativeDatabase, SyncHistory> {
-  $SyncHistoryFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, SyncHistory> {
+  $SyncHistoryFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get startedAt => $composableBuilder(
-    column: $table.startedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get startedAt => $state.composableBuilder(
+      column: $state.table.startedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get finishedAt => $composableBuilder(
-    column: $table.finishedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get finishedAt => $state.composableBuilder(
+      column: $state.table.finishedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get uploaded => $composableBuilder(
-    column: $table.uploaded,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get uploaded => $state.composableBuilder(
+      column: $state.table.uploaded,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get downloaded => $composableBuilder(
-    column: $table.downloaded,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get downloaded => $state.composableBuilder(
+      column: $state.table.downloaded,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get error => $composableBuilder(
-    column: $table.error,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get error => $state.composableBuilder(
+      column: $state.table.error,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $SyncHistoryOrderingComposer
-    extends Composer<_$RepresentativeDatabase, SyncHistory> {
-  $SyncHistoryOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, SyncHistory> {
+  $SyncHistoryOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get startedAt => $composableBuilder(
-    column: $table.startedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get startedAt => $state.composableBuilder(
+      column: $state.table.startedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get finishedAt => $composableBuilder(
-    column: $table.finishedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get finishedAt => $state.composableBuilder(
+      column: $state.table.finishedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get uploaded => $composableBuilder(
-    column: $table.uploaded,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get uploaded => $state.composableBuilder(
+      column: $state.table.uploaded,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get downloaded => $composableBuilder(
-    column: $table.downloaded,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get downloaded => $state.composableBuilder(
+      column: $state.table.downloaded,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get error => $composableBuilder(
-    column: $table.error,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get error => $state.composableBuilder(
+      column: $state.table.error,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
-class $SyncHistoryAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, SyncHistory> {
-  $SyncHistoryAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+typedef $LocalAttachmentsCreateCompanionBuilder = LocalAttachmentsCompanion
+    Function({
+  required String id,
+  required String opId,
+  required String kind,
+  required String path,
+  required String sha256,
+  required int sizeBytes,
+  Value<int> uploadedBytes,
+  required String state,
+  Value<int> rowid,
+});
+typedef $LocalAttachmentsUpdateCompanionBuilder = LocalAttachmentsCompanion
+    Function({
+  Value<String> id,
+  Value<String> opId,
+  Value<String> kind,
+  Value<String> path,
+  Value<String> sha256,
+  Value<int> sizeBytes,
+  Value<int> uploadedBytes,
+  Value<String> state,
+  Value<int> rowid,
+});
 
-  GeneratedColumn<int> get startedAt =>
-      $composableBuilder(column: $table.startedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get finishedAt => $composableBuilder(
-    column: $table.finishedAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get uploaded =>
-      $composableBuilder(column: $table.uploaded, builder: (column) => column);
-
-  GeneratedColumn<int> get downloaded => $composableBuilder(
-    column: $table.downloaded,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get error =>
-      $composableBuilder(column: $table.error, builder: (column) => column);
-}
-
-class $SyncHistoryTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          SyncHistory,
-          SyncHistoryData,
-          $SyncHistoryFilterComposer,
-          $SyncHistoryOrderingComposer,
-          $SyncHistoryAnnotationComposer,
-          $SyncHistoryCreateCompanionBuilder,
-          $SyncHistoryUpdateCompanionBuilder,
-          (
-            SyncHistoryData,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              SyncHistory,
-              SyncHistoryData
-            >,
-          ),
-          SyncHistoryData,
-          PrefetchHooks Function()
-        > {
-  $SyncHistoryTableManager(_$RepresentativeDatabase db, SyncHistory table)
-    : super(
-        TableManagerState(
+class $LocalAttachmentsTableManager extends RootTableManager<
+    _$RepresentativeDatabase,
+    LocalAttachments,
+    LocalAttachment,
+    $LocalAttachmentsFilterComposer,
+    $LocalAttachmentsOrderingComposer,
+    $LocalAttachmentsCreateCompanionBuilder,
+    $LocalAttachmentsUpdateCompanionBuilder> {
+  $LocalAttachmentsTableManager(
+      _$RepresentativeDatabase db, LocalAttachments table)
+      : super(TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $SyncHistoryFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $SyncHistoryOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $SyncHistoryAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<int> startedAt = const Value.absent(),
-                Value<int?> finishedAt = const Value.absent(),
-                Value<int> uploaded = const Value.absent(),
-                Value<int> downloaded = const Value.absent(),
-                Value<String?> error = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncHistoryCompanion(
-                id: id,
-                startedAt: startedAt,
-                finishedAt: finishedAt,
-                uploaded: uploaded,
-                downloaded: downloaded,
-                error: error,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required int startedAt,
-                Value<int?> finishedAt = const Value.absent(),
-                Value<int> uploaded = const Value.absent(),
-                Value<int> downloaded = const Value.absent(),
-                Value<String?> error = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncHistoryCompanion.insert(
-                id: id,
-                startedAt: startedAt,
-                finishedAt: finishedAt,
-                uploaded: uploaded,
-                downloaded: downloaded,
-                error: error,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<SyncHistory, SyncHistoryData>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    SyncHistory,
-                    SyncHistoryData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
+          filteringComposer:
+              $LocalAttachmentsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $LocalAttachmentsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> opId = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String> path = const Value.absent(),
+            Value<String> sha256 = const Value.absent(),
+            Value<int> sizeBytes = const Value.absent(),
+            Value<int> uploadedBytes = const Value.absent(),
+            Value<String> state = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalAttachmentsCompanion(
+            id: id,
+            opId: opId,
+            kind: kind,
+            path: path,
+            sha256: sha256,
+            sizeBytes: sizeBytes,
+            uploadedBytes: uploadedBytes,
+            state: state,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String opId,
+            required String kind,
+            required String path,
+            required String sha256,
+            required int sizeBytes,
+            Value<int> uploadedBytes = const Value.absent(),
+            required String state,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalAttachmentsCompanion.insert(
+            id: id,
+            opId: opId,
+            kind: kind,
+            path: path,
+            sha256: sha256,
+            sizeBytes: sizeBytes,
+            uploadedBytes: uploadedBytes,
+            state: state,
+            rowid: rowid,
+          ),
+        ));
 }
 
-typedef $SyncHistoryProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      SyncHistory,
-      SyncHistoryData,
-      $SyncHistoryFilterComposer,
-      $SyncHistoryOrderingComposer,
-      $SyncHistoryAnnotationComposer,
-      $SyncHistoryCreateCompanionBuilder,
-      $SyncHistoryUpdateCompanionBuilder,
-      (
-        SyncHistoryData,
-        BaseReferences<_$RepresentativeDatabase, SyncHistory, SyncHistoryData>,
-      ),
-      SyncHistoryData,
-      PrefetchHooks Function()
-    >;
-typedef $LocalAttachmentsCreateCompanionBuilder =
-    LocalAttachmentsCompanion Function({
-      required String id,
-      required String opId,
-      required String kind,
-      required String path,
-      required String sha256,
-      required int sizeBytes,
-      Value<int> uploadedBytes,
-      required String state,
-      Value<int> rowid,
-    });
-typedef $LocalAttachmentsUpdateCompanionBuilder =
-    LocalAttachmentsCompanion Function({
-      Value<String> id,
-      Value<String> opId,
-      Value<String> kind,
-      Value<String> path,
-      Value<String> sha256,
-      Value<int> sizeBytes,
-      Value<int> uploadedBytes,
-      Value<String> state,
-      Value<int> rowid,
-    });
-
 class $LocalAttachmentsFilterComposer
-    extends Composer<_$RepresentativeDatabase, LocalAttachments> {
-  $LocalAttachmentsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+    extends FilterComposer<_$RepresentativeDatabase, LocalAttachments> {
+  $LocalAttachmentsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get path => $composableBuilder(
-    column: $table.path,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get path => $state.composableBuilder(
+      column: $state.table.path,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get sha256 => $composableBuilder(
-    column: $table.sha256,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get sha256 => $state.composableBuilder(
+      column: $state.table.sha256,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get sizeBytes => $composableBuilder(
-    column: $table.sizeBytes,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get sizeBytes => $state.composableBuilder(
+      column: $state.table.sizeBytes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<int> get uploadedBytes => $composableBuilder(
-    column: $table.uploadedBytes,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get uploadedBytes => $state.composableBuilder(
+      column: $state.table.uploadedBytes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 
-  ColumnFilters<String> get state => $composableBuilder(
-    column: $table.state,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get state => $state.composableBuilder(
+      column: $state.table.state,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
 }
 
 class $LocalAttachmentsOrderingComposer
-    extends Composer<_$RepresentativeDatabase, LocalAttachments> {
-  $LocalAttachmentsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+    extends OrderingComposer<_$RepresentativeDatabase, LocalAttachments> {
+  $LocalAttachmentsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get opId => $composableBuilder(
-    column: $table.opId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get path => $composableBuilder(
-    column: $table.path,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get path => $state.composableBuilder(
+      column: $state.table.path,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get sha256 => $composableBuilder(
-    column: $table.sha256,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get sha256 => $state.composableBuilder(
+      column: $state.table.sha256,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get sizeBytes => $composableBuilder(
-    column: $table.sizeBytes,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get sizeBytes => $state.composableBuilder(
+      column: $state.table.sizeBytes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<int> get uploadedBytes => $composableBuilder(
-    column: $table.uploadedBytes,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get uploadedBytes => $state.composableBuilder(
+      column: $state.table.uploadedBytes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 
-  ColumnOrderings<String> get state => $composableBuilder(
-    column: $table.state,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get state => $state.composableBuilder(
+      column: $state.table.state,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
 }
-
-class $LocalAttachmentsAnnotationComposer
-    extends Composer<_$RepresentativeDatabase, LocalAttachments> {
-  $LocalAttachmentsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get opId =>
-      $composableBuilder(column: $table.opId, builder: (column) => column);
-
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
-
-  GeneratedColumn<String> get path =>
-      $composableBuilder(column: $table.path, builder: (column) => column);
-
-  GeneratedColumn<String> get sha256 =>
-      $composableBuilder(column: $table.sha256, builder: (column) => column);
-
-  GeneratedColumn<int> get sizeBytes =>
-      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
-
-  GeneratedColumn<int> get uploadedBytes => $composableBuilder(
-    column: $table.uploadedBytes,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get state =>
-      $composableBuilder(column: $table.state, builder: (column) => column);
-}
-
-class $LocalAttachmentsTableManager
-    extends
-        RootTableManager<
-          _$RepresentativeDatabase,
-          LocalAttachments,
-          LocalAttachment,
-          $LocalAttachmentsFilterComposer,
-          $LocalAttachmentsOrderingComposer,
-          $LocalAttachmentsAnnotationComposer,
-          $LocalAttachmentsCreateCompanionBuilder,
-          $LocalAttachmentsUpdateCompanionBuilder,
-          (
-            LocalAttachment,
-            BaseReferences<
-              _$RepresentativeDatabase,
-              LocalAttachments,
-              LocalAttachment
-            >,
-          ),
-          LocalAttachment,
-          PrefetchHooks Function()
-        > {
-  $LocalAttachmentsTableManager(
-    _$RepresentativeDatabase db,
-    LocalAttachments table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $LocalAttachmentsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $LocalAttachmentsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $LocalAttachmentsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> opId = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String> path = const Value.absent(),
-                Value<String> sha256 = const Value.absent(),
-                Value<int> sizeBytes = const Value.absent(),
-                Value<int> uploadedBytes = const Value.absent(),
-                Value<String> state = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalAttachmentsCompanion(
-                id: id,
-                opId: opId,
-                kind: kind,
-                path: path,
-                sha256: sha256,
-                sizeBytes: sizeBytes,
-                uploadedBytes: uploadedBytes,
-                state: state,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String opId,
-                required String kind,
-                required String path,
-                required String sha256,
-                required int sizeBytes,
-                Value<int> uploadedBytes = const Value.absent(),
-                required String state,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalAttachmentsCompanion.insert(
-                id: id,
-                opId: opId,
-                kind: kind,
-                path: path,
-                sha256: sha256,
-                sizeBytes: sizeBytes,
-                uploadedBytes: uploadedBytes,
-                state: state,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<LocalAttachments, LocalAttachment>(table),
-                  BaseReferences<
-                    _$RepresentativeDatabase,
-                    LocalAttachments,
-                    LocalAttachment
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $LocalAttachmentsProcessedTableManager =
-    ProcessedTableManager<
-      _$RepresentativeDatabase,
-      LocalAttachments,
-      LocalAttachment,
-      $LocalAttachmentsFilterComposer,
-      $LocalAttachmentsOrderingComposer,
-      $LocalAttachmentsAnnotationComposer,
-      $LocalAttachmentsCreateCompanionBuilder,
-      $LocalAttachmentsUpdateCompanionBuilder,
-      (
-        LocalAttachment,
-        BaseReferences<
-          _$RepresentativeDatabase,
-          LocalAttachments,
-          LocalAttachment
-        >,
-      ),
-      LocalAttachment,
-      PrefetchHooks Function()
-    >;
 
 class $RepresentativeDatabaseManager {
   final _$RepresentativeDatabase _db;

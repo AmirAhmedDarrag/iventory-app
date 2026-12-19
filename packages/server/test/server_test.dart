@@ -63,7 +63,7 @@ audit: audit,
 
   /// A caller that does not use the application's own client.
   Future<int> raw(String method, String path, List<int> body, {String? bearer}) async {
-    final http = HttpClient()..badCertificateCallback = (_, _, _) => true;
+    final http = HttpClient()..badCertificateCallback = (_, __, ___) => true;
     addTearDown(() => http.close(force: true));
     final request = await http.openUrl(method, Uri.parse('https://127.0.0.1:${offer().port}/api/v1$path'));
     if (bearer != null) request.headers.set('authorization', 'Bearer $bearer');
@@ -159,7 +159,7 @@ audit: audit,
   test('a challenge cannot be used twice', () async {
     final p = await pair();
     final http = HttpClient(context: SecurityContext(withTrustedRoots: false))
-      ..badCertificateCallback = (_, _, _) => true;
+      ..badCertificateCallback = (_, __, ___) => true;
     addTearDown(() => http.close(force: true));
     Future<(int, Map<String, Object?>)> call(String method, String path, [Object? body]) async {
       final request = await http.openUrl(method, Uri.parse('https://127.0.0.1:${server.port}$apiPrefix$path'));

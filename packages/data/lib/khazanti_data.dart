@@ -33,3 +33,4 @@ export 'src/settings.dart';
 export 'src/settlement.dart';
 export 'src/workbook.dart' show readWorkbook, writeWorkbook, CellOut, ColumnOut, Look, RowIn, SheetIn, SheetOut;
 export 'src/xlsx.dart';
+export 'src/sqlite_library.dart' show useBundledSqlite;

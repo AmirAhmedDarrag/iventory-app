@@ -23,7 +23,7 @@ class ApiClient {
     _http = HttpClient(context: SecurityContext(withTrustedRoots: false))
       ..connectionTimeout = const Duration(seconds: 4)
       // With no trusted roots every certificate arrives here to be judged.
-      ..badCertificateCallback = (certificate, _, _) {
+      ..badCertificateCallback = (certificate, _, __) {
         final matches = sha256.convert(certificate.der).toString() == fingerprint;
         if (!matches) _sawWrongCertificate = true;
         return matches;

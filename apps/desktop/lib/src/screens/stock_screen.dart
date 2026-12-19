@@ -472,7 +472,7 @@ class _ReceiveState extends ConsumerState<_ReceiveDialog> {
         await ref.services.inventory.receive(ref.actor,
             warehouseId: widget.warehouseId,
             supplierId: _supplier!,
-            lines: [for (final l in _lines) l.line, ?pending?.line]);
+            lines: [for (final l in _lines) l.line, if (pending != null) pending.line]);
       },
       children: [
         Choice<String>(
@@ -569,7 +569,7 @@ class _CountState extends ConsumerState<_CountDialog> {
       width: 520,
       saveLabel: s.postCount,
       onSave: () => ref.services.inventory.postCount(ref.actor, widget.countId, {
-        for (final MapEntry(key: id, value: c) in _fields.entries) id: ?whole(c),
+        for (final MapEntry(key: id, value: c) in _fields.entries) if (whole(c) != null) id: whole(c)!,
       }),
       children: [
         for (final l in widget.lines)

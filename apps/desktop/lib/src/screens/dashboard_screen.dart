@@ -75,7 +75,7 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
               final wide = box.maxWidth >= 760;
               // Two panels on one line, or one under the other.
               Widget pair(Widget? a, Widget? b, {int flexA = 1, int flexB = 1}) {
-                final both = [?a, ?b];
+                final both = [if (a != null) a, if (b != null) b];
                 if (both.isEmpty) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(bottom: Space.m),
@@ -187,7 +187,6 @@ class _Waiting extends ConsumerWidget {
                 if (i > 0) const Divider(),
                 ListTile(
                   dense: true,
-                  minTileHeight: Sizes.tableRow,
                   leading: Icon(noticeIcon(n.kind), size: IconSize.normal),
                   title: Text(noticeText(s, n.kind)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -226,7 +225,7 @@ class _Trips extends ConsumerWidget {
                 ListTile(
                   dense: true,
                   title: Text(t.representative),
-                  subtitle: Text([code(t.trip.number), ?t.route].join(' · ')),
+                  subtitle: Text([code(t.trip.number), if (t.route != null) t.route!].join(' · ')),
                   trailing: tripBadge(s, TripStatus.parse(t.trip.status)),
                   onTap: () async {
                     await Navigator.push<void>(

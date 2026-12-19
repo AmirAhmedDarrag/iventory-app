@@ -445,7 +445,7 @@ WHERE m.product_id = ?2
               sourceId: number);
         }
         await log(actor, 'stock.received', 'receipt', number,
-            {'lines': lines.length, 'note': ?Repository.optional(note)});
+            {'lines': lines.length, if (Repository.optional(note) != null) 'note': Repository.optional(note)});
         return number;
       });
 

@@ -26,7 +26,7 @@ Future<List<int>> tablePdf({
   const scale = 2.0, margin = 28.0, rowHeight = 18.0, top = 74.0;
   final width = format.height, height = format.width;
   final perPage = ((height - top - margin) / rowHeight).floor() - 1;
-  final lines = [...rows, ?totals];
+  final lines = [...rows, if (totals != null) totals];
   final pages = max(1, (lines.length / perPage).ceil());
   final direction = rightToLeft ? TextDirection.rtl : TextDirection.ltr;
 

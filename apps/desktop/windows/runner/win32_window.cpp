@@ -201,7 +201,7 @@ Win32Window::MessageHandler(HWND hwnd,
 
     case WM_GETMINMAXINFO: {
       // The narrowest window the desktop layout is designed for.
-      const double scale = GetDpiForWindow(hwnd) / 96.0;
+      const double scale = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
       auto info = reinterpret_cast<MINMAXINFO*>(lparam);
       info->ptMinTrackSize.x = static_cast<LONG>(900 * scale);
       info->ptMinTrackSize.y = static_cast<LONG>(640 * scale);

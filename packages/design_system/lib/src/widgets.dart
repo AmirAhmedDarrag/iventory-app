@@ -114,7 +114,7 @@ class Panel extends StatelessWidget {
                 constraints: BoxConstraints(minHeight: trailing == null ? 40 : 48),
                 child: Row(children: [
                   Expanded(child: Text(title!, style: context.type.titleSmall)),
-                  ?trailing,
+                  if (trailing != null) trailing!,
                 ]),
               ),
             ),

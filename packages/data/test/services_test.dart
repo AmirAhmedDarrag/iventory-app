@@ -26,7 +26,9 @@ void main() {
   });
   tearDown(() async {
     await db.close();
-    directory.deleteSync(recursive: true);
+    // The background isolate is still tidying up the WAL files.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
 
   Future<Actor> owner() =>

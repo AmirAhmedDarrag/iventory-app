@@ -221,8 +221,8 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                                 flex: c.type == ReportType.text ? 2 : 1,
                                 numeric: c.type == ReportType.money || c.type == ReportType.number,
                                 sortBy: c.type == ReportType.money || c.type == ReportType.number
-                                    ? (r) => r[i] as int? ?? 0
-                                    : (r) => '${r[i] ?? ''}'),
+                                    ? (List<Object?> r) => ((r[i] as int?) ?? 0) as Comparable<Object?>
+                                    : (List<Object?> r) => '${r[i] ?? ''}' as Comparable<Object?>),
                         ],
                       ),
               ),

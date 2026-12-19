@@ -692,7 +692,7 @@ class FieldBook {
           'total': total,
           'paid': settled,
           'issuedAt': issuedAt,
-          'preparedId': ?office?.id,
+          if (office?.id != null) 'preparedId': office!.id,
           'items': items,
         });
         await db.setSetting('before:$invoiceId', '$before');
@@ -1117,7 +1117,7 @@ class FieldBook {
         "${customerId == null ? "UNION ALL SELECT 'expense', x.id, x.number, '', x.amount, x.spent_at, $state, $reason FROM local_expenses x " : ''}"
         "${customerId == null ? "UNION ALL SELECT 'settlement', x.id, ifnull((SELECT number FROM local_trips t WHERE t.id = x.trip_id), ''), '', x.actual_cash, x.submitted_at, $state, $reason FROM local_settlements x " : ''}"
         'ORDER BY at DESC',
-        [?customerId]);
+        [if (customerId != null) customerId]);
     return [
       for (final r in rows)
         (

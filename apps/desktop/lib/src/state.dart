@@ -15,7 +15,7 @@ final servicesProvider = FutureProvider<Services>((ref) async {
   final theme = await services.settings.read(themeSettingKey);
   if (theme != null) ref.read(themeModeProvider.notifier).set(ThemeMode.values.byName(theme));
   return services;
-}, retry: (_, _) => null);
+});
 
 final hasUsersProvider =
     FutureProvider<bool>((ref) async => (await ref.watch(servicesProvider.future)).accounts.hasUsers());

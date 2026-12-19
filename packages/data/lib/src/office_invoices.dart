@@ -230,7 +230,7 @@ class OfficeInvoices extends Repository {
         await finance.cash(actor, method == 'cash' ? await finance.mainBox() : await finance.bankBox(), received,
             voucher: 'receipt', number: number, sourceType: 'invoice', sourceId: id);
         await log(actor, 'invoice.sold', 'invoice', id,
-            {'total': totals.total, 'reference': ?Repository.optional(reference)});
+            {'total': totals.total, if (Repository.optional(reference) != null) 'reference': Repository.optional(reference)});
         return id;
       });
 

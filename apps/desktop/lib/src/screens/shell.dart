@@ -77,7 +77,7 @@ class _ShellState extends ConsumerState<Shell> {
       };
 
   Route<void> _route(DeskPlace place) =>
-      PageRouteBuilder(transitionDuration: Duration.zero, pageBuilder: (_, _, _) => _page(place));
+      PageRouteBuilder(transitionDuration: Duration.zero, pageBuilder: (_, __, ___) => _page(place));
 
   @override
   Widget build(BuildContext context) {

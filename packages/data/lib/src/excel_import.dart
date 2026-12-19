@@ -402,7 +402,7 @@ class _Run {
       for (final row in source.rows.skip(1)) {
         final cells = {
           for (final MapEntry(key: i, value: key) in columns.entries)
-            if (i < row.cells.length) key: ?row.cells[i]
+            if (i < row.cells.length && row.cells[i] != null) key: row.cells[i]!
         };
         if (cells.isEmpty) continue;
         final read = _Row(sheet, row.number, cells);
@@ -878,7 +878,7 @@ class _Run {
           ..spoil(row.text('code'))
           ..spoil(row.text('name'));
       } else {
-        _customers.add(saved.id, {?row.text('code'), ?row.text('name')}.map(_key).toSet());
+        _customers.add(saved.id, [row.text('code'), row.text('name')].whereType<String>().map(_key).toSet());
         _count(row.sheet, added: saved.created ? 1 : 0, updated: saved.created ? 0 : 1);
       }
       _passed(1);

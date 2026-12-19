@@ -52,7 +52,7 @@ class SalesChart extends StatelessWidget {
                                 ? k.rule
                                 : i == days.length - 1
                                     ? k.action
-                                    : k.action.withValues(alpha: .45),
+                                    : k.action.withOpacity(.45),
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                           ),
                         ),

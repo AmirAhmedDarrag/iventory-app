@@ -126,7 +126,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
           load: () => ref.services.customers.list(search: _search, includeArchived: _archived),
           builder: (context, customers, _) => LedgerTable<CustomerSummary>(
             rows: customers,
-            onTap: may ? _edit : _statement,
+            onTap: (summary) => may ? _edit(summary) : _statement(summary),
             empty: _search.isNotEmpty
                 ? EmptyState(icon: Icons.search_off, message: s.noMatches, hint: s.noMatchesHint)
                 : EmptyState(icon: Icons.storefront_outlined, message: s.noCustomers, hint: s.noCustomersHint),

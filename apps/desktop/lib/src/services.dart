@@ -23,7 +23,7 @@ abstract interface class SecretStore {
 class KeychainStore implements SecretStore {
   // The data protection keychain needs a signing team; the login keychain does not.
   static const _storage =
-      FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
+      FlutterSecureStorage();
 
   @override
   Future<String?> read(String key) => _storage.read(key: key);
@@ -206,7 +206,9 @@ class Services {
       serverError = e.message;
       return;
     }
-    if (advertise) await _advertise();
+    // Windows 7 has no DNS service discovery, so there the phones are paired by
+    // the code and the address, which always work.
+    if (advertise && !Platform.isWindows) await _advertise();
   }
 
   /// Lets phones find the desktop again after its address changes. Pairing and
@@ -215,7 +217,7 @@ class Services {
     try {
       final broadcast = BonsoirBroadcast(
           service: BonsoirService(name: 'Khazanti', type: serviceType, port: server!.port));
-      await broadcast.initialize();
+      await broadcast.ready;
       await broadcast.start();
       _broadcast = broadcast;
     } catch (error, stack) {

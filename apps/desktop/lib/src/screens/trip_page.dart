@@ -177,7 +177,7 @@ class _TripPageState extends ConsumerState<TripPage> {
                     h.handover.confirmation == Confirmation.paperSignature.code
                         ? s.paperSignature
                         : s.adminOverride,
-                    ?h.handover.confirmationNote,
+                    if (h.handover.confirmationNote != null) h.handover.confirmationNote!,
                   ].join(' · ')),
             for (final c in data.confirmations)
               _Event(
@@ -192,7 +192,7 @@ class _TripPageState extends ConsumerState<TripPage> {
     return DeskPage(
       title: data.summary.representative,
       badge: tripBadge(s, status),
-      note: [code(trip.number), code(trip.scheduledDate), data.summary.warehouse, ?data.summary.route].join(' · '),
+      note: [code(trip.number), code(trip.scheduledDate), data.summary.warehouse, if (data.summary.route != null) data.summary.route!].join(' · '),
       actions: [
         if (status == TripStatus.planned || status == TripStatus.loading)
           TextButton(

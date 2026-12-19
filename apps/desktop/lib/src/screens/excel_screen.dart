@@ -148,7 +148,7 @@ class ExcelScreenState extends ConsumerState<ExcelScreen> {
     final report = _report;
     return PopScope(
       canPop: !_busy && !_entered,
-      onPopInvokedWithResult: (popped, _) {
+      onPopInvoked: (popped) {
         if (!popped && !_busy) Navigator.pop(context, _entered);
       },
       child: DeskPage(
@@ -196,7 +196,7 @@ class ExcelScreenState extends ConsumerState<ExcelScreen> {
                     padding: const EdgeInsets.only(top: Space.m),
                     child: ValueListenableBuilder(
                         valueListenable: _progress,
-                        builder: (_, done, _) =>
+                        builder: (_, done, __) =>
                             LinearProgressIndicator(value: done == 0 ? null : done, semanticsLabel: s.navExcel)),
                   ),
                 ErrorText(_error),

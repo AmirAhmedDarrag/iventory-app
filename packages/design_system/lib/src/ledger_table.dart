@@ -163,7 +163,7 @@ class _LedgerTableState<T> extends State<LedgerTable<T>> {
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           heading,
           for (var i = 0; i < rows.length; i++) row(context, i),
-          ?totals,
+          if (totals != null) totals,
         ]);
       } else {
         body = Column(children: [
@@ -172,7 +172,7 @@ class _LedgerTableState<T> extends State<LedgerTable<T>> {
               child: Scrollbar(
                   controller: _down,
                   child: ListView.builder(controller: _down, itemCount: rows.length, itemBuilder: row))),
-          ?totals,
+          if (totals != null) totals,
         ]);
       }
 
@@ -188,7 +188,7 @@ class _LedgerTableState<T> extends State<LedgerTable<T>> {
             width: width,
             child: CustomPaint(
               foregroundPainter:
-                  columns.length > 2 ? _Margin(widths.first, k.action.withValues(alpha: .35), Directionality.of(context)) : null,
+                  columns.length > 2 ? _Margin(widths.first, k.action.withOpacity(.35), Directionality.of(context)) : null,
               child: DefaultTextStyle.merge(style: context.type.bodyMedium, child: body),
             ),
           ),
