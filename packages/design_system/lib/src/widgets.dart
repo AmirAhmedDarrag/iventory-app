@@ -250,7 +250,9 @@ class FactRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: context.k.rule))),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+        // Both texts share one style, so the top is the baseline; a dialog of Flutter 3.19
+        // measures its content and cannot do that with baseline alignment.
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Both may wrap; the shorter one gives its room to the other.
           Flexible(
               flex: label.length.clamp(1, 60),
