@@ -243,6 +243,12 @@ void main() {
     await waitFor(find.text(s.serverRunning));
     await tester.pumpAndSettle();
     await services.close();
-    directory.deleteSync(recursive: true);
+    // The background isolate may still hold the file for a moment on Windows.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    try {
+      directory.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Left in the temporary folder; the run does not depend on it.
+    }
   });
 }
