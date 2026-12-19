@@ -11,6 +11,7 @@ const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
 
 /// Real TLS on the loopback interface, driven by the same client the phone uses.
 void main() {
+  useBundledSqlite();
   late DesktopDatabase db;
   late DeviceRegistry devices;
   late Accounts accounts;

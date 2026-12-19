@@ -7,6 +7,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
+  useBundledSqlite();
   late DesktopDatabase db;
   late Reports reports;
   late Actor owner;

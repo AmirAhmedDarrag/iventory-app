@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
 
 void main() {
+  useBundledSqlite();
   late Directory directory;
   late File file;
   late DesktopDatabase db;

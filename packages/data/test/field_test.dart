@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 /// The desktop loads a representative, the phone takes the snapshot (through
 /// JSON, as over the network) and works on its own.
 void main() {
+  useBundledSqlite();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late DesktopDatabase central;
   late RepresentativeDatabase local;

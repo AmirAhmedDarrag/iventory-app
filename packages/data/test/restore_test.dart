@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 /// A backup made on one computer and restored on another, in separate folders
 /// with different machine keys.
 void main() {
+  useBundledSqlite();
   late Directory old, fresh;
   const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
 

@@ -3,6 +3,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:test/test.dart';
 
 void main() {
+  useBundledSqlite();
   late DesktopDatabase db;
   late Catalog catalog;
   late Inventory inventory;

@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 /// The integrity rules the database enforces on its own.
 void main() {
+  useBundledSqlite();
   late DesktopDatabase db;
 
   setUp(() async {
