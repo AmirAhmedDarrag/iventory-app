@@ -112,28 +112,60 @@ jobs:
           flutter build windows --release
           if ($LASTEXITCODE) { exit 1 }
           Copy-Item $env:KHAZANTI_SQLITE build/windows/x64/runner/Release/khazanti_sqlite3.dll
-          # The C++ runtime goes beside the program: a new Windows may not have it.
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
-          Copy-Item "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\vcruntime140*.dll" build/windows/x64/runner/Release
+          # Flutter draws through Direct3D and compiles its shaders with this file. A
+          # Windows 7 without updates does not have it (it comes with KB4019990), so
+          # the copy Microsoft gives out for this purpose goes beside the program.
+          $d3d = "${env:ProgramFiles(x86)}\Windows Kits\10\Redist\D3D\x64\d3dcompiler_47.dll"
+          if (-not (Test-Path $d3d)) { throw "not found: $d3d" }
+          Copy-Item $d3d build/windows/x64/runner/Release
+          # No C++ runtime files here: the runtime is inside the program (/MT, see
+          # windows/CMakeLists.txt). The check below fails if a file still asks for it.
           Get-ChildItem build/windows/x64/runner/Release | Format-Table Name, Length
 
-      # Windows 7 is not here to try the program on. This lists what each file asks
-      # of Windows, and fails on a call that only Windows 8 or 10 has.
+      # Windows 7 is not here to try the program on. This reads what every file asks
+      # of Windows when it is opened, and fails on anything a Windows 7 SP1 without
+      # updates does not have: a runtime that must be installed, a library it lacks,
+      # or a call that only Windows 8 or 10 has. Libraries bound on first use
+      # ("delay load") are listed but not judged.
       - name: Windows 7 check
         if: ${{ !cancelled() }}
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
           $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
-          $new = 'GetSystemTimePreciseAsFileTime','WaitOnAddress','WakeByAddressSingle','WakeByAddressAll','SetThreadDescription','GetThreadDescription','GetDpiForWindow','GetDpiForSystem','SetProcessDpiAwarenessContext','EnableNonClientDpiScaling','AreDpiAwarenessContextsEqual','GetSystemMetricsForDpi','AdjustWindowRectExForDpi','GetDpiAwarenessContextForWindow','CreateFile2','GetOverlappedResultEx','PathCchCanonicalize','DiscardVirtualMemory','SetThreadpoolTimerEx','GetCurrentPackageFamilyName','GetPackagesByPackageFamily','api-ms-win-core-synch-l1-2-0','api-ms-win-core-winrt','api-ms-win-core-psm','ext-ms-win'
-          $bad = @()
-          foreach ($file in Get-ChildItem apps/desktop/build -Recurse -Include *.dll, Khazanti.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*Release*' -and $_.FullName -like '*runner*' }) {
-            $imports = & $dumpbin /nologo /imports $file.FullName | Out-String
-            $found = $new | Where-Object { $imports -match [regex]::Escape($_) }
-            Write-Host ("{0,-40} {1}" -f $file.Name, ($(if ($found) { 'NEEDS: ' + ($found -join ', ') } else { 'ok' })))
-            if ($found) { $bad += $file.Name }
+          $folder = 'apps/desktop/build/windows/x64/runner/Release'
+          $files = @(Get-ChildItem $folder -Recurse -Include *.dll, *.exe)
+          if (-not $files) { throw "nothing to check in $folder" }
+          $shipped = $files | ForEach-Object { $_.BaseName.ToLower() }
+          $system = 'kernel32','user32','gdi32','advapi32','shell32','ole32','oleaut32','shlwapi','comctl32','comdlg32','dwmapi','uxtheme','imm32','winmm','ws2_32','mswsock','iphlpapi','crypt32','bcrypt','ncrypt','dbghelp','psapi','version','rpcrt4','secur32','userenv','powrprof','dnsapi','dxgi','d3d9','d3d11','dwrite','usp10','oleacc','uiautomationcore','setupapi','cfgmgr32','netapi32','winhttp','credui','propsys','gdiplus','msimg32','wtsapi32','winspool.drv','fontsub','d2d1','d3d10','d3d10_1','dxva2','windowscodecs','xmllite','urlmon','wininet','wsock32','wldap32','normaliz','mpr','avrt','hid','wintrust','cryptbase','sspicli','bcryptprimitives','opengl32','msvcrt','ntdll'
+          # The only "api-ms-win" names Windows 7 knows.
+          $sets = '^api-ms-win-(core-(console|datetime|debug|delayload|errorhandling|fibers|file|handle|heap|interlocked|io|libraryloader|localization|localregistry|memory|misc|namedpipe|processenvironment|processthreads|profile|rtlsupport|string|synch|sysinfo|threadpool|ums|util|xstate)|security-(base|lsalookup|sddl)|service-(core|management|winsvc))-l1-1-0$'
+          $runtime = '^(api-ms-win-crt-|ucrtbase|vcruntime|msvcp|concrt|vccorlib)'
+          # Calls that came with Windows 8 or 10, or with an update to Windows 7.
+          $new = 'GetSystemTimePreciseAsFileTime','WaitOnAddress','WakeByAddress\w+','SetThreadDescription','GetThreadDescription','GetDpiFor\w+','SetProcessDpiAwareness\w*','GetProcessDpiAwareness','GetScaleFactorForMonitor','EnableNonClientDpiScaling','AreDpiAwarenessContextsEqual','GetSystemMetricsForDpi','SystemParametersInfoForDpi','AdjustWindowRectExForDpi','Get\w*DpiAwarenessContext\w*','CreateFile2','CopyFile2','GetOverlappedResultEx','PathCch\w+','DiscardVirtualMemory','PrefetchVirtualMemory','VirtualAlloc2','MapViewOfFile3','\w+FromApp','SetThreadpoolTimerEx','SetThreadpoolWaitEx','GetCurrentPackage\w+','GetPackages\w+','GetAppContainer\w+','DnsService\w+','SetDefaultDllDirectories','AddDllDirectory','RemoveDllDirectory','GetCurrentThreadStackLimits','GetFirmwareType','\w+ProcessMitigationPolicy','CreateDXGIFactory2','DCompositionCreate\w+','GetPointer\w+','RegisterPointer\w+','EnableMouseInPointer','CompareObjectHandles','IsWow64Process2','GetTempPath2\w','QueryInterruptTime\w*','QueryUnbiasedInterruptTimePrecise','Ro(Initialize|Uninitialize|GetActivationFactory|ActivateInstance|OriginateError\w*)','Windows(Create|Delete|Get)String\w*','Co(Increment|Decrement)MTAUsage','BCryptKeyDerivation','ProcessPrng','\w+SynchronizationBarrier','GetUserDefaultGeoName'
+          $calls = '(?m)\s(' + ($new -join '|') + ')\s*$'
+          $bad = 0
+          foreach ($file in $files) {
+            $hard = @(); $late = @(); $list = $null
+            foreach ($line in (& $dumpbin /nologo /dependents $file.FullName)) {
+              if ($line -match 'delay load dependencies') { $list = 'late' }
+              elseif ($line -match 'following dependencies') { $list = 'hard' }
+              elseif ($line -match '^\s+Summary') { $list = $null }
+              elseif ($list -and $line -match '^\s+(\S+)\s*$') {
+                $name = $Matches[1].ToLower() -replace '\.dll$', ''
+                if ($list -eq 'hard') { $hard += $name } else { $late += $name }
+              }
+            }
+            $imports = ((& $dumpbin /nologo /imports $file.FullName | Out-String) -split 'following delay load imports')[0]
+            $problems = @()
+            $problems += @($hard | Where-Object { $_ -match $runtime } | ForEach-Object { "runtime to install: $_" })
+            $problems += @($hard | Where-Object { $_ -notmatch $runtime -and $_ -notin $system -and $_ -notin $shipped -and $_ -notmatch $sets } | ForEach-Object { "not in Windows 7: $_" })
+            $problems += @([regex]::Matches($imports, $calls) | ForEach-Object { "newer call: $($_.Groups[1].Value)" } | Select-Object -Unique)
+            Write-Host ("{0,-42} {1}" -f $file.Name, ($(if ($problems) { 'NOT FOR WINDOWS 7' } else { 'ok' })))
+            Write-Host "    opens with: $($hard -join ', ')"
+            if ($late) { Write-Host "    on first use: $($late -join ', ')" }
+            foreach ($problem in $problems) { Write-Host "    $problem"; $bad++ }
           }
-          if ($bad) { Write-Warning "Not for Windows 7: $bad" }
+          if ($bad) { Write-Error "$bad things a Windows 7 without updates does not have"; exit 1 }
 
       - name: Installer
         id: installer
@@ -147,7 +179,12 @@ jobs:
           if (-not (Test-Path $iscc)) { throw 'Inno Setup 6.2.2 was not installed' }
           & $iscc "/DVersion=$version" "/DSource=$PWD\build\windows\x64\runner\Release" "/DOutput=$env:RUNNER_TEMP\installer" windows\installer\khazanti.iss
           if ($LASTEXITCODE) { exit 1 }
-          Get-FileHash "$env:RUNNER_TEMP\installer\*.exe" | Format-List
+          # The same files without an installer: unpack the folder anywhere and open
+          # Khazanti.exe. Nothing is written to Program Files or the registry.
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\portable" | Out-Null
+          Copy-Item build\windows\x64\runner\Release "$env:RUNNER_TEMP\portable\Khazanti" -Recurse
+          Compress-Archive "$env:RUNNER_TEMP\portable\Khazanti" "$env:RUNNER_TEMP\installer\khazanti-desktop-$version-windows-portable.zip"
+          Get-FileHash "$env:RUNNER_TEMP\installer\*" | Format-List
 
       - name: Install, open, open again, uninstall
         if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
@@ -182,13 +219,23 @@ jobs:
           if (Test-Path $program) { throw 'the program is still there after uninstalling' }
           if (-not (Test-Path "$env:APPDATA\Khazanti\Khazanti\khazanti.db")) { throw 'uninstalling erased the data' }
 
+      - name: Portable copy opens
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        run: |
+          Expand-Archive (Get-ChildItem "$env:RUNNER_TEMP\installer\*.zip").FullName "$env:RUNNER_TEMP\unpacked"
+          $program = Start-Process "$env:RUNNER_TEMP\unpacked\Khazanti\Khazanti.exe" -PassThru
+          Start-Sleep 20
+          if ($program.HasExited) { throw "the program closed with $($program.ExitCode)" }
+          Stop-Process -Id $program.Id
+
       - name: Collect pictures
         if: ${{ !cancelled() }}
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pictures" | Out-Null
           Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter 'khazanti-*.png' | Copy-Item -Destination "$env:RUNNER_TEMP\pictures"
 
-      # A draft release keeps the installer when the artifact storage is full. It is not published.
+      # A draft release keeps the installer and the portable copy when the artifact
+      # storage is full. It is not published.
       - name: Keep the installer in a draft release
         if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
         env:
@@ -196,13 +243,13 @@ jobs:
         run: |
           $version = (Select-String -Path apps/desktop/pubspec.yaml -Pattern '^version: ([0-9.+]+)').Matches[0].Groups[1].Value
           $tag = "windows-$version-run$env:GITHUB_RUN_NUMBER"
-          gh release create $tag (Get-ChildItem "$env:RUNNER_TEMP\installer\*.exe").FullName --draft --title "Windows desktop $version" --notes "Installer built by GitHub, not published." --target $env:GITHUB_SHA
+          gh release create $tag (Get-ChildItem "$env:RUNNER_TEMP\installer\*").FullName --draft --title "Windows desktop $version" --notes "Installer and portable copy built by GitHub, not published." --target $env:GITHUB_SHA
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
         with:
           name: khazanti-windows-setup
-          path: ${{ runner.temp }}/installer/*.exe
+          path: ${{ runner.temp }}/installer/*
           if-no-files-found: error
           retention-days: 7
 

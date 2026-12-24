@@ -29,6 +29,17 @@ set(CMAKE_SHARED_LINKER_FLAGS_PROFILE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE}")
 set(CMAKE_C_FLAGS_PROFILE "${CMAKE_C_FLAGS_RELEASE}")
 set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 
+# The C and C++ runtime is built into the program and into every plugin (/MT in
+# place of /MD). A Windows 7 without updates has no Universal C Runtime, and this
+# way nothing has to be installed on it: no KB2999226, no Visual C++ package.
+foreach(flags
+    CMAKE_C_FLAGS CMAKE_C_FLAGS_DEBUG CMAKE_C_FLAGS_RELEASE CMAKE_C_FLAGS_PROFILE
+    CMAKE_CXX_FLAGS CMAKE_CXX_FLAGS_DEBUG CMAKE_CXX_FLAGS_RELEASE CMAKE_CXX_FLAGS_PROFILE)
+  if(DEFINED ${flags})
+    string(REPLACE "/MD" "/MT" ${flags} "${${flags}}")
+  endif()
+endforeach()
+
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
@@ -56,6 +67,15 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+
+# The Bonjour plugin calls DnsServiceBrowse and its relatives, which only Windows 10
+# has. Bound at start, they stop Windows 7 from opening the program at all. Bound on
+# first use they are never looked for: the program does not advertise on Windows.
+if(TARGET bonsoir_windows_plugin)
+  target_link_libraries(bonsoir_windows_plugin PRIVATE delayimp)
+  set_property(TARGET bonsoir_windows_plugin APPEND_STRING PROPERTY
+    LINK_FLAGS " /DELAYLOAD:dnsapi.dll")
+endif()
 
 
 # === Installation ===
