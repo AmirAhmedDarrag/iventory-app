@@ -50,6 +50,7 @@ Control sizes follow the platform: 40 with a mouse, 48 with a finger.
 | `EmptyState` | nothing here | what belongs here and how to add it |
 | `Waiting` | loading | appears only after a moment, so quick loads do not flicker |
 | `SearchField` | filter while typing | has its own clear button |
+| `FindField<T>` | one of many, by typing | lists nothing before the first letter; Enter takes the first, arrows move; may offer to add what was typed |
 | `PasswordField` | secrets | reveal button |
 | `Picker<T>` | one of many | a long list opens with a search box |
 | `Segments<T>` | two to five views | |

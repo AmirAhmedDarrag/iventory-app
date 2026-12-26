@@ -2,6 +2,20 @@
 
 ## Unreleased
 ### Added
+- **1.4.0 of the desktop** (Windows 7 line).
+- Sale, purchase and trip invoices open on a full page. Customers, suppliers and products are found by typing a letter, the code or the barcode; nothing is listed before that. Enter adds the first match, then the quantity, then the next product. A new customer, supplier or product can be added from the same field.
+- A line sold below its average cost is marked and named at the foot of the invoice. The invoice can still be completed. A product's own minimum sale price, where one is set, still refuses.
+- The unit on an invoice line is chosen from a list, and the product's units can be changed from there, also after goods have moved. Changing the base unit keeps the stock's number. Old invoices stay as written.
+- A purchase can be paid, whole or in part, as it is entered.
+- Customer and supplier statements in two forms: every product with its quantity and price, or invoice values only; for any period, printed or sent.
+- Suppliers have an account: goods received, payments and an opening balance.
+- The cash page tells apart money from and to a customer, from and to a supplier, and general receipt and payment vouchers for petty cash.
+- Under the warehouses, "Product movement": who bought a product, how much and at what price, each customer's invoices for it, and every movement; and "Product valuation": what it cost on each purchase, its average, lowest, highest and last cost, and what is held of it worth.
+- A "New" button above the navigation, with F2 to F8, for what is entered all day; the same as large buttons on the first page, with one field that finds any customer, supplier or product.
+- The desktop database moves to version 4 by itself, after copying the old one. Earlier versions of the desktop cannot open it afterwards.
+- Two pages under the dashboard, "Purchases" and "Sales": totals, today, average, a chart, top suppliers or customers, top products and the papers themselves, for the last 7 days, this month or this year. Purchases are goods received from suppliers, at cost. A purchases report joins the others.
+- One shop can be a customer and a supplier under one name. Goods can be received from any customer and sold to any supplier, and a shop entered twice can be joined into one. Suppliers have their own list on the customers page.
+- Everything entered can be edited and deleted: what was never used is deleted for good, what has records, or may be on a paired phone, is archived (people are suspended) and can come back. Supplier receipts, office sales, receipt vouchers, expense amounts and opening balances are corrected by reversing the old one; the correct one gets a new number on the same date. Planned trips can be changed until loading is requested. Records made on a representative's phone can only be cancelled.
 - **1.3.1 of the desktop and the representative app.**
 - Selling on account is always allowed: the customer's credit limit and the representative's "may sell on credit" switch are gone. A new sale starts as all on account, and the representative's sale starts with nothing paid.
 - Payment by e-wallet (Vodafone, Etisalat or Orange Cash) and InstaPay, beside cash and bank transfer, with its reference. They go into the bank box.
@@ -46,5 +60,8 @@
 - Brand guideline for Khazanti · خزانتي with logo mark and lockups.
 
 ### Changed
+- Office invoices, sold or prepared for a trip, end in three lines only: invoice value, previous balance, total due. What was paid on the spot is written with the invoice's details at the top. The phone's own receipt is unchanged.
+- The navigation begins with the day's work; what is set up once is folded under "Administration". The first page is called "Home", and products are «الأصناف» in Arabic.
+- Searching ignores hamza, ta marbuta and vowel marks, and reads Arabic digits.
 - Replaced the default Flutter README and removed the Flutter template.
 - The product is named Khazanti · خزانتي (was Makhzora); dark green is the main colour.

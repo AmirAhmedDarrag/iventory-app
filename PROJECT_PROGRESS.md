@@ -29,7 +29,7 @@
 - [x] PDF receipts for collections and returns (phone) and vouchers (desktop)
 - [x] Device code, signed licence and revocation, checked offline against built-in public keys (Phase 8)
 - [x] Desktop enforcement: shut without a running licence, device binding, clock rollback, phone limit
-- [x] Sixteen reports with date ranges, sales chart, Excel and PDF export (Phase 9)
+- [x] Seventeen reports with date ranges, sales chart, Excel and PDF export (Phase 9)
 - [x] Restore screen (also on a new computer), photos inside backups, fallback when the backup folder is missing
 - [x] Notifications bell
 - [x] Office invoices: prepared for a trip or sold to any customer, A4 printing, business heading and logo
@@ -37,12 +37,14 @@
 - [x] Google Play folder and first App Bundle of the representative app
 - [x] Demo of the representative app with sample data, without a desktop
 - [x] Recovering the owner's sign-in through the product owner
+- [x] Full-page invoices, statements in two forms, supplier accounts, six kinds of vouchers, product movement and valuation, simpler navigation and first page (desktop, unreleased)
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 66, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+`flutter analyze` clean · tests: data 96, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
 
 ### Not done or not verified
+- The unreleased desktop work was tried on sample data on macOS only: not on the owner's data, and not on Windows. The representative app cannot be built on the `windows7` branch, so its one changed line was not tested.
 - **Google Play review:** the demo gives a reviewer a way in; whether Google accepts it is not known until the bundle is submitted.
 - Recovering the owner's sign-in needs both applications at 1.2.0. Scanning its QR with a camera and choosing the answer through the file dialog were not tried.
 - The Excel template was opened by macOS's own preview, not by Microsoft Excel. The Play bundle has not been uploaded. Desktop 1.2.0 has not been opened on data made by a real 1.0.0 installation; the upgrade is covered by a test.

@@ -44,6 +44,8 @@ class ProductInput {
   final List<UnitInput> units;
 }
 
+/// Units run from the base one up.
+typedef InvoiceProduct = ({Product product, List<ProductUnitDetail> units});
 typedef ProductUnitDetail = ({ProductUnit unit, Unit kind, int? salePrice, int? minSalePrice});
 
 /// A product as a list shows it: [price] is for one [unit], and [available] is
@@ -82,6 +84,16 @@ class Catalog extends Repository {
 
   Future<List<Unit>> units() => (db.select(db.units)..orderBy([(u) => OrderingTerm.asc(u.nameAr)])).get();
 
+  /// Refused while any product is counted or sold in it, even one archived.
+  Future<void> removeUnit(Actor actor, String id) => change(actor, Permission.catalogManage, () async {
+        if (!await deleteUnused(() async {
+          await (db.delete(db.units)..where((u) => u.id.equals(id))).go();
+        })) {
+          throw const RecordException(RecordError.inUse, 'unit');
+        }
+        await log(actor, 'unit.deleted', 'unit', id);
+      });
+
   Future<String> saveCategory(Actor actor, String name, {String? id}) =>
       change(actor, Permission.catalogManage, () async {
         final old = id;
@@ -115,12 +127,35 @@ class Catalog extends Repository {
         return fresh;
       });
 
+  /// Its products stay, without a category.
+  Future<void> removeCategory(Actor actor, String id) => change(actor, Permission.catalogManage, () async {
+        await (db.update(db.products)..where((p) => p.categoryId.equals(id)))
+            .write(ProductsCompanion(categoryId: const Value(null), updatedAt: Value(now)));
+        await (db.update(db.categories)..where((c) => c.parentId.equals(id)))
+            .write(CategoriesCompanion(parentId: const Value(null), updatedAt: Value(now)));
+        await (db.delete(db.categories)..where((c) => c.id.equals(id))).go();
+        await log(actor, 'category.deleted', 'category', id);
+      });
+
+  /// Its products stay, without a brand.
+  Future<void> removeBrand(Actor actor, String id) => change(actor, Permission.catalogManage, () async {
+        await (db.update(db.products)..where((p) => p.brandId.equals(id)))
+            .write(ProductsCompanion(brandId: const Value(null), updatedAt: Value(now)));
+        await (db.delete(db.brands)..where((b) => b.id.equals(id))).go();
+        await log(actor, 'brand.deleted', 'brand', id);
+      });
+
   Future<List<Category>> categories() =>
       (db.select(db.categories)..orderBy([(c) => OrderingTerm.asc(c.nameAr)])).get();
   Future<List<Brand>> brands() => (db.select(db.brands)..orderBy([(b) => OrderingTerm.asc(b.nameAr)])).get();
 
   /// Creates a product, or updates the one with [id].
-  Future<String> saveProduct(Actor actor, ProductInput input, {String? id}) =>
+  ///
+  /// Stock is counted in the base unit. With [changeUnits] another unit may take
+  /// its place, and the size of a larger one may change, after goods have moved:
+  /// the count stays the same number, and papers keep the units they were
+  /// written with.
+  Future<String> saveProduct(Actor actor, ProductInput input, {String? id, bool changeUnits = false}) =>
       change(actor, Permission.catalogManage, () async {
         final sku = Repository.need(input.sku, 'sku');
         final nameAr = Repository.need(input.nameAr, 'nameAr');
@@ -138,8 +173,7 @@ class Catalog extends Repository {
 
         final existing =
             id == null ? null : await (db.select(db.products)..where((p) => p.id.equals(id))).getSingle();
-        // Stock is counted in the base unit, so it cannot change once it exists.
-        if (existing != null && existing.baseUnitId != input.units.first.unitId) {
+        if (!changeUnits && existing != null && existing.baseUnitId != input.units.first.unitId) {
           throw const RecordException(RecordError.inUse, 'units');
         }
         final productId = id ?? newId();
@@ -166,18 +200,25 @@ class Catalog extends Repository {
         } else {
           await (db.update(db.products)..where((p) => p.id.equals(productId))).write(row);
         }
-        await _saveUnits(actor, productId, input.units);
+        await _saveUnits(actor, productId, input.units, changeUnits: changeUnits);
         await log(actor, existing == null ? 'product.created' : 'product.updated', 'product', productId);
         return productId;
       });
 
-  Future<void> _saveUnits(Actor actor, String productId, List<UnitInput> inputs) async {
+  Future<void> _saveUnits(Actor actor, String productId, List<UnitInput> inputs, {required bool changeUnits}) async {
     final current = await (db.select(db.productUnits)..where((u) => u.productId.equals(productId))).get();
     final byUnit = {for (final u in current) u.unitId: u};
+    // Units taken off the product stay in the database for old documents. First,
+    // so that another may take over the barcode.
+    final kept = {for (final u in inputs) u.unitId};
+    for (final removed in current.where((u) => !kept.contains(u.unitId))) {
+      await (db.update(db.productUnits)..where((u) => u.id.equals(removed.id)))
+          .write(ProductUnitsCompanion(archivedAt: Value(now), barcode: const Value(null), updatedAt: Value(now)));
+    }
     for (final input in inputs) {
       Repository.atLeast(input.factor, 1, 'factor');
-      final old = byUnit.remove(input.unitId);
-      if (old != null && old.factor != input.factor && await _hasMovements(productId)) {
+      final old = byUnit[input.unitId];
+      if (!changeUnits && old != null && old.factor != input.factor && await _hasMovements(productId)) {
         throw const RecordException(RecordError.inUse, 'factor');
       }
       final barcode = Repository.optional(input.barcode);
@@ -198,11 +239,6 @@ class Catalog extends Repository {
           ));
       await _setPrice(actor, unitRowId, 'sale', input.salePrice);
       await _setPrice(actor, unitRowId, 'min_sale', input.minSalePrice);
-    }
-    // Units taken off the product stay in the database for old documents.
-    for (final removed in byUnit.values) {
-      await (db.update(db.productUnits)..where((u) => u.id.equals(removed.id)))
-          .write(ProductUnitsCompanion(archivedAt: Value(now), barcode: const Value(null), updatedAt: Value(now)));
     }
   }
 
@@ -243,6 +279,27 @@ class Catalog extends Repository {
         await log(actor, archived ? 'product.archived' : 'product.restored', 'product', productId);
       });
 
+  /// Deletes a product nothing was ever done with; otherwise archives it.
+  Future<Removal> removeProduct(Actor actor, String id) => change(actor, Permission.catalogManage, () async {
+        final gone = !await phonesOut() &&
+            await deleteUnused(() async {
+              final units = db.selectOnly(db.productUnits)
+                ..addColumns([db.productUnits.id])
+                ..where(db.productUnits.productId.equals(id));
+              await (db.delete(db.customerPrices)..where((p) => p.productUnitId.isInQuery(units))).go();
+              await (db.delete(db.productPrices)..where((p) => p.productUnitId.isInQuery(units))).go();
+              await (db.delete(db.productUnits)..where((u) => u.productId.equals(id))).go();
+              await (db.delete(db.batches)..where((b) => b.productId.equals(id))).go();
+              await (db.delete(db.products)..where((p) => p.id.equals(id))).go();
+            });
+        if (!gone) {
+          await setArchived(actor, id, archived: true);
+          return Removal.archived;
+        }
+        await log(actor, 'product.deleted', 'product', id);
+        return Removal.deleted;
+      });
+
   /// Matches name, SKU or an exact barcode.
   Future<List<Product>> products({String search = '', bool includeArchived = false}) {
     final text = search.trim();
@@ -258,6 +315,41 @@ class Catalog extends Repository {
             ..where((u) => u.productId.equalsExp(p.id) & u.barcode.equals(text))));
     }
     return query.get();
+  }
+
+  /// The number after the last one used as a code, to offer for a new product.
+  Future<String> nextSku() async {
+    final row = await db.customSelect(
+        "SELECT max(CAST(sku AS INTEGER)) AS n FROM products WHERE sku NOT GLOB '*[^0-9]*' AND length(sku) BETWEEN 1 AND 9")
+        .getSingle();
+    return '${(row.read<int?>('n') ?? 1000) + 1}';
+  }
+
+  /// Every product that may be bought or sold, with its units and their prices,
+  /// to be searched as an invoice is written.
+  Future<List<InvoiceProduct>> forInvoices() async {
+    final units = <String, List<ProductUnitDetail>>{};
+    final prices = <String, Map<String, int>>{};
+    for (final p in await (db.select(db.productPrices)..where((p) => p.validTo.isNull())).get()) {
+      (prices[p.productUnitId] ??= {})[p.kind] = p.amount;
+    }
+    for (final row in await (db.select(db.productUnits)
+            .join([innerJoin(db.units, db.units.id.equalsExp(db.productUnits.unitId))])
+          ..where(db.productUnits.archivedAt.isNull())
+          ..orderBy([OrderingTerm.asc(db.productUnits.factor)]))
+        .get()) {
+      final unit = row.readTable(db.productUnits);
+      (units[unit.productId] ??= []).add((
+        unit: unit,
+        kind: row.readTable(db.units),
+        salePrice: prices[unit.id]?['sale'],
+        minSalePrice: prices[unit.id]?['min_sale'],
+      ));
+    }
+    return [
+      for (final p in await products())
+        if (p.status == 'active' && units.containsKey(p.id)) (product: p, units: units[p.id]!)
+    ];
   }
 
   /// [products] with their price and stock.

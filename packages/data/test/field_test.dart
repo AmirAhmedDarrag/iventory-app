@@ -254,6 +254,30 @@ void main() {
       expect(await finance.customerBalance(shop), 20000);
     });
 
+    test('a sale and a return from the phone are on the movement of the product and the account', () async {
+      final id = await phone.sell(customerId: shop, lines: [pieces(3)], paid: 1000);
+      await phone.takeReturn(
+          customerId: shop, invoiceId: id, lines: [(productId: tea, quantity: 1, reason: 'تالف', condition: 'damaged')]);
+      await send();
+      for (final item in await approvals.queue()) {
+        await approvals.approve(owner, item.incoming.operation.opId);
+      }
+      final moves = (await inventory.productMovement(tea))
+          .lines
+          .where((l) => l.entry == ProductEntry.sale || l.entry == ProductEntry.returned);
+      expect(moves.map((l) => (l.entry, l.party, l.by, l.change, l.value)), [
+        (ProductEntry.sale, 'بقالة النور', 'Ali', -3, 3420),
+        (ProductEntry.returned, 'بقالة النور', 'Ali', 1, 1140),
+      ]);
+      expect(moves.first.number, 'R1-D01-INV-000001');
+      final taker = takersOf(await inventory.productMovement(tea)).single;
+      expect((taker.quantity, taker.value), (2, 2280));
+      final account = await finance.customerStatement(shop);
+      expect(account.lines.map((l) => (l.entry, l.debit, l.credit, l.items.length)),
+          [(StatementEntry.opening, 20000, 0, 0), (StatementEntry.invoice, 3420, 1000, 1), (StatementEntry.returned, 0, 1140, 1)]);
+      expect(account.balance, await finance.customerBalance(shop));
+    });
+
     group('an invoice made out at the office', () {
       late OfficeInvoices office;
       late String officePiece, officeCarton, next;

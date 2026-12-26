@@ -26,7 +26,11 @@ Pages open by role: owner all; manager all but users and settings; accountant ap
 | First run | business name, line under it, logo, owner, recovery passphrase; or restore a backup | R S U |
 | Sign-in | growing lock after wrong passwords | R S U |
 | Recover sign-in | code for the product owner, answer by file or paste, new password | R S U (file dialog –) |
-| Dashboard | today's money, what waits, trips on the road, sales chart, best sellers, low stock, expiring | R S U |
+| New (every page) | sale, purchase, money from a customer, to a supplier, general vouchers; F2 to F8 | R S (keys –) |
+| Invoice page | sale, purchase or trip invoice, new or corrected: find by typing, units, below-cost notice, payment, three figures | R S U |
+| Home | find a customer, supplier or product; large buttons; today's money, cash, what is owed, what waits, trips on the road, sales chart, best sellers, low stock, expiring | R S U |
+| Purchases | goods received at cost: totals, chart, top suppliers and products, receipts to open and correct | R S U |
+| Sales | totals, collections, returns, chart, top customers and products, invoices to open | R S U |
 | Approvals · Pending | warnings, history, photos, approve, reject, ask, flag | R S U |
 | Approvals · Exceptions | resolve goods on rejected invoices | R S U |
 | Approvals · Incoming | all that phones sent; retry a conflict | R S U |
@@ -36,13 +40,16 @@ Pages open by role: owner all; manager all but users and settings; accountant ap
 | Stock | balances, receive, transfer, set aside, write off, count, movements, batches | R S U |
 | Finance · Cashboxes | balances and custody | R S U |
 | Finance · Invoices | search, detail, print, reverse; sell to any customer; heading and logo of invoices | R S U (logo picker –) |
+| Product movement | who bought it, each customer's invoices, every movement, period, print | R S U |
+| Product valuation | cost on each purchase, average, lowest, highest, last, value held | R S U |
+| Statement | customer or supplier, with products or values only, period, print | R S U |
 | Distribution · Trip invoices | prepare, edit, cancel, print one or all | R S U |
 | Enter from Excel | example workbook, check, enter; opened from the menu or from a page | R S U (file dialogs –) |
-| Finance · Vouchers | receipt and payment, print, reverse | R S U |
+| Finance · Vouchers | six kinds: from and to a customer, from and to a supplier, general in and out; print, correct, reverse | R S U |
 | Finance · Settlements | closed days | R S U |
-| Products | units, prices, barcode, batches, archive and restore | R S U |
-| Customers | credit limit, statement, opening balance, block, archive and restore | R S U |
-| Reports | sixteen, with range, Excel and PDF | R S U |
+| Products | units, prices, barcode, batches, edit, delete, archive and restore; categories, brands and units | R S U |
+| Customers and suppliers | two lists; one shop may be both; statement, opening balance, block, edit, delete, archive and restore | R S U |
+| Reports | seventeen, with range, Excel and PDF | R S U |
 | Team and phones | representatives, selling terms, pairing, suspend and revoke, office staff, new passwords | R S U |
 | Backup | make, choose folder, restore | R S U |
 | Audit log | search, integrity check | R S U |

@@ -7,6 +7,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'accounts.dart';
 import 'desktop_database.dart';
 import 'records.dart';
+import 'parties.dart';
 import 'payment.dart';
 
 typedef CashBox = ({String id, String kind, String? name, String? representative, int balance});
@@ -17,6 +18,21 @@ typedef InvoiceSummary = ({SalesInvoice invoice, String customer, String? repres
 
 /// [quantity] and [price] are in [unit], amounts in piasters.
 typedef InvoiceLine = ({String product, String unit, int quantity, int price, int discount, int total});
+
+/// What a [Voucher] is for. A customer's payment is a [Collection] and money
+/// spent is an [Expense]; both existed before and representatives send them too.
+enum VoucherKind {
+  customerOut('customer_out'),
+  supplierIn('supplier_in', incoming: true),
+  supplierOut('supplier_out'),
+  generalIn('general_in', incoming: true);
+
+  const VoucherKind(this.code, {this.incoming = false});
+  final String code;
+  final bool incoming;
+
+  static VoucherKind parse(String code) => values.firstWhere((k) => k.code == code);
+}
 
 class Finance extends Repository {
   Finance(super.db, super.audit, {super.clock});
@@ -120,7 +136,7 @@ class Finance extends Repository {
 
   /// A receipt voucher: a customer pays at the office or into the bank.
   Future<String> receive(Actor actor,
-          {required String customerId, required int amount, String method = 'cash', String? reference}) =>
+          {required String customerId, required int amount, String method = 'cash', String? reference, int? at}) =>
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final bank = Repository.optional(reference);
@@ -137,7 +153,7 @@ class Finance extends Repository {
             method: method,
             bankReference: Value(bank),
             status: 'posted',
-            collectedAt: now,
+            collectedAt: at ?? now,
             postedAt: Value(now)));
         await customerEntry(actor, customerId, -amount, type: 'collection', sourceType: 'collection', sourceId: id);
         await cash(actor, method == 'cash' ? await mainBox() : await bankBox(), amount,
@@ -146,8 +162,49 @@ class Finance extends Repository {
         return number;
       });
 
-  Future<List<ExpenseCategory>> categories() =>
-      (db.select(db.expenseCategories)..where((c) => c.archivedAt.isNull())).get();
+  /// Corrects a receipt voucher made at the office: a new one takes its place,
+  /// on the day of the old one, which is reversed. Returns the new number.
+  Future<String> replaceCollection(Actor actor, String id,
+          {required String customerId, required int amount, String method = 'cash', String? reference}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await (db.select(db.collections)..where((c) => c.id.equals(id))).getSingle();
+        if (old.status != 'posted' || old.representativeId != null) {
+          throw const RecordException(RecordError.inUse, 'collection');
+        }
+        // First in, then out: the box need not hold both.
+        final number = await receive(actor,
+            customerId: customerId, amount: amount, method: method, reference: reference, at: old.collectedAt);
+        await reverseCollection(actor, id, '→ $number');
+        return number;
+      });
+
+  Future<List<ExpenseCategory>> categories({bool includeArchived = false}) => (db.select(db.expenseCategories)
+        ..where((c) => includeArchived ? const Constant(true) : c.archivedAt.isNull())
+        ..orderBy([(c) => OrderingTerm.asc(c.nameAr)]))
+      .get();
+
+  /// Deletes a category nothing was paid for; otherwise archives it.
+  Future<Removal> removeCategory(Actor actor, String id) => change(actor, Permission.financeManage, () async {
+        final gone = !await phonesOut() &&
+            await deleteUnused(() async {
+              await (db.delete(db.expenseCategories)..where((c) => c.id.equals(id))).go();
+            });
+        if (!gone) {
+          await _categoryArchived(actor, id, true);
+          return Removal.archived;
+        }
+        await log(actor, 'finance.category_deleted', 'expense_category', id);
+        return Removal.deleted;
+      });
+
+  Future<void> restoreCategory(Actor actor, String id) =>
+      change(actor, Permission.financeManage, () => _categoryArchived(actor, id, false));
+
+  Future<void> _categoryArchived(Actor actor, String id, bool archived) async {
+    await (db.update(db.expenseCategories)..where((c) => c.id.equals(id)))
+        .write(ExpenseCategoriesCompanion(archivedAt: Value(archived ? now : null), updatedAt: Value(now)));
+    await log(actor, archived ? 'finance.category_archived' : 'finance.category_restored', 'expense_category', id);
+  }
 
   Future<String> saveCategory(Actor actor, String name, {String? id}) =>
       change(actor, Permission.financeManage, () async {
@@ -166,7 +223,7 @@ class Finance extends Repository {
       });
 
   /// Changes what an expense was for. The amount and the cash it moved stay as
-  /// they were; to change those, cancel it and pay again.
+  /// they were; [replaceExpense] changes those.
   Future<void> editExpense(Actor actor, String id, {required String categoryId, String? description}) =>
       change(actor, Permission.financeManage, () async {
         final expense = await (db.select(db.expenses)..where((e) => e.id.equals(id))).getSingle();
@@ -176,8 +233,23 @@ class Finance extends Repository {
         await log(actor, 'expense.updated', 'expense', id);
       });
 
+  /// Corrects the amount of an expense paid at the office: a new voucher takes
+  /// its place, on the day of the old one, which is reversed.
+  Future<String> replaceExpense(Actor actor, String id,
+          {required String categoryId, required int amount, String? description}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await (db.select(db.expenses)..where((e) => e.id.equals(id))).getSingle();
+        if (old.status != 'posted' || old.representativeId != null) {
+          throw const RecordException(RecordError.inUse, 'expense');
+        }
+        // Its money is back in the box before the right amount is paid.
+        await reverseExpense(actor, id, '→ ${formatHundredths(amount)}');
+        return pay(actor, categoryId: categoryId, amount: amount, description: description, at: old.spentAt);
+      });
+
   /// A payment voucher for an office expense. The box cannot go below zero.
-  Future<String> pay(Actor actor, {required String categoryId, required int amount, String? description}) =>
+  Future<String> pay(Actor actor,
+          {required String categoryId, required int amount, String? description, int? at}) =>
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final box = await mainBox();
@@ -190,10 +262,108 @@ class Finance extends Repository {
             amount: amount,
             description: Value(Repository.optional(description)),
             status: 'posted',
-            spentAt: now,
+            spentAt: at ?? now,
             postedAt: Value(now)));
         await cash(actor, box, -amount, voucher: 'payment', number: number, sourceType: 'expense', sourceId: id);
         await log(actor, 'finance.payment', 'expense', id, {'amount': amount});
+        return number;
+      });
+
+  // ---------------------------------------------------------------- Vouchers
+
+  Future<List<Voucher>> vouchers({int limit = 200}) => (db.select(db.vouchers)
+        ..orderBy([(v) => OrderingTerm.desc(v.paidAt)])
+        ..limit(limit))
+      .get();
+
+  /// Money paid to a customer, taken from or paid to a supplier, or received
+  /// for something of its own. [forId] is the customer, the supplier or the
+  /// category, by [kind]. No box can go below zero. Returns the number.
+  Future<String> voucher(Actor actor, VoucherKind kind,
+          {required String forId,
+          required int amount,
+          String method = 'cash',
+          String? reference,
+          String? description,
+          int? at}) =>
+      change(actor, Permission.financeManage, () async {
+        Repository.atLeast(amount, 1, 'amount');
+        final bank = Repository.optional(reference);
+        if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
+        if (method != 'cash' && bank == null) throw const RecordException(RecordError.required, 'reference');
+        final box = method == 'cash' ? await mainBox() : await bankBox();
+        if (!kind.incoming && await balance(box) < amount) {
+          throw const RecordException(RecordError.invalid, 'balance');
+        }
+        final supplier = kind == VoucherKind.supplierIn || kind == VoucherKind.supplierOut;
+        if (supplier) await asSupplier(actor, forId);
+        if (kind == VoucherKind.customerOut) await asCustomer(actor, forId);
+        final id = newId();
+        final number =
+            kind.incoming ? await nextNumber('receipt', 'RCV') : await nextNumber('payment', 'PAY');
+        await db.into(db.vouchers).insert(VouchersCompanion.insert(
+            id: id,
+            number: number,
+            kind: kind.code,
+            customerId: Value(kind == VoucherKind.customerOut ? forId : null),
+            supplierId: Value(supplier ? forId : null),
+            categoryId: Value(kind == VoucherKind.generalIn ? forId : null),
+            amount: amount,
+            method: method,
+            bankReference: Value(method == 'cash' ? null : bank),
+            description: Value(Repository.optional(description)),
+            status: 'posted',
+            paidAt: at ?? now,
+            postedAt: now));
+        if (kind == VoucherKind.customerOut) {
+          await customerEntry(actor, forId, amount, type: 'adjustment', sourceType: 'voucher', sourceId: id);
+        }
+        await cash(actor, box, kind.incoming ? amount : -amount,
+            voucher: kind.incoming ? 'receipt' : 'payment', number: number, sourceType: 'voucher', sourceId: id);
+        await log(actor, 'voucher.${kind.code}', 'voucher', id, {'amount': amount});
+        return number;
+      });
+
+  Future<void> reverseVoucher(Actor actor, String id, String reason) =>
+      change(actor, Permission.financeManage, () async {
+        final why = Repository.need(reason, 'reason');
+        final old = await (db.select(db.vouchers)..where((v) => v.id.equals(id))).getSingle();
+        if (old.status != 'posted') throw const RecordException(RecordError.inUse, 'voucher');
+        if (old.customerId case final customer?) {
+          await customerEntry(actor, customer, -old.amount, type: 'reversal', sourceType: 'voucher', sourceId: id);
+        }
+        await _reverseCash(actor, 'voucher', id);
+        await (db.update(db.vouchers)..where((v) => v.id.equals(id)))
+            .write(const VouchersCompanion(status: Value('reversed')));
+        await log(actor, 'voucher.reversed', 'voucher', id, {'reason': why});
+      });
+
+  /// Corrects a voucher: a new one of the same kind takes its place, on the day
+  /// of the old one, which is reversed. Returns the new number.
+  Future<String> replaceVoucher(Actor actor, String id,
+          {required String forId,
+          required int amount,
+          String method = 'cash',
+          String? reference,
+          String? description}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await (db.select(db.vouchers)..where((v) => v.id.equals(id))).getSingle();
+        final kind = VoucherKind.parse(old.kind);
+        Future<String> fresh() => voucher(actor, kind,
+            forId: forId,
+            amount: amount,
+            method: method,
+            reference: reference,
+            description: description,
+            at: old.paidAt);
+        // Whichever puts money into the box goes first.
+        if (!kind.incoming) {
+          await reverseVoucher(actor, id, '→ ${formatHundredths(amount)}');
+          return fresh();
+        }
+        if (old.status != 'posted') throw const RecordException(RecordError.inUse, 'voucher');
+        final number = await fresh();
+        await reverseVoucher(actor, id, '→ $number');
         return number;
       });
 

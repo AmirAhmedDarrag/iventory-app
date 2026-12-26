@@ -40,15 +40,7 @@ class _TripsState extends ConsumerState<_Trips> {
       load: () => ref.services.distribution.trips(),
       builder: (context, every, reload) {
         Future<void> create() async {
-          final representatives = await ref.services.accounts.representatives();
-          final warehouses = await ref.services.inventory.warehouses();
-          final routes = await ref.services.distribution.routes();
-          if (!context.mounted) return;
-          final dialog = _TripDialog(
-              representatives: representatives,
-              warehouses: {for (final w in warehouses) w.id: w.name},
-              routes: {for (final r in routes) r.id: r.name});
-          if (await showForm(context, dialog)) reload();
+          if (await tripForm(context, ref)) reload();
         }
 
         bool done(TripSummary t) =>
@@ -99,8 +91,31 @@ class _TripsState extends ConsumerState<_Trips> {
   }
 }
 
+/// Plans a trip, or changes [old] while nothing was loaded for it.
+Future<bool> tripForm(BuildContext context, WidgetRef ref, [Trip? old]) async {
+  final representatives = await ref.services.accounts.representatives();
+  final warehouses = await ref.services.inventory.warehouses();
+  final routes = await ref.services.distribution.routes(includeArchived: true);
+  if (!context.mounted) return false;
+  return showForm(
+      context,
+      _TripDialog(
+          old: old,
+          representatives: [
+            for (final r in representatives)
+              if (r.user.isActive == 1 || r.representative.id == old?.representativeId) r
+          ],
+          warehouses: {for (final w in warehouses) w.id: w.name},
+          routes: {
+            for (final r in routes)
+              if (r.archivedAt == null || r.id == old?.routeId) r.id: r.name
+          }));
+}
+
 class _TripDialog extends ConsumerStatefulWidget {
-  const _TripDialog({required this.representatives, required this.warehouses, required this.routes});
+  const _TripDialog(
+      {this.old, required this.representatives, required this.warehouses, required this.routes});
+  final Trip? old;
   final List<RepresentativeAccount> representatives;
   final Map<String, String> warehouses;
   final Map<String, String> routes;
@@ -110,22 +125,26 @@ class _TripDialog extends ConsumerStatefulWidget {
 }
 
 class _TripDialogState extends ConsumerState<_TripDialog> {
-  String? _representative;
-  late var _warehouse = widget.warehouses.keys.firstOrNull;
-  String? _route;
-  var _date = DateTime.now().toIso8601String().substring(0, 10);
+  late String? _representative = widget.old?.representativeId;
+  late var _warehouse = widget.old?.warehouseId ?? widget.warehouses.keys.firstOrNull;
+  late String? _route = widget.old?.routeId;
+  late var _date = widget.old?.scheduledDate ?? DateTime.now().toIso8601String().substring(0, 10);
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return FormDialog(
-      title: s.newTrip,
+      title: widget.old == null ? s.newTrip : s.editTrip,
       onSave: () async {
         if (_representative == null || _warehouse == null) {
           throw const RecordException(RecordError.required);
         }
-        await ref.services.distribution.createTrip(ref.actor,
-            representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route);
+        final distribution = ref.services.distribution;
+        widget.old == null
+            ? await distribution.createTrip(ref.actor,
+                representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route)
+            : await distribution.updateTrip(ref.actor, widget.old!.id,
+                representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route);
       },
       children: [
         if (widget.representatives.isEmpty || widget.warehouses.isEmpty)
@@ -173,15 +192,24 @@ class _TripDialogState extends ConsumerState<_TripDialog> {
   }
 }
 
-class _Routes extends ConsumerWidget {
+class _Routes extends ConsumerStatefulWidget {
   const _Routes();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Routes> createState() => _RoutesState();
+}
+
+class _RoutesState extends ConsumerState<_Routes> {
+  var _archived = false;
+
+  @override
+  Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final distribution = ref.services.distribution;
     return Loaded<List<(SalesRoute, List<Customer>)>>(
+      key: ValueKey(_archived),
       load: () async => [
-        for (final route in await ref.services.distribution.routes())
+        for (final route in await distribution.routes(includeArchived: _archived))
           (route, await ref.services.distribution.routeCustomers(route.id))
       ],
       builder: (context, routes, reload) {
@@ -202,7 +230,14 @@ class _Routes extends ConsumerWidget {
         return Padding(
           padding: pagePadding,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Align(alignment: AlignmentDirectional.centerEnd, child: add),
+            Row(children: [
+              FilterChip(
+                  label: Text(s.showArchived),
+                  selected: _archived,
+                  onSelected: (v) => setState(() => _archived = v)),
+              const Spacer(),
+              add,
+            ]),
             const SizedBox(height: Space.m),
             Expanded(
               child: LedgerTable<(SalesRoute, List<Customer>)>(
@@ -215,6 +250,34 @@ class _Routes extends ConsumerWidget {
                   Col.text(s.navCustomers, (r) => '${r.$2.length}',
                       width: 90, flex: 0, numeric: true, sortBy: (r) => r.$2.length),
                   Col.text(s.visitOrder, (r) => r.$2.map((c) => c.name).join('، '), width: 260, flex: 5, muted: true),
+                  Col(
+                      '',
+                      (context, r) => r.$1.archivedAt != null
+                          ? TextButton(
+                              onPressed: () async {
+                                if (await attempt(context, () => distribution.restoreRoute(ref.actor, r.$1.id))) {
+                                  reload();
+                                }
+                              },
+                              child: Text(s.restoreItem))
+                          : Row(mainAxisSize: MainAxisSize.min, children: [
+                              IconButton(
+                                  tooltip: s.editRoute,
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => edit(r)),
+                              IconButton(
+                                  tooltip: s.deleteWord,
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () async {
+                                    if (await removeItem(context, r.$1.name,
+                                        () => distribution.removeRoute(ref.actor, r.$1.id))) {
+                                      reload();
+                                    }
+                                  }),
+                            ]),
+                      width: 108,
+                      flex: 0,
+                      numeric: true),
                 ],
               ),
             ),

@@ -8,6 +8,8 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'approvals_screen.dart' show askReason;
 import 'common.dart';
 import 'excel_screen.dart';
+import 'invoice_page.dart';
+import 'manage_dialog.dart';
 import 'other_screens.dart' show formatTime;
 
 String bucketText(Strings s, Bucket bucket) => switch (bucket) {
@@ -55,20 +57,22 @@ class _StockState extends ConsumerState<StockScreen> {
   }
 
   Future<void> _addWarehouse([Warehouse? old]) async {
-    final s = Strings.of(context);
-    final code = TextEditingController(text: old?.code);
-    final name = TextEditingController(text: old?.name);
-    final address = TextEditingController(text: old?.address);
-    String? id;
-    await showForm(
-        context,
-        FormDialog(
-          title: old == null ? s.addWarehouse : s.editWarehouse,
-          onSave: () async => id = await ref.services.inventory
-              .saveWarehouse(ref.actor, code: code.text, name: name.text, address: address.text, id: old?.id),
-          children: [field(code, s.warehouseCode), field(name, s.name), field(address, s.address)],
-        ));
+    final id = await warehouseForm(context, ref, old);
     if (id != null) _warehouse = id;
+    _reload();
+  }
+
+  Future<void> _removeWarehouse(Warehouse old) async {
+    if (await removeItem(context, old.name, () => ref.services.inventory.removeWarehouse(ref.actor, old.id))) {
+      _warehouse = null;
+      _reload();
+    }
+  }
+
+  Future<void> _manage() async {
+    await manageWarehouses(context, ref);
+    // The one shown may be gone.
+    _warehouse = null;
     _reload();
   }
 
@@ -139,9 +143,11 @@ class _StockState extends ConsumerState<StockScreen> {
                       icon: const Icon(Icons.receipt_long_outlined),
                       label: Text(s.supplierReceipts)),
                   FilledButton.icon(
-                      onPressed: () => _open(_ReceiveDialog(warehouseId: _warehouse!)),
+                      onPressed: () async {
+                        if (await receiveGoods(context, ref, warehouseId: _warehouse) && mounted) _reload();
+                      },
                       icon: const Icon(Icons.move_to_inbox_outlined),
-                      label: Text(s.receive)),
+                      label: Text(s.newPurchase)),
                 ],
           toolbar: warehouses.isEmpty
               ? null
@@ -158,6 +164,14 @@ class _StockState extends ConsumerState<StockScreen> {
                         tooltip: s.editWarehouse,
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _addWarehouse(data.warehouses.firstWhere((w) => w.id == _warehouse))),
+                  if (may && _warehouse != null)
+                    IconButton(
+                        tooltip: s.deleteWarehouse,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _removeWarehouse(data.warehouses.firstWhere((w) => w.id == _warehouse))),
+                  if (may)
+                    IconButton(
+                        tooltip: s.manageWarehouses, icon: const Icon(Icons.list_alt), onPressed: _manage),
                   const SizedBox(width: Space.sm),
                   Expanded(
                       child: SearchField(
@@ -169,7 +183,12 @@ class _StockState extends ConsumerState<StockScreen> {
             padding: pagePadding,
             child: warehouses.isEmpty
                 ? EmptyState(
-                    icon: Icons.warehouse_outlined, message: s.noWarehouses, action: may ? addWarehouse : null)
+                    icon: Icons.warehouse_outlined, message: s.noWarehouses, action: !may
+                        ? null
+                        : Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+                            addWarehouse,
+                            TextButton(onPressed: _manage, child: Text(s.manageWarehouses)),
+                          ]))
                 : LedgerTable<StockRow>(
                     rows: stock,
                     empty: data.stock.isEmpty
@@ -340,205 +359,106 @@ class _AdjustState extends ConsumerState<_AdjustDialog> {
   }
 }
 
-typedef _Line = ({ReceiptLine line, String label});
-
-class _ReceiveDialog extends ConsumerStatefulWidget {
-  const _ReceiveDialog({required this.warehouseId});
-  final String warehouseId;
-
-  @override
-  ConsumerState<_ReceiveDialog> createState() => _ReceiveState();
+/// Adds a supplier or changes [old]. Answers the id, or null when given up.
+Future<String?> supplierForm(BuildContext context, WidgetRef ref, [Supplier? old, bool customer = false, String? typed]) async {
+  final s = Strings.of(context);
+  final name = TextEditingController(text: old?.name ?? typed);
+  final phone = TextEditingController(text: old?.phone);
+  var both = customer;
+  String? id;
+  await showForm(
+      context,
+      StatefulBuilder(
+        builder: (context, setState) => FormDialog(
+          title: old == null ? s.newSupplier : s.editSupplier,
+          onSave: () async {
+            // Kept, so trying again after a refusal does not add them twice.
+            id = await ref.services.inventory
+                .saveSupplier(ref.actor, name: name.text, phone: phone.text, id: id ?? old?.id);
+            if (both && !customer) await ref.services.customers.addSupplierAsCustomer(ref.actor, id!);
+          },
+          children: [
+            field(name, s.name),
+            field(phone, s.phone),
+            if (ref.may(Permission.customersManage))
+              CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s.asCustomerQuestion),
+                  value: both,
+                  // Whoever is both leaves the customers from the customers' own list.
+                  onChanged: customer ? null : (v) => setState(() => both = v ?? false)),
+          ],
+        ),
+      ));
+  return id;
 }
 
-class _ReceiveState extends ConsumerState<_ReceiveDialog> {
-  final _quantity = TextEditingController();
-  final _cost = TextEditingController();
-  final _batch = TextEditingController();
-  Map<String, String> _suppliers = {};
-  Map<String, Supplier> _supplierRows = {};
-  Map<String, Product> _products = {};
-  List<ProductUnitDetail> _units = [];
-  String? _supplier, _product, _unit, _expiry, _lineError;
-  final List<_Line> _lines = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadChoices();
+/// Writes a purchase invoice; the goods go into the warehouse.
+Future<bool> receiveGoods(BuildContext context, WidgetRef ref, {String? warehouseId}) async {
+  final warehouses = await ref.services.inventory.warehouses();
+  if (!context.mounted) return false;
+  if (warehouses.isEmpty) {
+    say(context, Strings.of(context).noWarehouses);
+    return false;
   }
+  return await InvoicePage.purchase(warehouseId: warehouseId).open(context) != null;
+}
 
-  @override
-  void dispose() {
-    for (final c in [_quantity, _cost, _batch]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _loadChoices() async {
-    final suppliers = await ref.services.inventory.suppliers();
-    final products = await ref.services.catalog.products();
-    if (!mounted) return;
-    setState(() {
-      _suppliers = {for (final x in suppliers) x.id: x.name};
-      _supplierRows = {for (final x in suppliers) x.id: x};
-      _products = {for (final p in products) if (p.status == 'active') p.id: p};
-    });
-  }
-
-  Future<void> _selectProduct(String? id) async {
-    final units = id == null ? <ProductUnitDetail>[] : await ref.services.catalog.unitsOf(id);
-    if (!mounted) return;
-    setState(() {
-      _product = id;
-      _units = units;
-      _unit = units.firstOrNull?.unit.id;
-    });
-  }
-
-  Future<void> _newSupplier([Supplier? old]) async {
-    final s = Strings.of(context);
-    final name = TextEditingController(text: old?.name);
-    final phone = TextEditingController(text: old?.phone);
-    String? id;
-    await showForm(
-        context,
-        FormDialog(
-          title: old == null ? s.newSupplier : s.editSupplier,
-          onSave: () async => id =
-              await ref.services.inventory.saveSupplier(ref.actor, name: name.text, phone: phone.text, id: old?.id),
-          children: [field(name, s.name), field(phone, s.phone)],
-        ));
-    if (id == null) return;
-    await _loadChoices();
-    if (mounted) setState(() => _supplier = id);
-  }
-
-  /// The typed line, or null when nothing has been typed.
-  _Line? _typed() {
-    if (_product == null && _quantity.text.isEmpty) return null;
-    final product = _products[_product];
-    final unit = _units.where((u) => u.unit.id == _unit).firstOrNull;
-    final quantity = whole(_quantity);
-    final cost = amount(_cost);
-    if (product == null || unit == null || quantity == null || cost == null) {
-      throw const RecordException(RecordError.required);
-    }
-    if (quantity < 1) throw const RecordException(RecordError.invalid, 'quantity');
-    if (product.tracksExpiry == 1 && (_batch.text.trim().isEmpty || _expiry == null)) {
-      throw const RecordException(RecordError.required, 'expiry');
-    }
-    return (
-      line: ReceiptLine(
-          productId: product.id,
-          quantity: toBaseQuantity(quantity, unit.unit.factor),
-          unitCost: divideRounded(cost * 10000, unit.unit.factor),
-          batchNo: product.tracksExpiry == 1 ? _batch.text : null,
-          expiryDate: product.tracksExpiry == 1 ? _expiry : null),
-      label: '${product.nameAr} · $quantity ${unit.kind.nameAr} · ${money(cost)}',
-    );
-  }
-
-  void _addLine() {
-    final s = Strings.of(context);
-    try {
-      final line = _typed();
-      if (line == null) return;
-      setState(() {
-        _lines.add(line);
-        _lineError = null;
-        _product = _unit = _expiry = null;
-        _units = [];
-        _quantity.clear();
-        _cost.clear();
-        _batch.clear();
-      });
-    } catch (e) {
-      setState(() => _lineError = recordErrorText(s, e));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final expiry = _products[_product]?.tracksExpiry == 1;
-    return FormDialog(
-      title: s.receive,
-      width: 640,
-      onSave: () async {
-        if (_supplier == null) throw const RecordException(RecordError.required, 'supplier');
-        // A line still in the fields counts without pressing "add line".
-        final pending = _typed();
-        await ref.services.inventory.receive(ref.actor,
-            warehouseId: widget.warehouseId,
-            supplierId: _supplier!,
-            lines: [for (final l in _lines) l.line, if (pending != null) pending.line]);
-      },
-      children: [
-        Choice<String>(
-            label: s.supplier,
-            value: _supplier,
-            options: _suppliers,
-            addTooltip: s.newSupplier,
-            onAdd: _newSupplier,
-            onChanged: (v) => setState(() => _supplier = v)),
-        if (_supplier != null)
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                  onPressed: () => _newSupplier(_supplierRows[_supplier]),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(s.editSupplier))),
-        for (final (i, l) in _lines.indexed)
-          ListTile(
-              dense: true,
-              title: Text(l.label),
-              trailing: IconButton(
-                  tooltip: s.remove,
-                  onPressed: () => setState(() => _lines.removeAt(i)),
-                  icon: const Icon(Icons.close))),
-        Choice<String>(
-            label: s.product,
-            value: _product,
-            options: {for (final p in _products.values) p.id: '${p.nameAr} (${p.sku})'},
-            onChanged: _selectProduct),
-        Row(children: [
-          Expanded(
-              child: Choice<String>(
-                  label: s.unit,
-                  value: _unit,
-                  options: {for (final u in _units) u.unit.id: u.kind.nameAr},
-                  onChanged: (v) => _unit = v)),
-          const SizedBox(width: Space.s),
-          Expanded(child: field(_quantity, s.quantity, number: true)),
-          const SizedBox(width: Space.s),
-          Expanded(child: field(_cost, s.unitCost, number: true)),
-        ]),
-        if (expiry)
-          Row(children: [
-            Expanded(child: field(_batch, s.batchNumber)),
-            const SizedBox(width: Space.s),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.event),
-              label: Text(_expiry == null ? s.expiryDate : '\u2066$_expiry\u2069'),
-              onPressed: () async {
-                final today = DateTime.now();
-                final date = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime(today.year - 1),
-                    lastDate: DateTime(today.year + 20),
-                    initialDate: today);
-                if (date != null && mounted) {
-                  setState(() => _expiry = date.toIso8601String().substring(0, 10));
-                }
-              },
-            ),
-          ]),
-        ErrorText(_lineError),
-        TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add), label: Text(s.addLine)),
-      ],
-    );
-  }
+/// What a receipt brought in, with what may still be done about it. Answers
+/// whether it was changed.
+Future<bool> showReceipt(BuildContext context, WidgetRef ref, String number, {bool open = true}) async {
+  final s = Strings.of(context);
+  final inventory = ref.services.inventory;
+  final receipt = await inventory.receipt(number);
+  if (!context.mounted) return false;
+  final may = open && ref.may(Permission.inventoryManage);
+  int worth(ReceiptLine l) => divideRounded(l.quantity * l.unitCost, 10000);
+  return await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+                title: Text('${s.supplierReceipts} · ${code(number)}'),
+                content: SizedBox(
+                  width: 560,
+                  child: SingleChildScrollView(
+                    child: LedgerTable<({ReceiptLine line, String product, String unit})>(
+                      shrink: true,
+                      rows: receipt.lines,
+                      totals: [s.total, '', '', money(receipt.lines.fold(0, (sum, l) => sum + worth(l.line)))],
+                      columns: [
+                        Col.text(s.product, (l) => l.product, width: 180, flex: 3),
+                        Col.text(s.quantity, (l) => '${l.line.quantity} ${l.unit}', width: 110, numeric: true),
+                        Col.text(s.unitCost, (l) => money(divideRounded(l.line.unitCost, 10000)),
+                            width: 110, numeric: true),
+                        Col.text(s.value, (l) => money(worth(l.line)), width: 110, numeric: true),
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  if (may) ...[
+                    TextButton(
+                        onPressed: () async {
+                          if (await askReason(dialog, s.cancelReceipt,
+                                  (reason) => inventory.cancelReceipt(ref.actor, number, reason),
+                                  hint: s.cancelReceiptHint) &&
+                              dialog.mounted) {
+                            Navigator.pop(dialog, true);
+                          }
+                        },
+                        child: Text(s.cancelReceipt)),
+                    TextButton(
+                        onPressed: () async {
+                          if (await InvoicePage.purchase(number: number, receipt: receipt).open(dialog) != null &&
+                              dialog.mounted) {
+                            Navigator.pop(dialog, true);
+                          }
+                        },
+                        child: Text(s.editReceipt)),
+                  ],
+                  FilledButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.close)),
+                ],
+              )) ??
+      false;
 }
 
 class _CountDialog extends ConsumerStatefulWidget {
@@ -628,13 +548,11 @@ class _ReceiptsState extends ConsumerState<_ReceiptsDialog> {
                       ? Text(s.reversed)
                       : TextButton(
                           onPressed: () async {
-                            if (await askReason(context, s.cancelReceipt,
-                                (reason) => ref.services.inventory.cancelReceipt(ref.actor, r.number, reason),
-                                hint: s.cancelReceiptHint)) {
-                              if (mounted) setState(() => _rows = ref.services.inventory.receipts());
+                            if (await showReceipt(context, ref, r.number) && mounted) {
+                              setState(() => _rows = ref.services.inventory.receipts());
                             }
                           },
-                          child: Text(s.cancelReceipt)),
+                          child: Text('${s.editWord} / ${s.deleteWord}')),
                 ),
             ]);
           },

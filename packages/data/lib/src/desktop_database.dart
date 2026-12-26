@@ -3,7 +3,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 part 'desktop_database.g.dart';
 
-const desktopSchemaVersion = 3;
+const desktopSchemaVersion = 4;
 
 @DriftDatabase(include: {'desktop.drift'})
 class DesktopDatabase extends _$DesktopDatabase {
@@ -48,6 +48,11 @@ CREATE TABLE collections_new (
                 'amount, method, bank_reference, status, collected_at, posted_at FROM collections');
             await customStatement('DROP TABLE collections');
             await customStatement('ALTER TABLE collections_new RENAME TO collections');
+          }
+          if (from < 4) {
+            await m.addColumn(suppliers, suppliers.openingBalance);
+            await m.createTable(vouchers);
+            await m.createIndex(ixVouchersSupplier);
           }
         },
         beforeOpen: (details) async {

@@ -162,6 +162,13 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     await _load();
   }
 
+  Future<void> _removeUser(User user) async {
+    final s = Strings.of(context);
+    await removeItem(context, user.displayName, () => _services.accounts.remove(_actor, user.id),
+        body: s.deleteUserConfirm, kept: s.suspendedInstead);
+    await _load();
+  }
+
   Widget _staffPanel(Strings s) => Panel(
         title: s.officeStaff,
         trailing: TextButton.icon(onPressed: _addStaff, icon: const Icon(Icons.add), label: Text(s.addStaff)),
@@ -196,8 +203,12 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                         TextButton(
                             onPressed: () => _setActive(u, active: u.isActive == 0),
                             child: Text(u.isActive == 1 ? s.suspend : s.reactivate)),
+                        IconButton(
+                            tooltip: s.deleteWord,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _removeUser(u)),
                       ]),
-                width: 290,
+                width: 340,
                 flex: 0,
                 numeric: true),
           ],
@@ -262,8 +273,15 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                     columns: [
                       Col(
                           s.name,
-                          (context, r) =>
-                              Text(r.user.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
+                          (context, r) => Row(children: [
+                                Flexible(
+                                    child: Text(r.user.displayName,
+                                        style: const TextStyle(fontWeight: FontWeight.w500))),
+                                if (r.user.isActive == 0) ...[
+                                  const SizedBox(width: Space.s),
+                                  StatusBadge(label: s.statusSuspended, tone: StatusTone.warning),
+                                ],
+                              ]),
                           width: 160,
                           flex: 3,
                           sortBy: (r) => r.user.displayName),
@@ -281,8 +299,23 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                                     onPressed: () => _pair(r),
                                     icon: const Icon(Icons.qr_code),
                                     label: Text(s.pairPhone)),
+                                if (mayAdd)
+                                  PopupMenuButton<String>(
+                                      tooltip: s.more,
+                                      onSelected: (action) => switch (action) {
+                                            'rename' => _rename(r.user),
+                                            'delete' => _removeUser(r.user),
+                                            _ => _setActive(r.user, active: r.user.isActive == 0),
+                                          },
+                                      itemBuilder: (context) => [
+                                            PopupMenuItem(value: 'rename', child: Text(s.editName)),
+                                            PopupMenuItem(
+                                                value: 'active',
+                                                child: Text(r.user.isActive == 1 ? s.suspend : s.reactivate)),
+                                            PopupMenuItem(value: 'delete', child: Text(s.deleteWord)),
+                                          ]),
                               ]),
-                          width: 440,
+                          width: 490,
                           flex: 0,
                           numeric: true),
                     ],

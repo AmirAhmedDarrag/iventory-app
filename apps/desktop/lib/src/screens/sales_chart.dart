@@ -5,12 +5,13 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 
 import 'common.dart';
 
-/// Sales per day, to see the shape of a period at a glance. The last day of the
+/// Money per day, or with [monthly] per month, to see the shape of a period at a glance. The last day of the
 /// range stands out, and every bar tells its figure under the pointer.
 class SalesChart extends StatelessWidget {
-  const SalesChart(this.days, {super.key, this.height = 148});
+  const SalesChart(this.days, {super.key, this.height = 148, this.monthly = false});
   final List<({DateTime day, int total})> days;
   final double height;
+  final bool monthly;
 
   static const _labels = 18.0, _top = 18.0;
 
@@ -39,7 +40,7 @@ class SalesChart extends StatelessWidget {
                 for (final (i, d) in days.indexed)
                   Expanded(
                     child: Tooltip(
-                      message: '${code(d.day.toIso8601String().substring(0, 10))}\n${money(d.total)}',
+                      message: '${code(d.day.toIso8601String().substring(0, monthly ? 7 : 10))}\n${money(d.total)}',
                       textAlign: TextAlign.center,
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                         Container(
@@ -61,7 +62,7 @@ class SalesChart extends StatelessWidget {
                           child: (days.length - 1 - i) % step == 0
                               ? OverflowBox(
                                   maxWidth: 40,
-                                  child: Text('${d.day.day}',
+                                  child: Text('${monthly ? d.day.month : d.day.day}',
                                       maxLines: 1, textAlign: TextAlign.center, style: small))
                               : null,
                         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'find_field.dart' show findKey;
 import 'tokens.dart';
 
 /// Filters as the person types; the cross empties it.
@@ -216,10 +217,10 @@ class _PickerDialogState<T> extends State<_PickerDialog<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final words = _query.toLowerCase().split(' ').where((w) => w.isNotEmpty);
+    final words = findKey(_query).split(' ').where((w) => w.isNotEmpty);
     final matches = [
       for (final option in widget.options.entries)
-        if (words.every(option.value.toLowerCase().contains)) option
+        if (words.every(findKey(option.value).contains)) option
     ];
     final none = widget.noneLabel != null && _query.isEmpty;
     return Dialog(

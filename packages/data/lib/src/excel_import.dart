@@ -13,6 +13,7 @@ import 'distribution.dart';
 import 'excel_sheets.dart';
 import 'finance.dart';
 import 'inventory.dart';
+import 'parties.dart';
 import 'office_invoices.dart';
 import 'records.dart';
 import 'workbook.dart';
@@ -767,7 +768,7 @@ class _Run {
       if (lines.isEmpty) continue;
       final row = group.first;
       final kept = await _try(row, () async {
-        final supplier = row.text('supplier') ?? 'رصيد أول المدة';
+        final supplier = row.text('supplier') ?? openingStockSupplier;
         await _to.inventory.receive(_actor,
             warehouseId: _warehouseOf(row),
             supplierId: await _named(_suppliers, supplier, () => _to.inventory.saveSupplier(_actor, name: supplier)),

@@ -8,6 +8,10 @@ import 'desktop_database.dart';
 
 enum RecordError { required, duplicate, invalid, inUse, notFound, insufficientStock }
 
+/// What became of something that was removed: gone, or only off the lists
+/// because records still name it.
+enum Removal { deleted, archived }
+
 class RecordException implements Exception {
   const RecordException(this.error, [this.field]);
   final RecordError error;
@@ -44,6 +48,26 @@ abstract class Repository {
 
   Future<void> log(Actor actor, String action, String entity, String id, [Map<String, Object?>? detail]) =>
       audit.record(action, userId: actor.userId, entity: entity, entityId: id, detail: detail);
+
+  /// Runs [body], which deletes something no record should need. Answers false,
+  /// with nothing changed, when a record still names it.
+  Future<bool> deleteUnused(Future<void> Function() body) async {
+    try {
+      await db.transaction(body, requireNew: true);
+      return true;
+    } on Exception catch (e) {
+      if (!e.toString().contains('FOREIGN KEY constraint failed')) rethrow;
+      return false;
+    }
+  }
+
+  /// Whether a paired phone still holds the lists it was given. It may yet send
+  /// a record naming something that has been removed here since.
+  Future<bool> phonesOut() async => (await (db.select(db.registeredDevices)
+            ..where((d) => d.status.isIn(const ['active', 'suspended']))
+            ..limit(1))
+          .get())
+      .isNotEmpty;
 
   /// Next number of a desktop document. Call inside the transaction that uses it,
   /// so a failed document does not leave a gap.

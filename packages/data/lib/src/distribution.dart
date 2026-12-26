@@ -64,8 +64,30 @@ class Distribution extends Repository {
         return routeId;
       });
 
-  Future<List<SalesRoute>> routes() => (db.select(db.routes)
-        ..where((r) => r.archivedAt.isNull())
+  /// Deletes a route no trip was made on; otherwise archives it.
+  Future<Removal> removeRoute(Actor actor, String id) => change(actor, Permission.tripsManage, () async {
+        if (await deleteUnused(() async {
+          await (db.delete(db.routeCustomers)..where((r) => r.routeId.equals(id))).go();
+          await (db.delete(db.routes)..where((r) => r.id.equals(id))).go();
+        })) {
+          await log(actor, 'route.deleted', 'route', id);
+          return Removal.deleted;
+        }
+        await _routeArchived(actor, id, true);
+        return Removal.archived;
+      });
+
+  Future<void> restoreRoute(Actor actor, String id) =>
+      change(actor, Permission.tripsManage, () => _routeArchived(actor, id, false));
+
+  Future<void> _routeArchived(Actor actor, String id, bool archived) async {
+    await (db.update(db.routes)..where((r) => r.id.equals(id)))
+        .write(RoutesCompanion(archivedAt: Value(archived ? now : null), updatedAt: Value(now)));
+    await log(actor, archived ? 'route.archived' : 'route.restored', 'route', id);
+  }
+
+  Future<List<SalesRoute>> routes({bool includeArchived = false}) => (db.select(db.routes)
+        ..where((r) => includeArchived ? const Constant(true) : r.archivedAt.isNull())
         ..orderBy([(r) => OrderingTerm.asc(r.name)]))
       .get();
 
@@ -115,6 +137,46 @@ class Distribution extends Repository {
         }
         await log(actor, 'trip.created', 'trip', id);
         return id;
+      });
+
+  /// Changes a trip nothing has been loaded for yet. A different route brings
+  /// its customers; those with an invoice made out already stay on the round.
+  Future<void> updateTrip(Actor actor, String tripId,
+          {required String representativeId,
+          required String warehouseId,
+          required String date,
+          String? routeId}) =>
+      change(actor, Permission.tripsManage, () async {
+        if (DateTime.tryParse(date) == null) throw const RecordException(RecordError.invalid, 'date');
+        final trip = await _trip(tripId);
+        if (TripStatus.parse(trip.status) != TripStatus.planned || await openOrder(tripId) != null) {
+          throw const RecordException(RecordError.inUse, 'trip');
+        }
+        await (db.update(db.trips)..where((t) => t.id.equals(tripId))).write(TripsCompanion(
+            representativeId: Value(representativeId),
+            warehouseId: Value(warehouseId),
+            routeId: Value(routeId),
+            scheduledDate: Value(date),
+            updatedAt: Value(now)));
+        if (routeId != trip.routeId) {
+          final invoiced = [
+            for (final r in await db.customSelect(
+                "SELECT DISTINCT customer_id FROM prepared_invoices WHERE trip_id = ? AND status = 'prepared'",
+                variables: [Variable.withString(tripId)]).get())
+              r.read<String>('customer_id')
+          ];
+          await (db.delete(db.tripCustomers)..where((t) => t.tripId.equals(tripId))).go();
+          final round = {
+            if (routeId != null)
+              for (final c in await routeCustomers(routeId)) c.id,
+            ...invoiced
+          };
+          for (final (order, customerId) in round.indexed) {
+            await db.into(db.tripCustomers).insert(
+                TripCustomersCompanion.insert(tripId: tripId, customerId: customerId, visitOrder: order + 1));
+          }
+        }
+        await log(actor, 'trip.updated', 'trip', tripId);
       });
 
   Future<List<TripSummary>> trips({String? id}) async {

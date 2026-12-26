@@ -49,7 +49,10 @@ class StatusBadge extends StatelessWidget {
 
 /// A sentence the person must not miss, with what to do about it.
 class NoticeBar extends StatelessWidget {
-  const NoticeBar(this.message, {super.key, this.tone = StatusTone.info, this.action, this.onAction});
+  const NoticeBar(this.message, {super.key, this.tone = StatusTone.info, this.icon, this.action, this.onAction});
+
+  /// In place of the tone's own.
+  final IconData? icon;
   final String message;
   final StatusTone tone;
   final String? action;
@@ -67,7 +70,7 @@ class NoticeBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 10),
           child: Row(children: [
-            Icon(tone.icon, size: IconSize.normal, color: tint.ink),
+            Icon(icon ?? tone.icon, size: IconSize.normal, color: tint.ink),
             const SizedBox(width: Space.s),
             Expanded(child: Text(message, style: context.type.bodyMedium!.copyWith(color: tint.ink))),
             if (action != null)

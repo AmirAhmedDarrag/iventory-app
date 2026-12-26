@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'audit.dart';
 import 'desktop_database.dart';
 import 'passwords.dart';
+import 'records.dart' show Removal;
 
 /// The signed-in person on whose behalf a change is made.
 class Actor {
@@ -14,7 +15,7 @@ class Actor {
   final Role role;
 }
 
-enum AccountError { usernameTaken, weakPassword, ownerExists, codeTaken, invalidInput, wrongPassword }
+enum AccountError { usernameTaken, weakPassword, ownerExists, codeTaken, invalidInput, wrongPassword, openTrip }
 
 class AccountException implements Exception {
   const AccountException(this.error);
@@ -174,10 +175,51 @@ class Accounts {
   Future<void> setActive(Actor actor, String userId, {required bool active}) async {
     requirePermission(actor.role, Permission.usersManage);
     if (userId == actor.userId) throw const AccountException(AccountError.invalidInput);
+    if (!active && await _onTheRoad(userId)) throw const AccountException(AccountError.openTrip);
     await (_db.update(_db.users)..where((u) => u.id.equals(userId)))
         .write(UsersCompanion(isActive: Value(active ? 1 : 0), updatedAt: Value(_now)));
     await _audit.record(active ? 'user.activated' : 'user.suspended',
         userId: actor.userId, entity: 'user', entityId: userId);
+  }
+
+  /// Whether this is a representative with a trip to finish: their phone has to
+  /// be able to hand in what it holds.
+  Future<bool> _onTheRoad(String userId) async => (await _db.customSelect(
+          'SELECT 1 FROM trips t JOIN representatives r ON r.id = t.representative_id '
+          "WHERE r.user_id = ? AND t.status IN ('loading','in_progress','returned','settling') LIMIT 1",
+          variables: [Variable.withString(userId)]).get())
+      .isNotEmpty;
+
+  /// Deletes an office user or a representative who never did anything;
+  /// otherwise stops their sign-in, because records carry their name.
+  Future<Removal> remove(Actor actor, String userId) async {
+    requirePermission(actor.role, Permission.usersManage);
+    if (userId == actor.userId) throw const AccountException(AccountError.invalidInput);
+    return _db.transaction(() async {
+      final acted = await (_db.select(_db.auditLogs)
+            ..where((a) => a.userId.equals(userId))
+            ..limit(1))
+          .get();
+      if (acted.isEmpty) {
+        try {
+          await _db.transaction(() async {
+            final rep = _db.selectOnly(_db.representatives)
+              ..addColumns([_db.representatives.id])
+              ..where(_db.representatives.userId.equals(userId));
+            await (_db.delete(_db.cashboxes)..where((c) => c.representativeId.isInQuery(rep))).go();
+            await (_db.delete(_db.stockAccounts)..where((a) => a.representativeId.isInQuery(rep))).go();
+            await (_db.delete(_db.representatives)..where((r) => r.userId.equals(userId))).go();
+            await (_db.delete(_db.users)..where((u) => u.id.equals(userId))).go();
+          }, requireNew: true);
+          await _audit.record('user.deleted', userId: actor.userId, entity: 'user', entityId: userId);
+          return Removal.deleted;
+        } on Exception catch (e) {
+          if (!e.toString().contains('FOREIGN KEY constraint failed')) rethrow;
+        }
+      }
+      await setActive(actor, userId, active: false);
+      return Removal.archived;
+    });
   }
 
   Future<List<User>> officeUsers() => (_db.select(_db.users)

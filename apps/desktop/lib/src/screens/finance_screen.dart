@@ -12,20 +12,62 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'approvals_screen.dart';
 import 'common.dart';
 import 'excel_screen.dart';
+import 'manage_dialog.dart';
 import 'office_invoice.dart';
 import 'other_screens.dart';
 import 'paper_head.dart';
 
-typedef _Voucher = ({
+/// The six kinds of money in and out. The first four are with a customer or a
+/// supplier and move their account; the last two are petty cash.
+enum MoneyKind {
+  customerIn(true),
+  customerOut(false),
+  supplierIn(true),
+  supplierOut(false),
+  generalIn(true),
+  generalOut(false);
+
+  const MoneyKind(this.incoming);
+  final bool incoming;
+  bool get general => this == generalIn || this == generalOut;
+  bool get supplier => this == supplierIn || this == supplierOut;
+
+  String label(Strings s) => switch (this) {
+        customerIn => s.customerIn,
+        customerOut => s.customerOut,
+        supplierIn => s.supplierIn,
+        supplierOut => s.supplierOut,
+        generalIn => s.receiptVoucher,
+        generalOut => s.paymentVoucher,
+      };
+
+  /// How it is kept, for those a [Voucher] keeps.
+  VoucherKind? get voucher => switch (this) {
+        customerIn || generalOut => null,
+        customerOut => VoucherKind.customerOut,
+        supplierIn => VoucherKind.supplierIn,
+        supplierOut => VoucherKind.supplierOut,
+        generalIn => VoucherKind.generalIn,
+      };
+}
+
+typedef VoucherLine = ({
   String id,
   String number,
   int amount,
   int at,
   String status,
-  bool expense,
+  MoneyKind kind,
   String party,
+
+  /// The customer, the supplier or the item.
+  String forId,
+  String method,
+  String reference,
   String note,
-  String categoryId,
+
+  /// Made here, not sent from a representative's phone.
+  bool office,
 });
 
 class FinanceScreen extends ConsumerStatefulWidget {
@@ -38,21 +80,14 @@ class FinanceScreen extends ConsumerStatefulWidget {
 class _FinanceState extends ConsumerState<FinanceScreen> {
   var _round = 0;
 
+  /// Which vouchers are listed: petty cash, those with customers and suppliers, or all.
+  bool? _general;
+
   void _reload() => setState(() => _round++);
   Finance get _finance => ref.services.finance;
 
-  Future<void> _receipt() async {
-    final customers = await ref.services.customers.list();
-    if (!mounted) return;
-    final dialog = _ReceiptDialog(customers: {for (final c in customers) c.customer.id: c.customer.name});
-    if (await showForm(context, dialog)) _reload();
-  }
-
-  Future<void> _payment() async {
-    final categories = await _finance.categories();
-    if (!mounted) return;
-    final dialog = _PaymentDialog(categories: {for (final c in categories) c.id: c.nameAr});
-    if (await showForm(context, dialog)) _reload();
+  Future<void> _money(MoneyKind kind) async {
+    if (await moneyForm(context, ref, kind)) _reload();
   }
 
   Future<void> _sell() async {
@@ -92,9 +127,12 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     );
   }
 
-  Future<List<_Voucher>> _vouchers() async {
+  Future<List<VoucherLine>> _vouchers() async {
     final customers = {for (final c in await ref.services.customers.list(includeArchived: true)) c.customer.id: c.customer.name};
-    final categories = {for (final c in await _finance.categories()) c.id: c.nameAr};
+    final suppliers = {
+      for (final x in await ref.services.inventory.supplierList(includeArchived: true)) x.supplier.id: x.supplier.name
+    };
+    final items = {for (final c in await _finance.categories(includeArchived: true)) c.id: c.nameAr};
     return [
       for (final c in await _finance.collections())
         (
@@ -103,10 +141,13 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
           amount: c.amount,
           at: c.collectedAt,
           status: c.status,
-          expense: false,
+          kind: MoneyKind.customerIn,
           party: customers[c.customerId] ?? '',
-          note: c.bankReference ?? '',
-          categoryId: '',
+          forId: c.customerId,
+          method: c.method,
+          reference: c.bankReference ?? '',
+          note: '',
+          office: c.representativeId == null,
         ),
       for (final e in await _finance.expenses())
         (
@@ -115,12 +156,57 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
           amount: e.amount,
           at: e.spentAt,
           status: e.status,
-          expense: true,
-          party: categories[e.categoryId] ?? '',
+          kind: MoneyKind.generalOut,
+          party: items[e.categoryId] ?? '',
+          forId: e.categoryId,
+          method: 'cash',
+          reference: '',
           note: e.description ?? '',
-          categoryId: e.categoryId,
+          office: e.representativeId == null,
+        ),
+      for (final v in await _finance.vouchers())
+        (
+          id: v.id,
+          number: v.number,
+          amount: v.amount,
+          at: v.paidAt,
+          status: v.status,
+          kind: MoneyKind.values.firstWhere((k) => k.voucher?.code == v.kind),
+          party: customers[v.customerId] ?? suppliers[v.supplierId] ?? items[v.categoryId] ?? '',
+          forId: v.customerId ?? v.supplierId ?? v.categoryId!,
+          method: v.method,
+          reference: v.bankReference ?? '',
+          note: v.description ?? '',
+          office: true,
         ),
     ]..sort((a, b) => b.at.compareTo(a.at));
+  }
+
+  /// Everything that moves money, one press away: with customers and suppliers
+  /// on one line, petty cash on the other.
+  Widget _actions(Strings s) {
+    Widget group(String title, List<MoneyKind> kinds) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: context.type.labelLarge!.copyWith(color: context.k.muted)),
+          const SizedBox(height: Space.s),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+            for (final kind in kinds)
+              OutlinedButton.icon(
+                  onPressed: () => _money(kind),
+                  icon: Icon(kind.incoming ? Icons.south_west : Icons.north_east,
+                      color: kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                  label: Text(kind.label(s))),
+          ]),
+        ]);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(spacing: Space.xl, runSpacing: Space.m, children: [
+          group(s.partiesMoney, const [MoneyKind.customerIn, MoneyKind.customerOut, MoneyKind.supplierIn, MoneyKind.supplierOut]),
+          group(s.generalMoney, const [MoneyKind.generalIn, MoneyKind.generalOut]),
+        ]),
+      ),
+    );
   }
 
   Widget _cash(Strings s) => Loaded<List<CashBox>>(
@@ -165,92 +251,97 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
         },
       );
 
-  Future<void> _editExpense(_Voucher v) async {
-    final s = Strings.of(context);
-    final categories = {for (final c in await _finance.categories()) c.id: c.nameAr};
-    if (!mounted) return;
-    final description = TextEditingController(text: v.note);
-    var category = categories.containsKey(v.categoryId) ? v.categoryId : null;
-    final done = await showForm(
-        context,
-        StatefulBuilder(
-            builder: (context, setState) => FormDialog(
-                  title: '${s.editExpense} ${code(v.number)}',
-                  onSave: () async {
-                    if (category == null) throw const RecordException(RecordError.required, 'category');
-                    await _finance.editExpense(ref.actor, v.id, categoryId: category!, description: description.text);
-                  },
-                  children: [
-                    Choice<String>(
-                        label: s.category,
-                        value: category,
-                        options: categories,
-                        onChanged: (c) => setState(() => category = c)),
-                    field(description, s.description),
-                  ],
-                )));
-    description.dispose();
-    if (done) _reload();
+  Future<void> _edit(VoucherLine v) async {
+    if (await moneyForm(context, ref, v.kind, old: v)) _reload();
   }
 
-  Widget _voucherList(Strings s) => Loaded<List<_Voucher>>(
+  Future<void> _cancel(VoucherLine v) async {
+    final s = Strings.of(context);
+    if (await askReason(
+        context,
+        s.reverseInvoice,
+        (r) => switch (v.kind) {
+              MoneyKind.customerIn => _finance.reverseCollection(ref.actor, v.id, r),
+              MoneyKind.generalOut => _finance.reverseExpense(ref.actor, v.id, r),
+              _ => _finance.reverseVoucher(ref.actor, v.id, r),
+            })) {
+      _reload();
+    }
+  }
+
+  Widget _voucherList(Strings s) => Loaded<List<VoucherLine>>(
         key: ValueKey(_round),
         load: _vouchers,
-        builder: (context, vouchers, reload) => Padding(
-          padding: pagePadding,
-          child: LedgerTable<_Voucher>(
-            rows: vouchers,
-            empty: EmptyState(icon: Icons.receipt_outlined, message: s.noVouchers),
-            onTap: (v) async {
-              final head = await letterheadOf(ref);
-              if (!context.mounted) return;
-              await showDialog<void>(
-                  context: context, builder: (_) => _VoucherPaper(v, head: head));
-            },
-            columns: [
-              Col.text(s.number, (v) => code(v.number), width: 150, sortBy: (v) => v.number),
-              Col(
-                  s.licType,
-                  (context, v) => Row(children: [
-                        Icon(v.expense ? Icons.north_east : Icons.south_west,
-                            size: IconSize.small,
-                            color: v.expense ? context.k.bad.ink : context.k.good.ink),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(v.expense ? s.paymentVoucher : s.receiptVoucher)),
-                      ]),
-                  width: 130),
-              Col.text(s.customerOrExpense, (v) => v.party, width: 150, flex: 2, sortBy: (v) => v.party),
-              Col.text(s.date, (v) => formatTime(context, v.at), width: 170, muted: true, sortBy: (v) => v.at),
-              Col.text(s.amount, (v) => money(v.amount), width: 110, numeric: true, sortBy: (v) => v.amount),
-              Col(
-                  s.condition,
-                  (context, v) => v.status == 'posted'
-                      ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (v.expense)
-                            IconButton(
-                                tooltip: s.editExpense,
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _editExpense(v)),
-                          TextButton(
-                          onPressed: () async {
-                            if (await askReason(
-                                context,
-                                s.reverseInvoice,
-                                (r) => v.expense
-                                    ? _finance.reverseExpense(ref.actor, v.id, r)
-                                    : _finance.reverseCollection(ref.actor, v.id, r))) {
-                              _reload();
-                            }
-                          },
-                          child: Text(s.reverseInvoice)),
-                        ])
-                      : _status(s, v.status),
-                  width: 190,
-                  flex: 0,
-                  numeric: true),
-            ],
-          ),
-        ),
+        builder: (context, every, reload) {
+          final vouchers = [
+            for (final v in every)
+              if (_general == null || v.kind.general == _general) v
+          ];
+          return Padding(
+            padding: pagePadding,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(
+                  child: Segments<int>(
+                      value: _general == null ? 0 : _general! ? 2 : 1,
+                      options: {0: s.allVouchers, 1: s.partiesMoney, 2: s.generalMoney},
+                      onChanged: (v) => setState(() => _general = v == 0 ? null : v == 2)),
+                ),
+                TextButton.icon(
+                    onPressed: () async {
+                      await manageExpenseCategories(context, ref);
+                      _reload();
+                    },
+                    icon: const Icon(Icons.category_outlined),
+                    label: Text(s.generalItems)),
+              ]),
+              const SizedBox(height: Space.s),
+              Expanded(
+                child: LedgerTable<VoucherLine>(
+                  key: ValueKey(_general),
+                  rows: vouchers,
+                  empty: EmptyState(icon: Icons.receipt_outlined, message: s.noVouchers),
+                  onTap: (v) async {
+                    final head = await letterheadOf(ref);
+                    if (!context.mounted) return;
+                    await showDialog<void>(context: context, builder: (_) => _VoucherPaper(v, head: head));
+                  },
+                  columns: [
+                    Col.text(s.number, (v) => code(v.number), width: 130, sortBy: (v) => v.number),
+                    Col(
+                        s.licType,
+                        (context, v) => Row(children: [
+                              Icon(v.kind.incoming ? Icons.south_west : Icons.north_east,
+                                  size: IconSize.small,
+                                  color: v.kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                              const SizedBox(width: 6),
+                              Flexible(child: Text(v.kind.label(s))),
+                            ]),
+                        width: 140),
+                    Col.text(s.partyOrItem, (v) => v.party, width: 150, flex: 2, sortBy: (v) => v.party),
+                    Col.text(s.date, (v) => formatTime(context, v.at), width: 170, muted: true, sortBy: (v) => v.at),
+                    Col.text(s.amount, (v) => money(v.amount), width: 110, numeric: true, sortBy: (v) => v.amount),
+                    Col(
+                        s.condition,
+                        (context, v) => v.status == 'posted'
+                            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (v.office || v.kind == MoneyKind.generalOut)
+                                  IconButton(
+                                      tooltip: s.editVoucher,
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () => _edit(v)),
+                                TextButton(onPressed: () => _cancel(v), child: Text(s.reverseInvoice)),
+                              ])
+                            : _status(s, v.status),
+                        width: 190,
+                        flex: 0,
+                        numeric: true),
+                  ],
+                ),
+              ),
+            ]),
+          );
+        },
       );
 
   Widget _settlements(Strings s) => Loaded<List<({DailySettlement settlement, String representative})>>(
@@ -287,16 +378,12 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
       title: s.navFinance,
       actions: [
         const ExcelButton({ExcelSheet.sales, ExcelSheet.receipts, ExcelSheet.payments}),
-        OutlinedButton.icon(
-            onPressed: _payment, icon: const Icon(Icons.north_east), label: Text(s.paymentVoucher)),
-        OutlinedButton.icon(
-            onPressed: _receipt, icon: const Icon(Icons.south_west), label: Text(s.receiptVoucher)),
         FilledButton.icon(onPressed: _sell, icon: const Icon(Icons.post_add), label: Text(s.newOfficeSale)),
       ],
       tabs: [
-        (s.cashboxes, _cash(s)),
+        (s.cashboxes, Column(children: [_actions(s), Expanded(child: _cash(s))])),
         (s.invoices, _Invoices(key: ValueKey(_round))),
-        (s.vouchers, _voucherList(s)),
+        (s.vouchers, Column(children: [_actions(s), Expanded(child: _voucherList(s))])),
         (s.settlements, _settlements(s)),
       ],
     );
@@ -370,6 +457,15 @@ class _InvoicesState extends ConsumerState<_Invoices> {
                   }
                 },
                 child: Text(s.reverseInvoice)),
+          if (invoice.status == 'posted' && invoice.representativeId == null)
+            TextButton(
+                onPressed: () async {
+                  if (await editOfficeSale(dialog, ref, invoice.id)) {
+                    if (dialog.mounted) Navigator.pop(dialog);
+                    if (mounted) setState(() => _round++);
+                  }
+                },
+                child: Text(s.editInvoice)),
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
           FilledButton.icon(
               onPressed: () => printInvoice(dialog, ref, invoice.id),
@@ -430,105 +526,137 @@ class _InvoicesState extends ConsumerState<_Invoices> {
   }
 }
 
-class _ReceiptDialog extends ConsumerStatefulWidget {
-  const _ReceiptDialog({required this.customers});
-  final Map<String, String> customers;
-
-  @override
-  ConsumerState<_ReceiptDialog> createState() => _ReceiptState();
+/// Takes or pays money. [old] is the voucher being corrected.
+Future<bool> moneyForm(BuildContext context, WidgetRef ref, MoneyKind kind,
+    {VoucherLine? old, String? forId}) async {
+  final services = ref.services;
+  final s = Strings.of(context);
+  final Map<String, String> choices;
+  var balances = const <String, int>{};
+  if (kind.general) {
+    choices = {
+      for (final c in await services.finance.categories(includeArchived: true))
+        if (c.archivedAt == null || c.id == old?.forId) c.id: c.nameAr
+    };
+  } else if (kind.supplier) {
+    final known = await services.inventory.supplierList(includeArchived: true);
+    // What they owe, as everywhere else: what is owed to them counts below zero.
+    balances = {for (final x in known) x.supplier.id: -x.balance};
+    choices = {
+      for (final x in await services.inventory.sellers()) x.id: x.other ? '${x.name} · ${s.customerWord}' : x.name,
+      for (final x in known)
+        if (x.supplier.id == old?.forId) x.supplier.id: x.supplier.name,
+    };
+  } else {
+    final known = await services.customers.list(includeArchived: true);
+    balances = {for (final c in known) c.customer.id: c.balance};
+    choices = {
+      for (final c in known)
+        if (c.customer.status != 'archived' || c.customer.id == old?.forId) c.customer.id: c.customer.name
+    };
+  }
+  if (!context.mounted) return false;
+  return showForm(context, _MoneyDialog(kind, choices: choices, balances: balances, old: old, forId: forId));
 }
 
-class _ReceiptState extends ConsumerState<_ReceiptDialog> {
-  final _amount = TextEditingController();
-  final _reference = TextEditingController();
-  String? _customer;
-  var _method = 'cash';
+class _MoneyDialog extends ConsumerStatefulWidget {
+  const _MoneyDialog(this.kind, {required this.choices, required this.balances, this.old, this.forId});
+
+  /// Whom it is with, when that is known already.
+  final String? forId;
+  final MoneyKind kind;
+  final Map<String, String> choices;
+  final Map<String, int> balances;
+  final VoucherLine? old;
+
+  @override
+  ConsumerState<_MoneyDialog> createState() => _MoneyState();
+}
+
+class _MoneyState extends ConsumerState<_MoneyDialog> {
+  late final _amount =
+      TextEditingController(text: widget.old == null ? '' : formatHundredths(widget.old!.amount));
+  late final _reference = TextEditingController(text: widget.old?.reference);
+  late final _note = TextEditingController(text: widget.old?.note);
+  final _newItem = TextEditingController();
+  late String? _for = widget.old?.forId ?? widget.forId;
+  late var _method = widget.old?.method ?? 'cash';
 
   @override
   void dispose() {
-    _amount.dispose();
-    _reference.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return FormDialog(
-      title: s.receiptVoucher,
-      onSave: () async {
-        final customer = _customer;
-        if (customer == null) throw const RecordException(RecordError.required);
-        await ref.services.finance.receive(ref.actor,
-            customerId: customer, amount: amount(_amount) ?? 0, method: _method, reference: _reference.text);
-      },
-      children: [
-        Choice<String>(
-            label: s.customerWord,
-            value: _customer,
-            options: widget.customers,
-            onChanged: (v) => setState(() => _customer = v)),
-        field(_amount, s.amountWord, number: true),
-        Choice<String>(
-            label: s.method,
-            value: _method,
-            options: {'cash': s.methodCash, 'bank_transfer': s.methodBank, 'wallet': s.wallet, 'instapay': s.instapay},
-            onChanged: (v) => setState(() => _method = v!)),
-        if (_method != 'cash') field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
-      ],
-    );
-  }
-}
-
-class _PaymentDialog extends ConsumerStatefulWidget {
-  const _PaymentDialog({required this.categories});
-  final Map<String, String> categories;
-
-  @override
-  ConsumerState<_PaymentDialog> createState() => _PaymentState();
-}
-
-class _PaymentState extends ConsumerState<_PaymentDialog> {
-  final _amount = TextEditingController();
-  final _description = TextEditingController();
-  final _newCategory = TextEditingController();
-  String? _category;
-
-  @override
-  void dispose() {
-    for (final c in [_amount, _description, _newCategory]) {
+    for (final c in [_amount, _reference, _note, _newItem]) {
       c.dispose();
     }
     super.dispose();
   }
 
+  Future<void> _save() async {
+    final finance = ref.services.finance, actor = ref.actor, old = widget.old;
+    final sum = amount(_amount) ?? 0;
+    if (_newItem.text.trim().isNotEmpty) {
+      // Kept, so trying again after a refusal does not create it twice.
+      _for = await finance.saveCategory(actor, _newItem.text);
+      _newItem.clear();
+    }
+    final forId = _for;
+    if (forId == null) throw const RecordException(RecordError.required);
+    switch (widget.kind) {
+      case MoneyKind.customerIn:
+        old == null
+            ? await finance.receive(actor,
+                customerId: forId, amount: sum, method: _method, reference: _reference.text)
+            : await finance.replaceCollection(actor, old.id,
+                customerId: forId, amount: sum, method: _method, reference: _reference.text);
+      case MoneyKind.generalOut:
+        if (old == null) {
+          await finance.pay(actor, categoryId: forId, amount: sum, description: _note.text);
+        } else if (sum == old.amount) {
+          await finance.editExpense(actor, old.id, categoryId: forId, description: _note.text);
+        } else {
+          await finance.replaceExpense(actor, old.id, categoryId: forId, amount: sum, description: _note.text);
+        }
+      case final kind:
+        old == null
+            ? await finance.voucher(actor, kind.voucher!,
+                forId: forId, amount: sum, method: _method, reference: _reference.text, description: _note.text)
+            : await finance.replaceVoucher(actor, old.id,
+                forId: forId, amount: sum, method: _method, reference: _reference.text, description: _note.text);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final kind = widget.kind, old = widget.old;
+    final balance = widget.balances[_for];
     return FormDialog(
-      title: s.paymentVoucher,
-      onSave: () async {
-        final finance = ref.services.finance;
-        final value = amount(_amount) ?? 0;
-        if (_newCategory.text.trim().isNotEmpty) {
-          // Kept, so trying again after a refusal does not create it twice.
-          _category = await finance.saveCategory(ref.actor, _newCategory.text);
-          _newCategory.clear();
-        }
-        final category = _category;
-        if (category == null) throw const RecordException(RecordError.required);
-        await finance.pay(ref.actor, categoryId: category, amount: value, description: _description.text);
-      },
+      title: old == null ? kind.label(s) : '${kind.label(s)} ${code(old.number)}',
+      onSave: _save,
       children: [
-        if (widget.categories.isNotEmpty)
+        if (old != null && old.office) Text(s.replaceHint, style: TextStyle(color: context.k.muted)),
+        if (widget.choices.isNotEmpty || !kind.general)
           Choice<String>(
-              label: s.category,
-              value: _category,
-              options: widget.categories,
-              onChanged: (v) => setState(() => _category = v)),
-        field(_newCategory, s.newCategory),
-        field(_amount, s.amountWord, number: true),
-        field(_description, s.note),
+              label: kind.general
+                  ? s.generalItem
+                  : kind.supplier
+                      ? s.supplier
+                      : s.customerWord,
+              value: _for,
+              options: widget.choices,
+              onChanged: (v) => setState(() => _for = v)),
+        if (balance != null) FactRow(s.runningBalance, balanceText(s, balance), last: true),
+        if (kind.general) field(_newItem, s.newGeneralItem),
+        // What a representative spent can only be described again.
+        if (old == null || old.office) field(_amount, s.amountWord, number: true),
+        if (!kind.general) ...[
+          Choice<String>(
+              label: s.method,
+              value: _method,
+              options: {'cash': s.methodCash, 'bank_transfer': s.methodBank, 'wallet': s.wallet, 'instapay': s.instapay},
+              onChanged: (v) => setState(() => _method = v!)),
+          if (_method != 'cash') field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
+        ],
+        if (kind != MoneyKind.customerIn) field(_note, s.note),
       ],
     );
   }
@@ -537,7 +665,7 @@ class _PaymentState extends ConsumerState<_PaymentDialog> {
 /// A receipt or payment voucher, to be saved as PDF and printed.
 class _VoucherPaper extends StatefulWidget {
   const _VoucherPaper(this.voucher, {required this.head});
-  final _Voucher voucher;
+  final VoucherLine voucher;
 
   /// Printed at the top: the voucher is theirs, not ours.
   final Letterhead head;
@@ -585,10 +713,18 @@ class _VoucherPaperState extends State<_VoucherPaper> {
         child: SingleChildScrollView(
           child: Paper(boundary: _paper, children: [
             PaperHeading(
-                head: widget.head, title: v.expense ? s.paymentVoucher : s.receiptVoucher),
+                head: widget.head, title: v.kind.label(s)),
             FactRow(s.voucherNo, code(v.number)),
             FactRow(s.date, formatTime(context, v.at)),
-            FactRow(v.expense ? s.paidFor : s.receivedFrom, v.party),
+            FactRow(
+                switch ((v.kind.general, v.kind.incoming)) {
+                  (true, true) => s.receivedForItem,
+                  (true, false) => s.paidFor,
+                  (false, true) => s.receivedFrom,
+                  (false, false) => s.paidTo,
+                },
+                v.party),
+            if (v.reference.isNotEmpty) FactRow(s.method, v.reference),
             if (v.note.isNotEmpty) FactRow(s.note, v.note),
             FactRow(s.amountWord, money(v.amount), strong: true, last: true),
             if (v.status == 'reversed') PaperStamp(s.voucherCancelled),

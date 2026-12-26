@@ -23,7 +23,7 @@ abstract interface class SecretStore {
 class KeychainStore implements SecretStore {
   // The data protection keychain needs a signing team; the login keychain does not.
   static const _storage =
-      FlutterSecureStorage();
+      FlutterSecureStorage(mOptions: MacOsOptions(useDataProtectionKeyChain: false));
 
   @override
   Future<String?> read(String key) => _storage.read(key: key);

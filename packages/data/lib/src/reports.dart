@@ -40,6 +40,7 @@ class ReportData {
 enum ReportKind {
   inventory('المخزون', 'Inventory', period: false),
   movements('حركة المخزون', 'Inventory movements'),
+  purchases('المشتريات', 'Purchases'),
   sales('المبيعات', 'Sales'),
   profit('الأرباح', 'Profitability', permission: Permission.financeManage),
   bestSellers('الأكثر مبيعًا', 'Best-selling products'),
@@ -209,6 +210,22 @@ SELECT m.posted_at AS c0, m.type AS c1, p.name_ar AS c2, m.qty AS c3, ${_place('
 FROM inventory_movements m JOIN products p ON p.id = m.product_id JOIN users u ON u.id = m.posted_by
 JOIN stock_accounts f ON f.id = m.from_account_id JOIN stock_accounts g ON g.id = m.to_account_id
 WHERE m.posted_at >= ?1 AND m.posted_at < ?2 ORDER BY m.posted_at, m.id'''
+        );
+      case ReportKind.purchases:
+        // Goods received from suppliers at their cost, unless taken back since.
+        return (
+          [number, date, col('المورد', 'Supplier'), col('المخزن', 'Warehouse'), product,
+            col('الكمية', 'Quantity', n, true), col('القيمة', 'Value', m, true)],
+          '''
+SELECT m.source_id AS c0, m.occurred_at AS c1, s.name AS c2, w.name AS c3, p.name_ar AS c4, m.qty AS c5,
+  CAST(round(m.qty * ifnull(m.unit_cost_u, 0) / 10000.0) AS INTEGER) AS c6
+FROM inventory_movements m JOIN products p ON p.id = m.product_id
+JOIN stock_accounts f ON f.id = m.from_account_id JOIN suppliers s ON s.id = f.supplier_id
+JOIN stock_accounts t ON t.id = m.to_account_id JOIN warehouses w ON w.id = t.warehouse_id
+WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.occurred_at >= ?1 AND m.occurred_at < ?2
+  AND NOT EXISTS (SELECT 1 FROM inventory_movements x WHERE x.type = 'reversal' AND x.source_type = 'receipt'
+                  AND x.source_id = m.source_id)
+ORDER BY m.occurred_at, m.id'''
         );
       case ReportKind.sales:
         return (
@@ -406,12 +423,18 @@ FROM registered_devices g ORDER BY c0'''
   /// Posted sales per day of the range, days without sales included.
   Future<List<({DateTime day, int total})>> salesByDay(Actor actor,
       {required DateTime from, required DateTime to}) async {
-    final sales = await run(actor, ReportKind.sales, from: from, to: to);
+    return dailyTotals(await run(actor, ReportKind.sales, from: from, to: to), from: from, to: to);
+  }
+
+  /// Adds up the last column of [report], whose second column is the time, for
+  /// each day of the range.
+  static List<({DateTime day, int total})> dailyTotals(ReportData report,
+      {required DateTime from, required DateTime to}) {
     final totals = <DateTime, int>{};
-    for (final row in sales.rows) {
+    for (final row in report.rows) {
       final at = DateTime.fromMillisecondsSinceEpoch(row[1]! as int);
       final day = DateTime(at.year, at.month, at.day);
-      totals[day] = (totals[day] ?? 0) + (row[8]! as int);
+      totals[day] = (totals[day] ?? 0) + (row.last! as int);
     }
     return [
       for (var day = DateTime(from.year, from.month, from.day);

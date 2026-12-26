@@ -113,6 +113,7 @@ void main() {
     await waitFor(find.text(s.serverRunning));
     await shot('home');
 
+    await tap(find.text(s.navGroupSetup));
     await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navLicense)));
     await waitFor(find.text(s.licValid));
     await shot('license-active');
@@ -134,6 +135,7 @@ void main() {
     await waitFor(find.byType(SideNav));
     expect(services.license.value.state, LicenseState.valid);
 
+    await tap(find.text(s.navGroupSetup));
     await tap(find.descendant(of: find.byType(SideNav), matching: find.text(s.navDevices)));
     await waitFor(find.text(s.noRepresentatives));
     await tap(find.text(s.addRepresentative));

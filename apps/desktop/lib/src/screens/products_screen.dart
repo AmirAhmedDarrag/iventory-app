@@ -7,7 +7,8 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'excel_screen.dart';
-import 'other_screens.dart';
+import 'manage_dialog.dart';
+import 'product_pages.dart';
 
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
@@ -24,39 +25,15 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
   void _reload() => setState(() => _version++);
 
   Future<void> _edit([Product? product]) async {
-    final units = product == null ? const <ProductUnitDetail>[] : await ref.services.catalog.unitsOf(product.id);
-    if (!mounted) return;
-    if (await showForm(context, _ProductDialog(product: product, units: units))) _reload();
+    if (await productForm(context, ref, product: product) != null) _reload();
   }
 
-  Future<void> _movements(Product product) async {
-    final s = Strings.of(context);
-    final arabic = isArabic(context);
-    final rows = await ref.services.inventory.history(productId: product.id);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${s.movements} · ${product.nameAr}'),
-        content: SizedBox(
-          width: 620,
-          height: rows.isEmpty ? null : 420,
-          child: rows.isEmpty
-              ? Text(s.noMovements)
-              : LedgerTable<InventoryMovement>(rows: rows, columns: [
-                  Col.text(s.auditWhen, (m) => formatTime(context, m.postedAt), width: 170, flex: 0),
-                  Col.text(s.auditWhat, (m) => reportWord(m.type, arabic)),
-                  Col.text(s.number, (m) => _document(m.sourceId), muted: true),
-                  Col.text(s.quantity, (m) => '${m.qty}', width: 90, flex: 0, numeric: true),
-                ]),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close))],
-      ),
-    );
+  Future<void> _remove(Product product) async {
+    if (await removeItem(
+        context, product.nameAr, () => ref.services.catalog.removeProduct(ref.actor, product.id))) {
+      _reload();
+    }
   }
-
-  /// A document number is worth reading; an internal id is not.
-  static String _document(String source) => source.length > 24 ? '' : code(source);
 
   Future<void> _archive(Product product) async {
     final s = Strings.of(context);
@@ -82,6 +59,14 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
       title: s.navProducts,
       actions: [
         const ExcelButton({ExcelSheet.products}),
+        if (may)
+          OutlinedButton.icon(
+              onPressed: () async {
+                await manageCatalog(context, ref);
+                _reload();
+              },
+              icon: const Icon(Icons.category_outlined),
+              label: Text(s.manageCatalog)),
         if (may) add,
       ],
       toolbar: Row(children: [
@@ -136,19 +121,28 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
               }, width: 130, numeric: true, sortBy: (r) => r.available),
               Col('',
                   (context, r) => Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: s.movements,
-                            onPressed: () => _movements(r.product),
-                            icon: const Icon(Icons.history)),
+                        if (ref.may(Permission.reportsView))
+                          TextButton(
+                              onPressed: () => Navigator.push(context,
+                                  MaterialPageRoute<void>(builder: (_) => MovementScreen(productId: r.product.id))),
+                              child: Text(s.navMovement)),
                         if (may)
-                          IconButton(
-                              tooltip: r.product.status == 'archived' ? s.restoreItem : s.archive,
-                              onPressed: () => _archive(r.product),
-                              icon: Icon(r.product.status == 'archived'
-                                  ? Icons.unarchive_outlined
-                                  : Icons.archive_outlined)),
+                          PopupMenuButton<String>(
+                              tooltip: s.more,
+                              onSelected: (action) => switch (action) {
+                                    'edit' => _edit(r.product),
+                                    'delete' => _remove(r.product),
+                                    _ => _archive(r.product),
+                                  },
+                              itemBuilder: (context) => [
+                                    PopupMenuItem(value: 'edit', child: Text(s.editWord)),
+                                    PopupMenuItem(
+                                        value: 'archive',
+                                        child: Text(r.product.status == 'archived' ? s.restoreItem : s.archive)),
+                                    PopupMenuItem(value: 'delete', child: Text(s.deleteWord)),
+                                  ]),
                       ]),
-                  width: 108,
+                  width: 164,
                   flex: 0,
                   numeric: true),
             ],
@@ -157,6 +151,23 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
       ),
     );
   }
+}
+
+/// Adds a product or changes [product], or [unitsOnly] of it. [typed] is what was
+/// searched for: its code when a number, else its name. Answers the id, or null
+/// when given up.
+Future<String?> productForm(BuildContext context, WidgetRef ref,
+    {Product? product, String? typed, bool unitsOnly = false}) async {
+  final catalog = ref.services.catalog;
+  final units = product == null ? const <ProductUnitDetail>[] : await catalog.unitsOf(product.id);
+  final next = product == null ? await catalog.nextSku() : null;
+  if (!context.mounted) return null;
+  String? id;
+  await showForm(
+      context,
+      _ProductDialog(
+          product: product, units: units, typed: typed, next: next, unitsOnly: unitsOnly, saved: (v) => id = v));
+  return id;
 }
 
 class _UnitRow {
@@ -176,7 +187,11 @@ class _UnitRow {
 }
 
 class _ProductDialog extends ConsumerStatefulWidget {
-  const _ProductDialog({this.product, required this.units});
+  const _ProductDialog(
+      {this.product, required this.units, this.typed, this.next, this.unitsOnly = false, required this.saved});
+  final String? typed, next;
+  final bool unitsOnly;
+  final ValueChanged<String> saved;
   final Product? product;
   final List<ProductUnitDetail> units;
 
@@ -185,8 +200,10 @@ class _ProductDialog extends ConsumerStatefulWidget {
 }
 
 class _ProductDialogState extends ConsumerState<_ProductDialog> {
-  late final _sku = TextEditingController(text: widget.product?.sku);
-  late final _nameAr = TextEditingController(text: widget.product?.nameAr);
+  late final _isCode = RegExp(r'^[0-9]+$').hasMatch(widget.typed ?? '');
+  late final _sku =
+      TextEditingController(text: widget.product?.sku ?? (_isCode ? widget.typed : widget.next));
+  late final _nameAr = TextEditingController(text: widget.product?.nameAr ?? (_isCode ? null : widget.typed));
   late final _nameEn = TextEditingController(text: widget.product?.nameEn);
   late final _tax = TextEditingController(
       text: widget.product == null ? '0' : formatHundredths(widget.product!.taxRateBp));
@@ -243,29 +260,14 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
 
   Future<void> _newName(String title, Future<String> Function(String) create, ValueChanged<String> select,
       [String? old]) async {
-    final name = TextEditingController(text: old);
-    String? id;
-    await showForm(context,
-        FormDialog(title: title, onSave: () async => id = await create(name.text), children: [field(name, title)]));
+    final id = await nameForm(context, title, create, old);
     if (id == null) return;
     await _loadChoices();
-    if (mounted) setState(() => select(id!));
+    if (mounted) setState(() => select(id));
   }
 
   Future<void> _newUnit(_UnitRow row, [Unit? old]) async {
-    final s = Strings.of(context);
-    final ar = TextEditingController(text: old?.nameAr);
-    final en = TextEditingController(text: old?.nameEn);
-    final symbol = TextEditingController(text: old?.symbol);
-    String? id;
-    await showForm(
-        context,
-        FormDialog(
-          title: old == null ? s.newUnit : s.editUnit,
-          onSave: () async => id = await ref.services.catalog
-              .saveUnit(ref.actor, nameAr: ar.text, nameEn: en.text, symbol: symbol.text, id: old?.id),
-          children: [field(ar, s.nameArabic), field(en, s.nameEnglish), field(symbol, s.symbol)],
-        ));
+    final id = await unitForm(context, ref, old);
     if (id == null) return;
     await _loadChoices();
     if (mounted) setState(() => row.unitId = id);
@@ -283,7 +285,7 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
           salePrice: amount(row.sale),
           minSalePrice: amount(row.minimum)));
     }
-    await ref.services.catalog.saveProduct(
+    final id = await ref.services.catalog.saveProduct(
         ref.actor,
         ProductInput(
             sku: _sku.text,
@@ -295,7 +297,9 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
             minStock: whole(_minStock) ?? 0,
             tracksExpiry: _expiry,
             units: units),
-        id: widget.product?.id);
+        id: widget.product?.id,
+        changeUnits: true);
+    widget.saved(id);
   }
 
   @override
@@ -303,10 +307,15 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
     final s = Strings.of(context);
     final catalog = ref.services.catalog;
     return FormDialog(
-      title: widget.product == null ? s.addProduct : s.editProduct,
+      title: widget.unitsOnly
+          ? '${s.changeUnits} · ${widget.product!.nameAr}'
+          : widget.product == null
+              ? s.addProduct
+              : s.editProduct,
       width: 640,
       onSave: _save,
       children: [
+        if (!widget.unitsOnly) ...[
         Row(children: [
           Expanded(child: field(_sku, s.sku)),
           const SizedBox(width: Space.s),
@@ -358,6 +367,11 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
             value: _expiry,
             onChanged: (v) => setState(() => _expiry = v)),
         Text(s.units, style: context.type.titleMedium),
+        ],
+        if (widget.product case final old?)
+          _rows.first.unitId == old.baseUnitId
+              ? Text(s.unitsNewOnly, style: TextStyle(color: context.k.muted))
+              : NoticeBar(s.baseUnitChanges, tone: StatusTone.warning),
         for (final (i, row) in _rows.indexed)
           Panel(
               child: Column(children: [

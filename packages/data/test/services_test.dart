@@ -48,13 +48,16 @@ void main() {
     Future<Set<String>> schema() async => {
           for (final row in await db
               .customSelect("SELECT type || name || replace(replace(ifnull(sql, ''), ' ', ''), char(10), '') AS x "
-                  "FROM sqlite_master WHERE name LIKE '%prepared%' AND name NOT LIKE 'sqlite%'")
+                  "FROM sqlite_master WHERE (name LIKE '%prepared%' OR name LIKE '%voucher%') AND name NOT LIKE 'sqlite%'")
               .get())
             row.read<String>('x')
         };
     await owner();
     final fresh = await schema();
+    await db.customStatement("INSERT INTO suppliers(id,name,updated_at) VALUES ('s','مورد قديم',0)");
     for (final sql in [
+      'DROP TABLE vouchers',
+      'ALTER TABLE suppliers DROP COLUMN opening_balance',
       'DROP TABLE prepared_invoice_items',
       'DROP TABLE prepared_invoices',
       'PRAGMA user_version = 1',
@@ -73,6 +76,8 @@ void main() {
     expect(schemaVersionOf(copy!, 'machine-key'), 1);
     expect(schemaVersionOf(file, 'machine-key'), desktopSchemaVersion);
     expect(await schema(), fresh);
+    final old = await db.select(db.suppliers).getSingle();
+    expect((old.name, old.openingBalance), ('مورد قديم', 0));
     expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
   });
 

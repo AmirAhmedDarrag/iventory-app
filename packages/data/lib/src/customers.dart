@@ -3,6 +3,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 import 'accounts.dart';
 import 'desktop_database.dart';
+import 'parties.dart';
 import 'records.dart';
 
 class CustomerInput {
@@ -31,7 +32,8 @@ class CustomerInput {
   final int creditLimit;
 }
 
-typedef CustomerSummary = ({Customer customer, String? address, int balance});
+/// [supplier]: goods are received from them as well.
+typedef CustomerSummary = ({Customer customer, String? address, int balance, bool supplier});
 
 class CustomerBook extends Repository {
   CustomerBook(super.db, super.audit, {super.clock});
@@ -69,6 +71,9 @@ class CustomerBook extends Repository {
           await db.into(db.customers).insert(row);
         } else {
           await (db.update(db.customers)..where((c) => c.id.equals(customerId))).write(row);
+          // The same shop, where they are a supplier too.
+          await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
+              .write(SuppliersCompanion(name: row.name, phone: row.phone, updatedAt: Value(now)));
         }
         await (db.delete(db.customerAddresses)
               ..where((a) => a.customerId.equals(customerId) & a.isPrimary.equals(1)))
@@ -97,11 +102,35 @@ class CustomerBook extends Repository {
         await log(actor, 'customer.$status', 'customer', customerId);
       });
 
+  /// Makes a supplier a customer too, so they can be sold to.
+  Future<void> addSupplierAsCustomer(Actor actor, String supplierId) =>
+      change(actor, Permission.customersManage, () => asCustomer(actor, supplierId));
+
+  /// Deletes a customer nothing was ever done with; otherwise archives them.
+  /// Where they are a supplier too, that stays.
+  Future<Removal> remove(Actor actor, String id) => change(actor, Permission.customersManage, () async {
+        final gone = !await phonesOut() &&
+            await deleteUnused(() async {
+              await (db.delete(db.customerAddresses)..where((a) => a.customerId.equals(id))).go();
+              await (db.delete(db.customerPrices)..where((p) => p.customerId.equals(id))).go();
+              await (db.delete(db.routeCustomers)..where((r) => r.customerId.equals(id))).go();
+              await (db.delete(db.stockAccounts)..where((a) => a.customerId.equals(id))).go();
+              await (db.delete(db.customers)..where((c) => c.id.equals(id))).go();
+            });
+        if (!gone) {
+          await setStatus(actor, id, 'archived');
+          return Removal.archived;
+        }
+        await log(actor, 'customer.deleted', 'customer', id);
+        return Removal.deleted;
+      });
+
   Future<List<CustomerSummary>> list({String search = '', bool includeArchived = false}) async {
     final like = '%${search.trim()}%';
     final rows = await db.customSelect(
       '''
-SELECT c.id, a.address, ifnull(b.balance, 0) AS balance
+SELECT c.id, a.address, ifnull(b.balance, 0) AS balance,
+  EXISTS (SELECT 1 FROM suppliers x WHERE x.id = c.id AND x.archived_at IS NULL) AS supplier
 FROM customers c
 LEFT JOIN customer_addresses a ON a.customer_id = c.id AND a.is_primary = 1
 LEFT JOIN customer_balances b ON b.customer_id = c.id
@@ -112,7 +141,12 @@ ORDER BY c.name''',
     final byId = {for (final c in await db.select(db.customers).get()) c.id: c};
     return [
       for (final r in rows)
-        (customer: byId[r.read<String>('id')]!, address: r.read<String?>('address'), balance: r.read<int>('balance'))
+        (
+          customer: byId[r.read<String>('id')]!,
+          address: r.read<String?>('address'),
+          balance: r.read<int>('balance'),
+          supplier: r.read<int>('supplier') == 1
+        )
     ];
   }
 
@@ -134,6 +168,34 @@ ORDER BY c.name''',
             postedAt: now,
             postedBy: actor.userId));
         await log(actor, 'customer.opening_balance', 'customer', customerId, {'amount': amount});
+      });
+
+  /// The opening balance with its later corrections; null when none was entered.
+  Future<int?> openingBalance(String customerId) async {
+    final row = await db.customSelect(
+        'SELECT sum(amount) AS n FROM customer_account_transactions '
+        "WHERE customer_id = ? AND source_type IN ('opening', 'opening_change')",
+        variables: [Variable.withString(customerId)]).getSingle();
+    return row.read<int?>('n');
+  }
+
+  /// Enters the opening balance or corrects it to [amount]. The account keeps
+  /// what was entered first, and the difference as an entry of its own.
+  Future<void> changeOpeningBalance(Actor actor, String customerId, int amount) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await openingBalance(customerId);
+        if (old == null) return setOpeningBalance(actor, customerId, amount);
+        if (old == amount) return;
+        await db.into(db.customerAccountTransactions).insert(CustomerAccountTransactionsCompanion.insert(
+            id: newId(),
+            customerId: customerId,
+            amount: amount - old,
+            type: 'adjustment',
+            sourceType: 'opening_change',
+            sourceId: newId(),
+            postedAt: now,
+            postedBy: actor.userId));
+        await log(actor, 'customer.opening_changed', 'customer', customerId, {'from': old, 'to': amount});
       });
 
   Future<List<CustomerAccountTransaction>> statement(String customerId) =>

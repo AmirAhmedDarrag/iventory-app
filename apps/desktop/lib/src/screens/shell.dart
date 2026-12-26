@@ -20,10 +20,13 @@ import 'finance_screen.dart';
 import 'license_screen.dart';
 import 'other_screens.dart';
 import 'pages.dart';
+import 'product_pages.dart';
 import 'products_screen.dart';
+import 'quick_actions.dart';
 import 'reports_screen.dart';
 import 'side_nav.dart';
 import 'stock_screen.dart';
+import 'tracking_screen.dart';
 
 /// The signed-in application: navigation beside a stack of pages. A trip opened
 /// from the list lies on top of it, and the navigation stays in reach.
@@ -62,10 +65,14 @@ class _ShellState extends ConsumerState<Shell> {
 
   static Widget _page(DeskPlace place) => switch (place) {
         DeskPlace.dashboard => const DashboardScreen(),
+        DeskPlace.purchases => const PurchasesScreen(),
+        DeskPlace.sales => const SalesScreen(),
         DeskPlace.approvals => const ApprovalsScreen(),
         DeskPlace.distribution => const DistributionScreen(),
         DeskPlace.stock => const StockScreen(),
         DeskPlace.finance => const FinanceScreen(),
+        DeskPlace.movement => const MovementScreen(),
+        DeskPlace.valuation => const ValuationScreen(),
         DeskPlace.products => const ProductsScreen(),
         DeskPlace.customers => const CustomersScreen(),
         DeskPlace.reports => const ReportsScreen(),
@@ -106,6 +113,9 @@ class _ShellState extends ConsumerState<Shell> {
         for (final (i, place) in places.indexed)
           SingleActivator(digits[i], meta: mac, control: !mac): () =>
               ref.read(placeProvider.notifier).open(place),
+        for (final action in QuickAction.values)
+          if (role.permissions.contains(action.permission))
+            SingleActivator(action.key): () => action.start(context, ref),
       },
       child: Focus(
         autofocus: true,

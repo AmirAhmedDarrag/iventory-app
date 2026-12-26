@@ -6,19 +6,23 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
 
-enum PageGroup { work, records, setup }
+enum PageGroup { work, field, setup }
 
-/// Every place in the side navigation, in order.
+/// Every place in the side navigation, in order: what is used all day first.
 enum DeskPlace {
   dashboard(PageGroup.work, Icons.space_dashboard_outlined),
-  approvals(PageGroup.work, Icons.fact_check_outlined, Permission.approvalsDecide),
-  distribution(PageGroup.work, Icons.local_shipping_outlined, Permission.tripsManage),
-  stock(PageGroup.work, Icons.warehouse_outlined),
+  sales(PageGroup.work, Icons.point_of_sale_outlined, Permission.reportsView),
+  purchases(PageGroup.work, Icons.shopping_cart_outlined, Permission.reportsView),
   finance(PageGroup.work, Icons.account_balance_wallet_outlined, Permission.financeManage),
-  products(PageGroup.records, Icons.inventory_2_outlined),
-  customers(PageGroup.records, Icons.storefront_outlined),
-  reports(PageGroup.records, Icons.query_stats, Permission.reportsView),
-  excel(PageGroup.records, Icons.table_view_outlined),
+  customers(PageGroup.work, Icons.storefront_outlined),
+  products(PageGroup.work, Icons.inventory_2_outlined),
+  stock(PageGroup.work, Icons.warehouse_outlined),
+  movement(PageGroup.work, Icons.swap_vert, Permission.reportsView),
+  valuation(PageGroup.work, Icons.price_check, Permission.reportsView),
+  reports(PageGroup.work, Icons.query_stats, Permission.reportsView),
+  distribution(PageGroup.field, Icons.local_shipping_outlined, Permission.tripsManage),
+  approvals(PageGroup.field, Icons.fact_check_outlined, Permission.approvalsDecide),
+  excel(PageGroup.setup, Icons.table_view_outlined),
   devices(PageGroup.setup, Icons.smartphone, Permission.devicesManage),
   backup(PageGroup.setup, Icons.save_outlined, Permission.backupRun),
   audit(PageGroup.setup, Icons.history, Permission.auditView),
@@ -31,16 +35,23 @@ enum DeskPlace {
   /// Who may open it; null is everyone.
   final Permission? permission;
 
+  /// Shown a step in, under the place before it.
+  bool get under => this == movement || this == valuation;
+
   bool openTo(Role role) => permission == null || role.permissions.contains(permission);
 
   String label(Strings s) => switch (this) {
         dashboard => s.navDashboard,
+        purchases => s.navPurchases,
+        sales => s.navSales,
         approvals => s.navApprovals,
         distribution => s.navDistribution,
         stock => s.navStock,
         finance => s.navFinance,
+        movement => s.navMovement,
+        valuation => s.navValuation,
         products => s.navProducts,
-        customers => s.navCustomers,
+        customers => s.navParties,
         reports => s.navReports,
         excel => s.navExcel,
         devices => s.navDevices,

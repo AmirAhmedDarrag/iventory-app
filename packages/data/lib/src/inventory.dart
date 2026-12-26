@@ -4,6 +4,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'accounts.dart';
 import 'catalog.dart';
 import 'desktop_database.dart';
+import 'parties.dart';
 import 'records.dart';
 
 enum Bucket { sellable, damaged, expired, quarantine }
@@ -38,6 +39,18 @@ typedef StockRow = ({
 
 typedef SupplierReceipt =
     ({String number, String supplier, String warehouse, int at, int lines, bool cancelled});
+
+/// What a receipt brought in, as it was entered. [ReceiptLine.unitCost] is for
+/// one base unit.
+typedef ReceiptDetail = ({
+  String warehouseId,
+  String supplierId,
+  int at,
+  List<({ReceiptLine line, String product, String unit})> lines,
+});
+
+/// [customer]: they are a customer as well. [balance] is what is owed to them.
+typedef SupplierSummary = ({Supplier supplier, bool customer, int balance});
 typedef CountLine = ({StockCountItem item, String productName, String batchNo});
 
 /// The only code that changes stock. Every change is a movement between two
@@ -112,10 +125,44 @@ class Inventory extends Repository {
         return fresh;
       });
 
-  Future<List<Warehouse>> warehouses() => (db.select(db.warehouses)
-        ..where((w) => w.archivedAt.isNull())
+  Future<List<Warehouse>> warehouses({bool includeArchived = false}) => (db.select(db.warehouses)
+        ..where((w) => includeArchived ? const Constant(true) : w.archivedAt.isNull())
         ..orderBy([(w) => OrderingTerm.asc(w.code)]))
       .get();
+
+  /// Deletes a warehouse that never held anything; otherwise archives it, once
+  /// it is empty and nothing under way needs it.
+  Future<Removal> removeWarehouse(Actor actor, String id) =>
+      change(actor, Permission.inventoryManage, () async {
+        if (await deleteUnused(() async {
+          await (db.delete(db.stockAccounts)..where((a) => a.warehouseId.equals(id))).go();
+          await (db.delete(db.warehouses)..where((w) => w.id.equals(id))).go();
+        })) {
+          await log(actor, 'warehouse.deleted', 'warehouse', id);
+          return Removal.deleted;
+        }
+        final busy = await db.customSelect('''
+SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physical_qty <> 0)
+  OR EXISTS (SELECT 1 FROM trips WHERE warehouse_id = ?1 AND status NOT IN ('closed', 'cancelled'))
+  OR EXISTS (SELECT 1 FROM stock_counts WHERE warehouse_id = ?1 AND status IN ('open', 'counted'))
+  OR EXISTS (SELECT 1 FROM stock_adjustment_items i JOIN stock_adjustments a ON a.id = i.adjustment_id
+             WHERE a.status = 'pending' AND ?1 IN (i.warehouse_id, i.to_warehouse_id)) AS busy''',
+            variables: [Variable.withString(id)]).getSingle();
+        if (busy.read<int>('busy') == 1) throw const RecordException(RecordError.inUse, 'warehouse');
+        await (db.update(db.representatives)..where((r) => r.warehouseId.equals(id)))
+            .write(RepresentativesCompanion(warehouseId: const Value(null), updatedAt: Value(now)));
+        await _warehouseArchived(actor, id, true);
+        return Removal.archived;
+      });
+
+  Future<void> restoreWarehouse(Actor actor, String id) =>
+      change(actor, Permission.inventoryManage, () => _warehouseArchived(actor, id, false));
+
+  Future<void> _warehouseArchived(Actor actor, String id, bool archived) async {
+    await (db.update(db.warehouses)..where((w) => w.id.equals(id)))
+        .write(WarehousesCompanion(archivedAt: Value(archived ? now : null), updatedAt: Value(now)));
+    await log(actor, archived ? 'warehouse.archived' : 'warehouse.restored', 'warehouse', id);
+  }
 
   /// Adds a supplier, or changes the one with [id].
   Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
@@ -123,6 +170,11 @@ class Inventory extends Repository {
         final old = id;
         if (old != null) {
           await (db.update(db.suppliers)..where((x) => x.id.equals(old))).write(SuppliersCompanion(
+              name: Value(Repository.need(name, 'name')),
+              phone: Value(Repository.optional(phone)),
+              updatedAt: Value(now)));
+          // The same shop, where they are a customer too.
+          await (db.update(db.customers)..where((c) => c.id.equals(old))).write(CustomersCompanion(
               name: Value(Repository.need(name, 'name')),
               phone: Value(Repository.optional(phone)),
               updatedAt: Value(now)));
@@ -143,6 +195,83 @@ class Inventory extends Repository {
         ..where((x) => x.archivedAt.isNull())
         ..orderBy([(x) => OrderingTerm.asc(x.name)]))
       .get();
+
+  /// [suppliers] for a list, found by name or phone.
+  Future<List<SupplierSummary>> supplierList({String search = '', bool includeArchived = false}) async {
+    final like = '%${search.trim()}%';
+    final customers = db.selectOnly(db.customers)
+      ..addColumns([db.customers.id])
+      ..where(db.customers.status.isNotValue('archived'));
+    final both = {for (final r in await customers.get()) r.read(db.customers.id)};
+    final balances = await supplierBalances();
+    return [
+      for (final x in await (db.select(db.suppliers)
+            ..where((x) =>
+                (x.name.like(like) | x.phone.like(like)) &
+                (includeArchived ? const Constant(true) : x.archivedAt.isNull()))
+            ..orderBy([(x) => OrderingTerm.asc(x.name)]))
+          .get())
+        (supplier: x, customer: both.contains(x.id), balance: balances[x.id] ?? 0)
+    ];
+  }
+
+  /// Makes a customer a supplier too, so goods can be received from them.
+  Future<void> addCustomerAsSupplier(Actor actor, String customerId) =>
+      change(actor, Permission.inventoryManage, () => asSupplier(actor, customerId));
+
+  /// Says that a customer and a supplier entered separately are one and the
+  /// same: the supplier's receipts become the customer's, whose name is kept.
+  Future<void> joinSupplier(Actor actor, {required String customerId, required String supplierId}) =>
+      change(actor, Permission.inventoryManage, () async {
+        if (customerId == supplierId) return;
+        final taken =
+            await (db.select(db.suppliers)..where((x) => x.id.equals(customerId))).getSingleOrNull();
+        final other =
+            await (db.select(db.customers)..where((c) => c.id.equals(supplierId))).getSingleOrNull();
+        if (taken != null || other != null) throw const RecordException(RecordError.inUse, 'supplier');
+        await asSupplier(actor, customerId);
+        await (db.update(db.stockAccounts)..where((a) => a.supplierId.equals(supplierId)))
+            .write(StockAccountsCompanion(supplierId: Value(customerId)));
+        await (db.update(db.vouchers)..where((v) => v.supplierId.equals(supplierId)))
+            .write(VouchersCompanion(supplierId: Value(customerId)));
+        final was = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingle();
+        await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
+            .write(SuppliersCompanion(openingBalance: Value(was.openingBalance)));
+        await (db.delete(db.suppliers)..where((x) => x.id.equals(supplierId))).go();
+        await log(actor, 'supplier.joined', 'supplier', customerId, {'was': supplierId});
+      });
+
+  /// Deletes a supplier nothing was received from; otherwise archives them.
+  /// Where they are a customer too, that stays.
+  Future<Removal> removeSupplier(Actor actor, String id) =>
+      change(actor, Permission.inventoryManage, () async {
+        final x = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingle();
+        if (x.openingBalance == 0 && await deleteUnused(() async {
+          await (db.delete(db.stockAccounts)..where((a) => a.supplierId.equals(id))).go();
+          await (db.delete(db.suppliers)..where((x) => x.id.equals(id))).go();
+        })) {
+          await log(actor, 'supplier.deleted', 'supplier', id);
+          return Removal.deleted;
+        }
+        await (db.update(db.suppliers)..where((x) => x.id.equals(id)))
+            .write(SuppliersCompanion(archivedAt: Value(now), updatedAt: Value(now)));
+        await log(actor, 'supplier.archived', 'supplier', id);
+        return Removal.archived;
+      });
+
+  /// What was owed to a supplier when the system was introduced, or its
+  /// correction. Less than zero when they owed it.
+  Future<void> setSupplierOpening(Actor actor, String id, int amount) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingle();
+        if (old.openingBalance == amount) return;
+        await (db.update(db.suppliers)..where((x) => x.id.equals(id)))
+            .write(SuppliersCompanion(openingBalance: Value(amount), updatedAt: Value(now)));
+        await log(actor, 'supplier.opening_balance', 'supplier', id, {'from': old.openingBalance, 'to': amount});
+      });
+
+  Future<void> restoreSupplier(Actor actor, String id) =>
+      change(actor, Permission.inventoryManage, () => asSupplier(actor, id));
 
   // Movements
 
@@ -204,6 +333,7 @@ class Inventory extends Repository {
     required int? unitCost,
     required String sourceType,
     required String sourceId,
+    int? occurredAt,
   }) async {
     Repository.atLeast(quantity, 1, 'quantity');
     try {
@@ -218,7 +348,7 @@ class Inventory extends Repository {
             unitCostU: Value(unitCost),
             sourceType: sourceType,
             sourceId: sourceId,
-            occurredAt: now,
+            occurredAt: occurredAt ?? now,
             postedAt: now,
             postedBy: actor.userId,
           ));
@@ -252,7 +382,8 @@ WHERE m.product_id = ?2
     if (quantity > 0) return divideRounded(row.read<int>('value'), quantity);
     // Empty now: keep using the last purchase cost.
     final last = await (db.select(db.inventoryMovements)
-          ..where((m) => m.productId.equals(productId) & m.unitCostU.isNotNull())
+          // Taking a receipt back is not a purchase at its cost.
+          ..where((m) => m.productId.equals(productId) & m.unitCostU.isNotNull() & m.type.isNotValue('reversal'))
           ..orderBy([(m) => OrderingTerm.desc(m.postedAt), (m) => OrderingTerm.desc(m.id)])
           ..limit(1))
         .getSingleOrNull();
@@ -414,11 +545,17 @@ WHERE m.product_id = ?2
     return [for (final r in rows) r.readTable(db.batches)];
   }
 
-  /// Goods arriving from a supplier. Returns the receipt number.
+  /// Goods arriving from a supplier, or from a customer who sells to us too.
+  /// Returns the receipt number. [at] is when they came, if not now.
   Future<String> receive(Actor actor,
-          {required String warehouseId, required String supplierId, required List<ReceiptLine> lines, String? note}) =>
+          {required String warehouseId,
+          required String supplierId,
+          required List<ReceiptLine> lines,
+          String? note,
+          int? at}) =>
       change(actor, Permission.inventoryManage, () async {
         if (lines.isEmpty) throw const RecordException(RecordError.required, 'lines');
+        await asSupplier(actor, supplierId);
         final number = await nextNumber('receipt', 'RCV');
         final from = await _account('supplier', null, supplierId: supplierId);
         final to = await _warehouseAccount(warehouseId);
@@ -442,7 +579,8 @@ WHERE m.product_id = ?2
               to: to,
               unitCost: line.unitCost,
               sourceType: 'receipt',
-              sourceId: number);
+              sourceId: number,
+              occurredAt: at);
         }
         await log(actor, 'stock.received', 'receipt', number,
             {'lines': lines.length, if (Repository.optional(note) != null) 'note': Repository.optional(note)});
@@ -470,6 +608,50 @@ GROUP BY m.source_id ORDER BY at DESC, number DESC LIMIT ?''', variables: [Varia
           )
       ];
 
+  Future<ReceiptDetail> receipt(String number) async {
+    final rows = await db.customSelect('''
+SELECT m.product_id, m.qty, ifnull(m.unit_cost_u, 0) AS cost, m.occurred_at, p.name_ar AS product,
+  x.batch_no, x.expiry_date, f.supplier_id, t.warehouse_id, n.name_ar AS unit
+FROM inventory_movements m JOIN products p ON p.id = m.product_id JOIN batches x ON x.id = m.batch_id
+JOIN units n ON n.id = p.base_unit_id
+JOIN stock_accounts f ON f.id = m.from_account_id JOIN stock_accounts t ON t.id = m.to_account_id
+WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER BY m.id''',
+        variables: [Variable.withString(number)]).get();
+    if (rows.isEmpty) throw const RecordException(RecordError.notFound, 'receipt');
+    return (
+      warehouseId: rows.first.read<String>('warehouse_id'),
+      supplierId: rows.first.read<String>('supplier_id'),
+      at: rows.first.read<int>('occurred_at'),
+      lines: [
+        for (final r in rows)
+          (
+            line: ReceiptLine(
+                productId: r.read<String>('product_id'),
+                quantity: r.read<int>('qty'),
+                unitCost: r.read<int>('cost'),
+                batchNo: switch (r.read<String>('batch_no')) { Catalog.defaultBatch => null, final b => b },
+                expiryDate: r.read<String?>('expiry_date')),
+            product: r.read<String>('product'),
+            unit: r.read<String>('unit'),
+          )
+      ],
+    );
+  }
+
+  /// Corrects a receipt: a new one takes its place, on the day of the old one,
+  /// which is taken back. Refused when goods it brought in that the new one
+  /// leaves out have already left the warehouse. Returns the new number.
+  Future<String> replaceReceipt(Actor actor, String number,
+          {required String warehouseId, required String supplierId, required List<ReceiptLine> lines}) =>
+      change(actor, Permission.inventoryManage, () async {
+        final old = await receipt(number);
+        // First in, then out: what was sold meanwhile comes from the new one.
+        final fresh =
+            await receive(actor, warehouseId: warehouseId, supplierId: supplierId, lines: lines, at: old.at);
+        await cancelReceipt(actor, number, '→ $fresh');
+        return fresh;
+      });
+
   /// Takes a receipt back: the goods go from the warehouse to the supplier again.
   /// Refused when some of them have already left the warehouse.
   Future<void> cancelReceipt(Actor actor, String number, String reason) =>
@@ -496,6 +678,15 @@ GROUP BY m.source_id ORDER BY at DESC, number DESC LIMIT ?''', variables: [Varia
         }
         await log(actor, 'stock.receipt_cancelled', 'receipt', number, {'reason': why});
       });
+
+  /// What a warehouse can still give of every product, in base units.
+  Future<Map<String, int>> availableIn(String warehouseId) async => {
+        for (final r in await db.customSelect(
+            'SELECT product_id, sum(physical_qty - reserved_qty) AS n FROM warehouse_stock '
+            "WHERE warehouse_id = ? AND bucket = 'sellable' GROUP BY product_id",
+            variables: [Variable.withString(warehouseId)]).get())
+          r.read<String>('product_id'): r.read<int>('n')
+      };
 
   /// Sellable batches of a product in a warehouse, soonest expiry first.
   Future<List<({String batchId, int available})>> available(String warehouseId, String productId) =>

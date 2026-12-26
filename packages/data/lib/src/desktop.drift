@@ -98,7 +98,9 @@ CREATE TABLE warehouse_locations (
   code TEXT NOT NULL, name TEXT, UNIQUE (warehouse_id, code)
 ) STRICT;
 CREATE TABLE suppliers (
-  id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, phone TEXT, archived_at INTEGER, updated_at INTEGER NOT NULL
+  id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, phone TEXT, archived_at INTEGER, updated_at INTEGER NOT NULL,
+  -- Schema 4. What was owed to them when the system was introduced; less than zero when they owed it.
+  opening_balance INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE TABLE representatives (
   id TEXT NOT NULL PRIMARY KEY, code TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL UNIQUE REFERENCES users(id),
@@ -411,6 +413,23 @@ CREATE TABLE expenses (
   status TEXT NOT NULL CHECK (status IN ('pending_review','posted','rejected','reversed')),
   spent_at INTEGER NOT NULL, posted_at INTEGER
 ) STRICT;
+-- Schema 4. Money in or out at the office that is neither a customer's collection
+-- nor an expense: paid to a customer, taken from or paid to a supplier, or
+-- received for something of its own.
+CREATE TABLE vouchers (
+  id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('customer_out','supplier_in','supplier_out','general_in')),
+  customer_id TEXT REFERENCES customers(id), supplier_id TEXT REFERENCES suppliers(id),
+  category_id TEXT REFERENCES expense_categories(id),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay')), bank_reference TEXT,
+  description TEXT, status TEXT NOT NULL CHECK (status IN ('posted','reversed')),
+  paid_at INTEGER NOT NULL, posted_at INTEGER NOT NULL,
+  CHECK ((kind = 'customer_out') = (customer_id IS NOT NULL)),
+  CHECK ((kind IN ('supplier_in','supplier_out')) = (supplier_id IS NOT NULL)),
+  CHECK ((kind = 'general_in') = (category_id IS NOT NULL))
+) STRICT;
+CREATE INDEX ix_vouchers_supplier ON vouchers (supplier_id);
 -- Append-only. amount > 0 increases the money held by the cash account.
 CREATE TABLE cash_transactions (
   id TEXT NOT NULL PRIMARY KEY, cashbox_id TEXT NOT NULL REFERENCES cashboxes(id), amount INTEGER NOT NULL CHECK (amount <> 0),

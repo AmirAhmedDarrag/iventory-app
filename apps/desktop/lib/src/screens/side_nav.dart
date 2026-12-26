@@ -11,16 +11,41 @@ import 'common.dart';
 import 'language_button.dart';
 import 'other_screens.dart';
 import 'pages.dart';
+import 'quick_actions.dart';
 
 /// The ink column: where everything is, what waits, and who is signed in.
-class SideNav extends ConsumerWidget {
+class SideNav extends ConsumerStatefulWidget {
   const SideNav({super.key, required this.narrow, required this.notices, required this.onNoticesOpened});
   final bool narrow;
   final List<Notice> notices;
   final VoidCallback onNoticesOpened;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SideNav> createState() => _SideNavState();
+}
+
+class _SideNavState extends ConsumerState<SideNav> {
+  /// What is set up once stays folded away.
+  var _setup = false;
+  final _list = ScrollController();
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
+
+  void _unfold(bool open) {
+    setState(() => _setup = open);
+    if (!open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_list.hasClients) _list.jumpTo(_list.position.maxScrollExtent);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SideNav(:narrow, :notices) = widget;
     final s = Strings.of(context);
     final role = ref.watch(sessionProvider)?.role;
     final open = ref.watch(placeProvider);
@@ -30,29 +55,33 @@ class SideNav extends ConsumerWidget {
 
     Widget group(PageGroup group) {
       final places = DeskPlace.values.where((p) => p.group == group && p.openTo(role));
+      if (places.isEmpty) return const SizedBox.shrink();
+      final folds = group == PageGroup.setup;
       final title = switch (group) {
         PageGroup.work => s.navGroupWork,
-        PageGroup.records => s.navGroupRecords,
+        PageGroup.field => s.navGroupRecords,
         PageGroup.setup => s.navGroupSetup,
       };
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (narrow)
-          if (group != PageGroup.work)
+          if (group == PageGroup.field)
             Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
                 child: Divider(color: k.panelRule))
           else
-            const SizedBox(height: Space.s)
-        else
+            const SizedBox.shrink()
+        else if (group == PageGroup.field)
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(Space.m, Space.sm, Space.m, Space.xs),
             child: Text(title, style: context.type.labelSmall!.copyWith(color: k.onPanelMuted)),
           ),
+        if (!folds || _setup || open.group == PageGroup.setup)
         for (final place in places)
           NavEntry(
               icon: place.icon,
               label: place.label(s),
               narrow: narrow,
+              under: place.under || folds,
               selected: place == open,
               count: place == DeskPlace.approvals ? waiting : 0,
               onTap: () => ref.read(placeProvider.notifier).open(place)),
@@ -74,20 +103,29 @@ class SideNav extends ConsumerWidget {
                     ? Column(children: [
                         const BrandLetter(size: 36, color: Palette.paper),
                         const SizedBox(height: Space.s),
-                        _bell(context, ref, s),
+                        _bell(s),
                       ])
                     : Row(children: [
                         const Wordmark(height: 30, color: Palette.paper),
                         const Spacer(),
-                        _bell(context, ref, s),
+                        _bell(s),
                       ]),
               ),
+              NewButton(narrow: narrow),
               Expanded(
-                child: ListView(padding: const EdgeInsets.only(bottom: Space.s), children: [
+                child: ListView(controller: _list, padding: const EdgeInsets.only(bottom: Space.s), children: [
                   for (final g in PageGroup.values) group(g),
                 ]),
               ),
               Divider(color: k.panelRule),
+              const SizedBox(height: Space.xs),
+              NavEntry(
+                  icon: Icons.settings_outlined,
+                  label: s.navGroupSetup,
+                  narrow: narrow,
+                  trailing: Icon(_setup ? Icons.expand_less : Icons.expand_more,
+                      size: IconSize.normal, color: k.onPanelMuted),
+                  onTap: () => _unfold(!_setup)),
               ServerEntry(narrow: narrow),
               _Account(narrow: narrow),
               const SizedBox(height: Space.s),
@@ -98,18 +136,18 @@ class SideNav extends ConsumerWidget {
     );
   }
 
-  Widget _bell(BuildContext context, WidgetRef ref, Strings s) => PopupMenuButton<NoticeKind>(
+  Widget _bell(Strings s) => PopupMenuButton<NoticeKind>(
         tooltip: s.notices,
-        onOpened: onNoticesOpened,
+        onOpened: widget.onNoticesOpened,
         onSelected: (kind) => ref.read(placeProvider.notifier).open(noticePlace(kind)),
         icon: Badge(
-          isLabelVisible: notices.isNotEmpty,
-          label: Text('${notices.length}'),
+          isLabelVisible: widget.notices.isNotEmpty,
+          label: Text('${widget.notices.length}'),
           child: const Icon(Icons.notifications_outlined, color: Palette.paper),
         ),
         itemBuilder: (context) => [
-          if (notices.isEmpty) PopupMenuItem(enabled: false, child: Text(s.noNotices)),
-          for (final n in notices)
+          if (widget.notices.isEmpty) PopupMenuItem(enabled: false, child: Text(s.noNotices)),
+          for (final n in widget.notices)
             PopupMenuItem(
                 value: n.kind,
                 child: Row(children: [
@@ -135,10 +173,16 @@ class NavEntry extends StatelessWidget {
       required this.onTap,
       this.selected = false,
       this.count = 0,
+      this.under = false,
+      this.trailing,
       this.leading});
   final IconData icon;
   final String label;
   final bool narrow, selected;
+
+  /// Belongs to the line above it.
+  final bool under;
+  final Widget? trailing;
   final int count;
   final VoidCallback? onTap;
   final Widget? leading;
@@ -177,7 +221,7 @@ class NavEntry extends StatelessWidget {
                     if (badge != null) PositionedDirectional(top: -8, start: 15, child: badge),
                   ]))
                 : Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(Space.s, 0, Space.s, 0),
+                    padding: EdgeInsetsDirectional.fromSTEB(under ? Space.l : Space.s, 0, Space.s, 0),
                     child: Row(children: [
                       leading ?? Icon(icon, size: IconSize.normal, color: color),
                       const SizedBox(width: Space.sm),
@@ -189,6 +233,7 @@ class NavEntry extends StatelessWidget {
                                 color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
                       ),
                       if (badge != null) badge,
+                      if (trailing != null) trailing!,
                     ]),
                   ),
           ),

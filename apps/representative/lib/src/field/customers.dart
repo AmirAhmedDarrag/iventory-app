@@ -152,6 +152,7 @@ class CustomerPage extends StatelessWidget {
           'invoice' => s.invoiceWord,
           'collection' => s.collection,
           'return_credit' => s.returnWord,
+          'adjustment' => s.accountAdjusted,
           _ => type,
         };
 

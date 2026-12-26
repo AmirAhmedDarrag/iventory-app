@@ -48,18 +48,34 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
   }
 }
 
-Future<bool> confirm(BuildContext context, {required String title, required String body, required String action}) async =>
+Future<bool> confirm(BuildContext context, {required String title, required String body, required String action, String? stay}) async =>
     await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
               title: Text(title),
               content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: Text(body)),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(context, false), child: Text(Strings.of(context).cancel)),
+                TextButton(onPressed: () => Navigator.pop(context, false), child: Text(stay ?? Strings.of(context).cancel)),
                 FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action)),
               ],
             )) ??
     false;
+
+/// Asks, removes [name], and says whether it is gone or only off the lists.
+/// [remove] answers null for what can only be deleted.
+Future<bool> removeItem(BuildContext context, String name, Future<Removal?> Function() remove,
+    {String? body, String? kept}) async {
+  final s = Strings.of(context);
+  if (!await confirm(context,
+      title: '${s.deleteWord} · $name', body: body ?? s.deleteConfirm, action: s.deleteWord)) {
+    return false;
+  }
+  if (!context.mounted) return false;
+  Removal? done;
+  if (!await attempt(context, () async => done = await remove())) return false;
+  if (context.mounted) say(context, done == Removal.archived ? kept ?? s.archivedInstead : s.deletedDone);
+  return true;
+}
 
 /// Asks where, writes the file and says so. With [open] it is then shown in the
 /// computer's own reader, which is where it is printed from.
@@ -188,6 +204,9 @@ Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {
 }
 
 String recordErrorText(Strings s, Object error) => switch (error) {
+      RecordException(error: RecordError.inUse, field: 'unit') => s.errUnitInUse,
+      RecordException(error: RecordError.inUse, field: 'warehouse') => s.errWarehouseBusy,
+      RecordException(error: RecordError.inUse, field: 'supplier') => s.errAlreadySupplier,
       RecordException(field: 'invoice_first') => s.errInvoiceFirst,
       RecordException(field: 'undecided') => s.errDecideFirst,
       RecordException(field: 'exceptions') => s.errExceptionsFirst,
@@ -211,6 +230,7 @@ String recordErrorText(Strings s, Object error) => switch (error) {
           AccountError.weakPassword => s.passwordTooShort,
           AccountError.wrongPassword => s.wrongPassword,
           AccountError.invalidInput => s.errRequired,
+          AccountError.openTrip => s.errOpenTrip,
           AccountError.ownerExists => s.unexpectedError,
         },
       AccessDenied() => s.errDenied,

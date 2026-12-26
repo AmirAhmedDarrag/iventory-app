@@ -7,12 +7,20 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'pages.dart';
+import 'quick_actions.dart';
+import 'ranking.dart';
 import 'sales_chart.dart';
 import 'trip_page.dart';
 
 /// Each part is null for someone who may not see it.
 typedef _Data = ({
   DashboardFigures figures,
+  List<Found> found,
+
+  /// Cash in hand, what customers owe and what is owed to suppliers.
+  int? cash,
+  int? owedToUs,
+  int? owedByUs,
   List<Notice> notices,
   List<TripSummary>? trips,
   List<({DateTime day, int total})>? days,
@@ -36,8 +44,20 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
     final actor = ref.actor;
     final reports = ref.may(Permission.reportsView);
     final today = DateTime.now();
+    int owed(Iterable<int> balances) => balances.fold(0, (sum, b) => b > 0 ? sum + b : sum);
+    final s = Strings.of(context);
     return (
       figures: await services.dashboard.load(),
+      found: await loadFound(ref, s),
+      cash: !ref.may(Permission.financeManage)
+          ? null
+          : (await services.finance.boxes()).where((b) => b.kind == 'cashbox').fold<int>(0, (sum, b) => sum + b.balance),
+      owedToUs: !reports
+          ? null
+          : owed([for (final c in await services.customers.list(includeArchived: true)) c.balance]),
+      owedByUs: !reports
+          ? null
+          : owed([for (final x in await services.inventory.supplierList(includeArchived: true)) x.balance]),
       notices: await services.notices.load(actor),
       trips: !ref.may(Permission.tripsManage)
           ? null
@@ -69,6 +89,8 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
         load: _load,
         builder: (context, d, reload) {
           final f = d.figures;
+          final reports = TextButton(
+              onPressed: () => ref.read(placeProvider.notifier).open(DeskPlace.reports), child: Text(s.navReports));
           return SingleChildScrollView(
             padding: pagePadding,
             child: LayoutBuilder(builder: (context, box) {
@@ -94,14 +116,18 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
               }
 
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Room for the label, which sits on the field's edge.
+                const SizedBox(height: Space.s),
+                FindAnything(items: d.found),
+                const SizedBox(height: Space.m),
+                _Actions(d.found),
+                const SizedBox(height: Space.m),
                 pair(_Today(f), _Waiting(d.notices), flexA: 3, flexB: 2),
-                FigureStrip(minWidth: 140, figures: [
+                FigureStrip(minWidth: 160, figures: [
+                  if (d.cash case final cash?) Figure(label: s.cashNow, value: money(cash)),
+                  if (d.owedToUs case final owed?) Figure(label: s.owedToUs, value: money(owed)),
+                  if (d.owedByUs case final owed?) Figure(label: s.owedByUs, value: money(owed)),
                   Figure(label: s.inventoryValue, value: money(f.inventoryValue)),
-                  Figure(label: s.activeTrips, value: '${f.activeTrips}'),
-                  Figure(label: s.navProducts, value: '${f.products}'),
-                  Figure(label: s.navCustomers, value: '${f.customers}'),
-                  Figure(label: s.representatives, value: '${f.representatives}'),
-                  Figure(label: s.navStock, value: '${f.warehouses}'),
                 ]),
                 const SizedBox(height: Space.m),
                 pair(
@@ -118,10 +144,20 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
                 pair(
                     d.best == null
                         ? null
-                        : _Ranking(s.bestSellers, d.best!.rows, name: 0, value: 1, text: (v) => '$v'),
+                        : RankingPanel(
+                            title: s.bestSellers,
+                            rows: RankingPanel.of(d.best!.rows, name: 0, value: 1),
+                            text: (v) => '$v',
+                            empty: s.noSalesYet,
+                            trailing: reports),
                     d.representatives == null
                         ? null
-                        : _Ranking(s.repsThisMonth, d.representatives!.rows, name: 0, value: 2, text: money)),
+                        : RankingPanel(
+                            title: s.repsThisMonth,
+                            rows: RankingPanel.of(d.representatives!.rows, name: 0, value: 2),
+                            text: money,
+                            empty: s.noSalesYet,
+                            trailing: reports)),
                 pair(_LowStock(f.lowStock), _Expiring(f.expiring)),
               ]);
             }),
@@ -129,6 +165,67 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
         },
       ),
     );
+  }
+}
+
+/// The day's work as large buttons, each opening its form at once.
+class _Actions extends ConsumerWidget {
+  const _Actions(this.found);
+  final List<Found> found;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final k = context.k;
+    final tiles = <(IconData, String, String?, VoidCallback)>[
+      for (final a in QuickAction.values)
+        if (ref.may(a.permission)) (a.icon, a.label(s), a.key.keyLabel, () => a.start(context, ref)),
+      (Icons.receipt_long_outlined, s.statementOf, null, () => findStatement(context, found)),
+      if (ref.may(Permission.reportsView))
+        (
+          Icons.swap_vert,
+          s.navMovement,
+          null,
+          () => ref.read(placeProvider.notifier).open(DeskPlace.movement)
+        ),
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      final across = box.maxWidth >= 640 ? 4 : 2;
+      final width = (box.maxWidth - Space.sm * (across - 1)) / across - .01;
+      return Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+        for (final (i, (icon, label, key, run)) in tiles.indexed)
+          SizedBox(
+            width: width,
+            height: 64,
+            child: Material(
+              color: i == 0 && key != null ? k.action : k.surface,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Radii.card), side: BorderSide(color: k.rule)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: run,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                  child: Row(children: [
+                    Icon(icon, size: IconSize.large, color: i == 0 && key != null ? k.onAction : k.action),
+                    const SizedBox(width: Space.sm),
+                    Expanded(
+                        child: Text(label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.type.titleSmall!
+                                .copyWith(color: i == 0 && key != null ? k.onAction : k.text))),
+                    if (key != null)
+                      Text(key,
+                          style: context.type.labelSmall!
+                              .copyWith(color: i == 0 ? k.onAction : k.muted)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]);
+    });
   }
 }
 
@@ -234,48 +331,6 @@ class _Trips extends ConsumerWidget {
                   },
                 ),
               ],
-            ]),
-    );
-  }
-}
-
-/// The first five of a report, each with a bar against the first.
-class _Ranking extends ConsumerWidget {
-  const _Ranking(this.title, this.rows, {required this.name, required this.value, required this.text});
-  final String title;
-  final List<List<Object?>> rows;
-  final int name, value;
-  final String Function(int) text;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = Strings.of(context);
-    final top = [
-      for (final r in rows)
-        if ((r[value] as int? ?? 0) > 0) (name: '${r[name]}', value: r[value]! as int)
-    ].take(5).toList();
-    return Panel(
-      title: title,
-      trailing: TextButton(
-          onPressed: () => ref.read(placeProvider.notifier).open(DeskPlace.reports), child: Text(s.navReports)),
-      child: top.isEmpty
-          ? _Quiet(s.noSalesYet)
-          : Column(children: [
-              for (final r in top)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: MergeSemantics(
-                    child: Column(children: [
-                      Row(children: [
-                        Expanded(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        Text(text(r.value), style: context.type.titleSmall),
-                      ]),
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(
-                          value: r.value / top.first.value, minHeight: 4, color: context.k.action),
-                    ]),
-                  ),
-                ),
             ]),
     );
   }

@@ -2,10 +2,12 @@ import 'package:drift/drift.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 
 import 'accounts.dart';
+import 'catalog.dart';
 import 'desktop_database.dart';
 import 'distribution.dart';
 import 'finance.dart';
 import 'inventory.dart';
+import 'parties.dart';
 import 'records.dart';
 import 'settings.dart';
 import 'payment.dart';
@@ -49,6 +51,9 @@ typedef InvoicePaper = ({
   List<({SalesInvoiceItem item, String unit})> items,
 });
 
+/// A line of a sold invoice, to be corrected.
+typedef SoldLine = ({OfficeLineInput line, String productId, String product, String unit, int taxRateBp});
+
 typedef PreparedDetail = ({PreparedInvoice invoice, Customer customer, String? address, List<PreparedInvoiceItem> items});
 
 /// Invoices made out at the office, of two kinds that share their numbers and
@@ -64,6 +69,7 @@ class OfficeInvoices extends Repository {
   final Distribution distribution;
   final Finance finance;
   Inventory get inventory => distribution.inventory;
+  Catalog get catalog => inventory.catalog;
 
   static const prepared = 'prepared', delivered = 'delivered', cancelled = 'cancelled';
 
@@ -85,7 +91,10 @@ class OfficeInvoices extends Repository {
     ], customerId: customerId, quantity: quantity);
   }
 
-  Future<Customer> _customer(String id) async {
+  /// The customer to invoice. A supplier sold to for the first time becomes one.
+  Future<Customer> _customer(Actor actor, String id) async {
+    final known = await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingleOrNull();
+    if (known == null) await asCustomer(actor, id);
     final customer = await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingle();
     if (customer.status != 'active') throw const RecordException(RecordError.invalid, 'customer');
     return customer;
@@ -136,16 +145,18 @@ class OfficeInvoices extends Repository {
 
   /// Sells from a warehouse: the goods leave it, the rest of what is not [paid]
   /// goes on the customer's account, and the cash into the main box or, with a
-  /// [reference], the bank. [paid] null is the whole of it.
+  /// [reference], the bank. [paid] null is the whole of it. [issuedAt] is when
+  /// it was sold, if not now.
   Future<String> sell(Actor actor,
           {required String warehouseId,
           required String customerId,
           required List<OfficeLineInput> lines,
           required int? paid,
           String method = 'cash',
-          String? reference}) =>
+          String? reference,
+          int? issuedAt}) =>
       change(actor, Permission.financeManage, () async {
-        await _customer(customerId);
+        await _customer(actor, customerId);
         if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
         if (method != 'cash' && paid != 0) Repository.need(reference, 'reference');
         final id = newId(), number = await nextNumber('invoice', 'INV');
@@ -218,7 +229,7 @@ class OfficeInvoices extends Repository {
             discountTotal: totals.discount,
             taxTotal: totals.tax,
             total: totals.total,
-            issuedAt: now,
+            issuedAt: issuedAt ?? now,
             postedAt: Value(now)));
         for (final item in items) {
           await db.into(db.salesInvoiceItems).insert(item);
@@ -234,9 +245,111 @@ class OfficeInvoices extends Repository {
         return id;
       });
 
+  /// Receives goods from a supplier and, when something is [paid] at once, pays
+  /// them: the whole of it when null. Returns the receipt's number.
+  Future<String> buy(Actor actor,
+          {required String warehouseId,
+          required String supplierId,
+          required List<ReceiptLine> lines,
+          int? paid = 0,
+          String method = 'cash',
+          String? reference}) =>
+      change(actor, Permission.inventoryManage, () async {
+        final number =
+            await inventory.receive(actor, warehouseId: warehouseId, supplierId: supplierId, lines: lines);
+        final total = lines.fold<int>(0, (sum, l) => sum + divideRounded(l.quantity * l.unitCost, 10000));
+        final amount = paid ?? total;
+        if (amount < 0 || amount > total) throw const RecordException(RecordError.invalid, 'paid');
+        if (amount > 0) {
+          await finance.voucher(actor, VoucherKind.supplierOut,
+              forId: supplierId, amount: amount, method: method, reference: reference, description: number);
+        }
+        return number;
+      });
+
+  /// Corrects an invoice of [sell]: a new one takes its place, on the day of the
+  /// old one, whose goods and money go back first. Returns the new one's id.
+  Future<String> replace(Actor actor, String invoiceId,
+          {required String warehouseId,
+          required String customerId,
+          required List<OfficeLineInput> lines,
+          required int? paid,
+          String method = 'cash',
+          String? reference}) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
+        final boxes = {
+          for (final t in await (db.select(db.cashTransactions)
+                ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId)))
+              .get())
+            t.cashboxId
+        };
+        await _undo(actor, invoiceId, 'تعديل', replaced: true);
+        final fresh = await sell(actor,
+            warehouseId: warehouseId,
+            customerId: customerId,
+            lines: lines,
+            paid: paid,
+            method: method,
+            reference: reference,
+            issuedAt: old.issuedAt);
+        // What the old one had put in may have been spent since.
+        for (final box in boxes) {
+          if (await finance.balance(box) < 0) throw const RecordException(RecordError.invalid, 'balance');
+        }
+        return fresh;
+      });
+
+  /// The lines of a sold invoice as they were entered, for correcting it. What
+  /// was drawn from several batches is one line again. A unit the product has no
+  /// longer, or that has another size now, is given in one of the same size, or
+  /// in the base unit for the same money.
+  Future<List<SoldLine>> soldLines(String invoiceId) async {
+    final lines = <SoldLine>[];
+    for (final r in await db.customSelect('''
+SELECT i.product_id, i.unit_id, i.unit_factor, i.product_name_snapshot AS product, i.unit_price, i.tax_rate_bp,
+  sum(i.unit_qty) AS qty, sum(i.discount) AS discount, min(i.line_no) AS place
+FROM sales_invoice_items i WHERE i.invoice_id = ?
+GROUP BY i.product_id, i.unit_id, i.unit_factor, i.unit_price ORDER BY place''',
+        variables: [Variable.withString(invoiceId)]).get()) {
+      final units = await catalog.unitsOf(r.read<String>('product_id'));
+      final factor = r.read<int>('unit_factor');
+      final same = units.where((u) => u.unit.factor == factor);
+      final unit =
+          same.where((u) => u.kind.id == r.read<String>('unit_id')).firstOrNull ?? same.firstOrNull ?? units.first;
+      var quantity = r.read<int>('qty'), price = r.read<int>('unit_price'), discount = r.read<int>('discount');
+      if (unit.unit.factor != factor) {
+        // Rounded up, and the discount takes the difference: the total stays.
+        final net = price * quantity - discount;
+        price = (price + factor - 1) ~/ factor;
+        quantity *= factor;
+        discount = price * quantity - net;
+      }
+      lines.add((
+        line: OfficeLineInput(productUnitId: unit.unit.id, quantity: quantity, price: price, discount: discount),
+        productId: r.read<String>('product_id'),
+        product: r.read<String>('product'),
+        unit: unit.kind.nameAr,
+        taxRateBp: r.read<int>('tax_rate_bp'),
+      ));
+    }
+    return lines;
+  }
+
+  /// Whether what was paid on it went to the bank and not into the cashbox.
+  Future<bool> paidIntoBank(String invoiceId) async => (await (db.select(db.cashTransactions)
+            ..where((t) =>
+                t.sourceType.equals('invoice') &
+                t.sourceId.equals(invoiceId) &
+                t.cashboxId.equals(Finance.bankBoxId)))
+          .get())
+      .isNotEmpty;
+
   /// Undoes an invoice of [sell] as if it had not been: the goods return to
   /// their warehouse and what was paid leaves the box it went into.
-  Future<void> undo(Actor actor, String invoiceId, String reason) =>
+  Future<void> undo(Actor actor, String invoiceId, String reason) => _undo(actor, invoiceId, reason);
+
+  Future<void> _undo(Actor actor, String invoiceId, String reason, {bool replaced = false}) =>
       change(actor, Permission.financeManage, () async {
         final why = Repository.need(reason, 'reason');
         final invoice = await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
@@ -247,7 +360,7 @@ class OfficeInvoices extends Repository {
               ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId)))
             .get();
         for (final entry in received) {
-          if (await finance.balance(entry.cashboxId) < entry.amount) {
+          if (!replaced && await finance.balance(entry.cashboxId) < entry.amount) {
             throw const RecordException(RecordError.invalid, 'balance');
           }
           await finance.cash(actor, entry.cashboxId, -entry.amount,
@@ -346,7 +459,7 @@ class OfficeInvoices extends Repository {
             .contains(TripStatus.parse(trip.status))) {
           throw const RecordException(RecordError.inUse, 'trip');
         }
-        await _customer(customerId);
+        await _customer(actor, customerId);
         final old = id == null ? null : await _open(id);
         if (old != null && old.tripId != tripId) throw const RecordException(RecordError.invalid, 'trip');
 

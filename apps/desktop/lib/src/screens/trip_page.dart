@@ -6,6 +6,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'distribution_screen.dart' show tripForm;
 import 'office_invoice.dart';
 import 'other_screens.dart';
 import 'settlement_page.dart';
@@ -194,6 +195,13 @@ class _TripPageState extends ConsumerState<TripPage> {
       badge: tripBadge(s, status),
       note: [code(trip.number), code(trip.scheduledDate), data.summary.warehouse, if (data.summary.route != null) data.summary.route!].join(' · '),
       actions: [
+        if (status == TripStatus.planned && data.order == null)
+          TextButton.icon(
+              onPressed: () async {
+                if (await tripForm(context, ref, trip)) await _refresh();
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(s.editTrip)),
         if (status == TripStatus.planned || status == TripStatus.loading)
           TextButton(
               onPressed: () async {
