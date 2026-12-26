@@ -8,7 +8,8 @@ import 'audit.dart';
 import 'desktop_database.dart';
 import 'records.dart';
 
-typedef PairedDevice = ({RegisteredDevice device, Representative representative, User user});
+/// [representative] is null for the phone of an office user.
+typedef PairedDevice = ({RegisteredDevice device, Representative? representative, User user});
 
 enum DeviceStatus {
   pending,
@@ -28,19 +29,20 @@ class DeviceRegistry {
 
   int get _now => _clock().toUtc().millisecondsSinceEpoch;
 
-  /// A phone that presented a valid pairing code. It can do nothing until an
-  /// administrator confirms it.
+  /// A phone that presented a valid pairing code, for a representative or for the
+  /// office user [userId]. It can do nothing until an administrator confirms it.
   Future<RegisteredDevice> registerPending({
-    required String representativeId,
+    String? representativeId,
+    String? userId,
     required Uint8List publicKey,
     required String platform,
     required String name,
   }) {
     if (!_db.licensed) throw const LicenseBlocked();
     return _db.transaction(() async {
-      final representative = await (_db.select(_db.representatives)
-            ..where((r) => r.id.equals(representativeId)))
-          .getSingle();
+      final whose = representativeId == null
+          ? userId!
+          : (await (_db.select(_db.representatives)..where((r) => r.id.equals(representativeId))).getSingle()).userId;
       final number = await _next('device_code');
       final id = const Uuid().v7();
       await _db.into(_db.registeredDevices).insert(RegisteredDevicesCompanion.insert(
@@ -53,7 +55,7 @@ class DeviceRegistry {
             pairedAt: _now,
           ));
       await _db.into(_db.userDevices).insert(
-          UserDevicesCompanion.insert(userId: representative.userId, deviceId: id, assignedAt: _now));
+          UserDevicesCompanion.insert(userId: whose, deviceId: id, assignedAt: _now));
       await _audit.record('device.pairing_requested', deviceId: id, entity: 'device', entityId: id);
       return (await find(id))!.device;
     });
@@ -88,26 +90,29 @@ class DeviceRegistry {
         innerJoin(_db.userDevices,
             _db.userDevices.deviceId.equalsExp(_db.registeredDevices.id) & _db.userDevices.unassignedAt.isNull()),
         innerJoin(_db.users, _db.users.id.equalsExp(_db.userDevices.userId)),
-        innerJoin(_db.representatives, _db.representatives.userId.equalsExp(_db.users.id)),
+        leftOuterJoin(_db.representatives, _db.representatives.userId.equalsExp(_db.users.id)),
       ]);
 
   PairedDevice _read(TypedResult row) => (
         device: row.readTable(_db.registeredDevices),
-        representative: row.readTable(_db.representatives),
+        representative: row.readTableOrNull(_db.representatives),
         user: row.readTable(_db.users),
       );
 
   Future<void> _change(Actor actor, String deviceId, DeviceStatus to, {required Set<DeviceStatus> from}) {
-    requirePermission(actor.role, Permission.devicesManage);
+    requirePermission(actor.permissions, Permission.devicesManage);
     return _db.transaction(() async {
-      final current = DeviceStatus.parse((await find(deviceId))!.device.status);
+      final paired = (await find(deviceId))!, current = DeviceStatus.parse(paired.device.status);
       if (!from.contains(current)) throw StateError('Device is ${current.name}, cannot become ${to.name}');
       // Suspending and revoking stay possible whatever the licence says.
       if (to == DeviceStatus.active) {
         if (!_db.licensed) throw const LicenseBlocked();
         final limit = _db.maxRepDevices;
-        final active = (await all()).where((d) => d.device.status == DeviceStatus.active.name).length;
-        if (limit != null && active >= limit) throw const LicenseBlocked(deviceLimit: true);
+        // The licence counts the representatives' phones.
+        final active = (await all())
+            .where((d) => d.representative != null && d.device.status == DeviceStatus.active.name)
+            .length;
+        if (limit != null && paired.representative != null && active >= limit) throw const LicenseBlocked(deviceLimit: true);
       }
       await (_db.update(_db.registeredDevices)..where((d) => d.id.equals(deviceId))).write(
           RegisteredDevicesCompanion(

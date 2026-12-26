@@ -1,21 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
-import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:khazanti_server/khazanti_server.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../services.dart';
 import '../state.dart';
 import 'common.dart';
 import 'excel_screen.dart';
 import 'other_screens.dart';
+import 'pair_dialog.dart';
+import 'users_screen.dart' show ResetPasswordDialog;
 
 class DevicesScreen extends ConsumerStatefulWidget {
   const DevicesScreen({super.key});
@@ -27,7 +26,6 @@ class DevicesScreen extends ConsumerStatefulWidget {
 class _DevicesState extends ConsumerState<DevicesScreen> {
   List<RepresentativeAccount>? _representatives;
   List<PairedDevice> _devices = const [];
-  List<User> _staff = const [];
   // Held so dispose does not have to read providers while unmounting.
   LocalServer? _server;
 
@@ -51,12 +49,10 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
   Future<void> _load() async {
     final representatives = await _services.accounts.representatives();
     final devices = await _services.devices.all();
-    final staff = await _services.accounts.officeUsers();
     if (!mounted) return;
     setState(() {
       _representatives = representatives;
       _devices = devices;
-      _staff = staff;
     });
   }
 
@@ -74,50 +70,7 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
   }
 
   Future<void> _pair(RepresentativeAccount account) async {
-    final server = _services.server;
-    final hosts = await Services.localAddresses();
-    if (!mounted) return;
-    final s = Strings.of(context);
-    if (!_services.license.value.isActive) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.errLicense)));
-      return;
-    }
-    if (server == null || hosts.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(server == null ? s.serverStopped : s.noNetwork)));
-      return;
-    }
-    final offer = server.createPairingOffer(_actor, account.representative.id, hosts);
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${s.pairPhone} · ${account.user.displayName}'),
-        content: SizedBox(
-          width: 320,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-                color: Palette.paper,
-                padding: const EdgeInsets.all(Space.s),
-                child: QrImageView(data: offer.encode(), size: 260)),
-            const SizedBox(height: Space.m),
-            Text(s.scanThis, textAlign: TextAlign.center),
-            const SizedBox(height: Space.s),
-            SelectableText(code(shortFingerprint(offer.fingerprint)), style: context.type.bodySmall),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: offer.encode()));
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.copied)));
-                }
-              },
-              child: Text(s.copyCode)),
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close)),
-        ],
-      ),
-    );
+    await pairPhone(context, ref, account.user, representative: account.representative);
     await _load();
   }
 
@@ -134,13 +87,9 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     await _load();
   }
 
-  Future<void> _addStaff() async {
-    if (await showForm(context, const _StaffDialog())) await _load();
-  }
-
   Future<void> _password(User user) async {
     final s = Strings.of(context);
-    if (await showForm(context, _ResetPasswordDialog(user)) && mounted) say(context, s.passwordChanged);
+    if (await showForm(context, ResetPasswordDialog(user)) && mounted) say(context, s.passwordChanged);
   }
 
   Future<void> _rename(User user) async {
@@ -169,52 +118,6 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     await _load();
   }
 
-  Widget _staffPanel(Strings s) => Panel(
-        title: s.officeStaff,
-        trailing: TextButton.icon(onPressed: _addStaff, icon: const Icon(Icons.add), label: Text(s.addStaff)),
-        padding: EdgeInsets.zero,
-        child: LedgerTable<User>(
-          shrink: true,
-          framed: false,
-          rows: _staff,
-          columns: [
-            Col(s.name, (_, u) => Text(u.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
-                width: 160, flex: 3),
-            Col.text(s.roleWord, (u) {
-              final role = Role.parse(u.roleId);
-              return isArabic(context) ? role.nameAr : role.nameEn;
-            }, width: 120),
-            Col.text(s.username, (u) => code(u.username), width: 130, flex: 2, muted: true),
-            Col(
-                s.condition,
-                (_, u) => StatusBadge(
-                    label: u.isActive == 1 ? s.statusActive : s.statusSuspended,
-                    tone: u.isActive == 1 ? StatusTone.success : StatusTone.warning),
-                width: 130),
-            Col(
-                '',
-                // One's own password and sign-out are in the account menu.
-                (_, u) => u.id == _actor.userId
-                    ? const SizedBox.shrink()
-                    : Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: s.editName, icon: const Icon(Icons.edit_outlined), onPressed: () => _rename(u)),
-                        TextButton(onPressed: () => _password(u), child: Text(s.newPassword)),
-                        TextButton(
-                            onPressed: () => _setActive(u, active: u.isActive == 0),
-                            child: Text(u.isActive == 1 ? s.suspend : s.reactivate)),
-                        IconButton(
-                            tooltip: s.deleteWord,
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => _removeUser(u)),
-                      ]),
-                width: 340,
-                flex: 0,
-                numeric: true),
-          ],
-        ),
-      );
-
   static Widget _status(Strings s, DeviceStatus status) {
     final (label, tone) = switch (status) {
       DeviceStatus.pending => (s.statusPending, StatusTone.warning),
@@ -228,7 +131,7 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
   Widget _answers(Strings s, PairedDevice d) {
     final status = DeviceStatus.parse(d.device.status);
     final devices = _services.devices;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
+    return Wrap(spacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (status == DeviceStatus.pending)
         FilledButton(onPressed: () => _act(devices.confirm, d.device.id), child: Text(s.approve)),
       if (status == DeviceStatus.active)
@@ -248,18 +151,18 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
     final s = Strings.of(context);
     final representatives = _representatives;
     // Creating a representative creates a user account.
-    final mayAdd = ref.may(Permission.usersManage);
+    final mayAdd = ref.enters && ref.may(Permission.usersManage);
     return DeskPage(
       title: s.navDevices,
       actions: [
-        const ExcelButton({ExcelSheet.representatives, ExcelSheet.users}),
+        const ExcelButton({ExcelSheet.representatives}),
         if (mayAdd)
           FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: Text(s.addRepresentative)),
       ],
       child: representatives == null
           ? const Waiting()
           : SingleChildScrollView(
-              padding: pagePadding,
+              padding: pagePadding(context),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Panel(
                   title: s.representatives,
@@ -289,16 +192,20 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                       Col.text(s.username, (r) => code(r.user.username), width: 130, flex: 2, muted: true),
                       Col(
                           '',
-                          (context, r) => Row(mainAxisSize: MainAxisSize.min, children: [
+                          (context, r) => Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                                 if (mayAdd) ...[
                                   TextButton(onPressed: () => _password(r.user), child: Text(s.newPassword)),
                                   TextButton(onPressed: () => _terms(r), child: Text(s.terms)),
                                 ],
-                                const SizedBox(width: Space.xs),
-                                OutlinedButton.icon(
-                                    onPressed: () => _pair(r),
-                                    icon: const Icon(Icons.qr_code),
-                                    label: Text(s.pairPhone)),
+                                // Phones are paired with the computer they will reach.
+                                if (ref.enters)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                                    child: OutlinedButton.icon(
+                                        onPressed: () => _pair(r),
+                                        icon: const Icon(Icons.qr_code),
+                                        label: Text(s.pairPhone)),
+                                  ),
                                 if (mayAdd)
                                   PopupMenuButton<String>(
                                       tooltip: s.more,
@@ -324,31 +231,38 @@ class _DevicesState extends ConsumerState<DevicesScreen> {
                 const SizedBox(height: Space.m),
                 Panel(
                   title: s.devices,
-                  trailing:
+                  trailing: !ref.enters ? null :
                       IconButton(tooltip: s.reload, onPressed: _load, icon: const Icon(Icons.refresh)),
                   padding: EdgeInsets.zero,
                   child: LedgerTable<PairedDevice>(
                     shrink: true,
                     framed: false,
                     rows: _devices,
-                    empty: EmptyState(icon: Icons.smartphone, message: s.noDevices, hint: s.noDevicesHint),
+                    empty: EmptyState(icon: Icons.smartphone, message: s.noDevices, hint: ref.enters ? s.noDevicesHint : null),
                     columns: [
                       Col(
-                          s.representative,
-                          (context, d) =>
-                              Text(d.user.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
+                          s.phoneOwner,
+                          (context, d) => Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(d.user.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
+                                    Text(d.representative == null ? s.officeUser : s.representative,
+                                        style: context.type.bodySmall),
+                                  ]),
                           width: 160,
                           flex: 2),
                       Col.text(s.deviceCode, (d) => code(d.device.deviceCode), width: 110),
                       Col.text(s.deviceModel, (d) => d.device.name, width: 120, flex: 2, muted: true),
                       Col(s.condition, (_, d) => _status(s, DeviceStatus.parse(d.device.status)), width: 130),
-                      Col('', (_, d) => _answers(s, d), width: 240, flex: 0, numeric: true),
+                      if (ref.enters) Col('', (_, d) => _answers(s, d), width: 240, flex: 0, numeric: true),
                     ],
                   ),
                 ),
-                if (mayAdd) ...[const SizedBox(height: Space.m), _staffPanel(s)],
-                const SizedBox(height: Space.m),
-                Panel(title: s.networkWord, child: const ServerDetails()),
+                if (ref.enters) ...[
+                  const SizedBox(height: Space.m),
+                  Panel(title: s.networkWord, child: const ServerDetails()),
+                ],
               ]),
             ),
     );
@@ -407,7 +321,7 @@ class _AddRepresentativeState extends ConsumerState<_AddRepresentativeDialog> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     Widget gap(Widget child) => Padding(padding: const EdgeInsets.only(bottom: Space.m), child: child);
-    return AlertDialog(
+    return AppDialog(
       title: Text(s.addRepresentative),
       content: SizedBox(
         width: 360,
@@ -429,90 +343,6 @@ class _AddRepresentativeState extends ConsumerState<_AddRepresentativeDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
         FilledButton(onPressed: _busy ? null : _save, child: Text(s.save)),
-      ],
-    );
-  }
-}
-
-/// Someone who works on this computer. The owner is made once, on the first run.
-class _StaffDialog extends ConsumerStatefulWidget {
-  const _StaffDialog();
-
-  @override
-  ConsumerState<_StaffDialog> createState() => _StaffState();
-}
-
-class _StaffState extends ConsumerState<_StaffDialog> {
-  final _name = TextEditingController(), _username = TextEditingController(), _password = TextEditingController();
-  var _role = Role.storekeeper;
-
-  @override
-  void dispose() {
-    for (final c in [_name, _username, _password]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return FormDialog(
-      title: s.addStaff,
-      onSave: () => ref.services.accounts.createUser(ref.actor,
-          username: _username.text, displayName: _name.text, password: _password.text, role: _role),
-      children: [
-        field(_name, s.displayName, autofocus: true),
-        Choice<Role>(
-            label: s.roleWord,
-            value: _role,
-            options: {
-              for (final r in const [Role.storekeeper, Role.accountant, Role.manager])
-                r: isArabic(context) ? r.nameAr : r.nameEn
-            },
-            onChanged: (r) => setState(() => _role = r!)),
-        Text(s.roleCan(_role.code), style: context.type.bodySmall),
-        field(_username, s.username),
-        PasswordField(
-            controller: _password,
-            label: s.password,
-            showTooltip: s.showPassword,
-            hideTooltip: s.hidePassword),
-      ],
-    );
-  }
-}
-
-class _ResetPasswordDialog extends ConsumerStatefulWidget {
-  const _ResetPasswordDialog(this.user);
-  final User user;
-
-  @override
-  ConsumerState<_ResetPasswordDialog> createState() => _ResetPasswordState();
-}
-
-class _ResetPasswordState extends ConsumerState<_ResetPasswordDialog> {
-  final _password = TextEditingController();
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return FormDialog(
-      title: '${s.newPassword} · ${widget.user.displayName}',
-      onSave: () => ref.services.accounts.resetPassword(ref.actor, widget.user.id, _password.text),
-      children: [
-        Text(s.tellNewPassword),
-        PasswordField(
-            controller: _password,
-            label: s.newPassword,
-            showTooltip: s.showPassword,
-            hideTooltip: s.hidePassword),
       ],
     );
   }

@@ -6,10 +6,10 @@ import 'tokens.dart';
 
 /// One column of a [LedgerTable].
 class Col<T> {
-  const Col(this.title, this.cell, {this.width = 140, this.flex = 1, this.numeric = false, this.sortBy});
+  const Col(this.title, this.cell, {this.width = 140, this.flex = 1, this.numeric = false, this.sortBy, this.text});
 
   /// Plain text, in the table's own style.
-  Col.text(this.title, String Function(T row) text,
+  Col.text(this.title, String Function(T row) this.text,
       {this.width = 140, this.flex = 1, this.numeric = false, this.sortBy, bool muted = false})
       : cell = ((context, row) => Text(text(row),
             maxLines: 2,
@@ -18,6 +18,9 @@ class Col<T> {
 
   final String title;
   final Widget Function(BuildContext context, T row) cell;
+
+  /// What the cell says, where that is all it holds.
+  final String Function(T row)? text;
 
   /// The narrowest it may get; wider windows share out by [flex].
   final double width;
@@ -33,12 +36,16 @@ class Col<T> {
 /// A page of the book: ruled rows, a margin line after the first column, figures
 /// in columns. Builds only the rows in view, and scrolls sideways rather than
 /// squeeze. With [shrink] it takes its full height, for use inside a scroll view.
+/// On a phone each row is a card instead: the first column its title, a column
+/// without a title (what can be done) at its end, the others named under it.
 class LedgerTable<T> extends StatefulWidget {
   const LedgerTable(
       {super.key,
       required this.columns,
       required this.rows,
       this.onTap,
+      this.part,
+      this.head,
       this.totals,
       this.empty,
       this.shrink = false,
@@ -46,6 +53,12 @@ class LedgerTable<T> extends StatefulWidget {
   final List<Col<T>> columns;
   final List<T> rows;
   final ValueChanged<T>? onTap;
+
+  /// Stands over the rows. On a phone it slides away with them, so they get the height.
+  final Widget? head;
+
+  /// Whether a row only details the one before it: on a phone it stands under it.
+  final bool Function(T row)? part;
 
   /// The last line, one text for each column.
   final List<String>? totals;
@@ -93,9 +106,155 @@ class _LedgerTableState<T> extends State<LedgerTable<T>> {
         }
       });
 
+  Widget _cards(BuildContext context) {
+    final k = context.k;
+    final rows = _rows, columns = widget.columns;
+    final sortable = [for (final (i, c) in columns.indexed) if (c.sortBy != null) i];
+
+    Widget named(String title, Widget value) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [Text(title, style: context.type.labelSmall), value]);
+
+    // Two to a line; what is left empty takes no room.
+    Widget facts(List<Widget> facts) => LayoutBuilder(
+        builder: (context, box) => Wrap(spacing: Space.sm, runSpacing: Space.s, children: [
+              for (final (i, fact) in facts.indexed)
+                SizedBox(
+                    width: i == facts.length - 1 && i.isEven ? box.maxWidth : (box.maxWidth - Space.sm) / 2 - .01,
+                    child: fact),
+            ]));
+
+    Widget card(T item) {
+      // Buttons too wide to stand beside the title go under everything.
+      const beside = 200;
+      // A line without its first column is named by the next it has.
+      final title = columns.firstWhere((c) => c.text == null || _said(c.text!(item)),
+          orElse: () => columns.first);
+      final others = columns.where((c) => c != title);
+      final ends = [for (final c in others) if (c.title.isEmpty && c.width <= beside) c.cell(context, item)];
+      final under = [for (final c in others) if (c.title.isEmpty && c.width > beside) c.cell(context, item)];
+      final rest = [
+        for (final c in others)
+          if (c.title.isNotEmpty && (c.text == null || _said(c.text!(item))))
+            named(c.title, c.cell(context, item))
+      ];
+      return Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(Space.m, Space.sm, ends.isEmpty ? Space.m : Space.xs, Space.sm),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Expanded(
+                child: DefaultTextStyle.merge(
+                    style: context.type.titleSmall!, child: title.cell(context, item))),
+            ...ends,
+          ]),
+          if (rest.isNotEmpty) ...[const SizedBox(height: Space.s), facts(rest)],
+          for (final w in under)
+            Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: Align(alignment: AlignmentDirectional.centerStart, child: w)),
+        ]),
+      );
+    }
+
+    bool part(T item) => widget.part?.call(item) ?? false;
+    Widget row(int i) => Padding(
+          padding: EdgeInsetsDirectional.only(
+              start: part(rows[i]) ? Space.m : 0, bottom: widget.framed ? Space.s : 0),
+          child: Material(
+            color: widget.framed && !part(rows[i]) ? k.surface : Colors.transparent,
+            shape: widget.framed && !part(rows[i])
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.card), side: BorderSide(color: k.rule))
+                : Border(bottom: BorderSide(color: k.rule)),
+            clipBehavior: Clip.antiAlias,
+            child: widget.onTap == null
+                ? card(rows[i])
+                : InkWell(onTap: () => widget.onTap!(rows[i]), child: card(rows[i])),
+          ),
+        );
+
+    final sort = sortable.isEmpty || rows.length < 2
+        ? null
+        : Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PopupMenuButton<int>(
+              onSelected: _sortBy,
+              itemBuilder: (_) => [
+                for (final i in sortable)
+                  PopupMenuItem(
+                      value: i,
+                      child: Row(children: [
+                        Expanded(child: Text(columns[i].title)),
+                        if (_sort == i) Icon(_descending ? Icons.arrow_downward : Icons.arrow_upward, size: 16),
+                      ])),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s, horizontal: Space.xs),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(_sort == null || !_descending ? Icons.sort : Icons.arrow_downward,
+                      size: IconSize.normal, color: _sort == null ? k.muted : k.action),
+                  const SizedBox(width: Space.xs),
+                  Text(columns[_sort ?? sortable.first].title,
+                      style: context.type.labelMedium!.copyWith(color: _sort == null ? null : k.action)),
+                ]),
+              ),
+            ),
+          );
+
+    final totals = widget.totals == null
+        ? null
+        : Container(
+            margin: EdgeInsets.only(bottom: widget.framed ? Space.s : 0),
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.sm),
+            decoration: BoxDecoration(color: k.sunken, borderRadius: BorderRadius.circular(Radii.card)),
+            child: facts([
+              for (final (i, text) in widget.totals!.indexed)
+                if (text.isNotEmpty)
+                  i == 0
+                      ? Text(text, style: context.type.titleSmall)
+                      : named(columns[i].title, Text(text, style: context.type.titleSmall)),
+            ]));
+
+    final Widget body;
+    if (widget.shrink) {
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < rows.length; i++) row(i),
+        if (totals != null) totals,
+      ]);
+    } else {
+      // The totals and the order are read first here: the end may be far down.
+      final head = [
+        if (widget.head != null) ...[widget.head!, const SizedBox(height: Space.m)],
+        if (sort != null) sort,
+        if (totals != null) totals,
+      ];
+      body = ListView.builder(
+          controller: _down,
+          padding: EdgeInsets.zero,
+          itemCount: head.length + rows.length,
+          itemBuilder: (_, i) => i < head.length ? head[i] : row(i - head.length));
+    }
+    return Material(
+        type: MaterialType.transparency,
+        child: DefaultTextStyle.merge(style: context.type.bodyMedium, child: body));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final head = widget.head;
+    if (head == null) return _table(context);
+    const gap = SizedBox(height: Space.m);
+    if (!context.narrow) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, gap, Expanded(child: _table(context))]);
+    }
+    if (widget.rows.isEmpty && widget.empty != null) return ListView(children: [head, gap, widget.empty!]);
+    return _cards(context);
+  }
+
+  Widget _table(BuildContext context) {
     if (widget.rows.isEmpty && widget.empty != null) return widget.empty!;
+    if (context.narrow) return _cards(context);
     final k = context.k;
     final rows = _rows;
     final rule = BorderSide(color: k.rule);
@@ -251,3 +410,6 @@ class _Margin extends CustomPainter {
   @override
   bool shouldRepaint(_Margin old) => old.at != at || old.color != color || old.direction != direction;
 }
+
+/// Whether there is anything to read, beside marks of direction.
+bool _said(String text) => text.replaceAll(RegExp('[\\s\u2066-\u2069\u200e\u200f]'), '').isNotEmpty;

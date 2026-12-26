@@ -8,6 +8,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'common.dart';
 import 'excel_screen.dart';
 import 'manage_dialog.dart';
+import 'pages.dart';
 import 'product_pages.dart';
 
 class ProductsScreen extends ConsumerStatefulWidget {
@@ -30,7 +31,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
 
   Future<void> _remove(Product product) async {
     if (await removeItem(
-        context, product.nameAr, () => ref.services.catalog.removeProduct(ref.actor, product.id))) {
+        context, product.nameAr, () => ref.services.entering.removeProduct(ref.actor, product.id))) {
       _reload();
     }
   }
@@ -45,7 +46,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
     }
     if (!mounted) return;
     if (await attempt(
-        context, () => ref.services.catalog.setArchived(ref.actor, product.id, archived: !archived))) {
+        context, () => ref.services.entering.setProductArchived(ref.actor, product.id, archived: !archived))) {
       _reload();
     }
   }
@@ -69,7 +70,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
               label: Text(s.manageCatalog)),
         if (may) add,
       ],
-      toolbar: Row(children: [
+      toolbar: ToolRow(children: [
         Expanded(
             child: SearchField(
                 label: s.search,
@@ -82,7 +83,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
             onSelected: (value) => setState(() => _archived = value)),
       ]),
       child: Padding(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: Loaded<List<ProductSummary>>(
           key: ValueKey((_search, _archived, _version)),
           load: () => ref.services.catalog.list(search: _search, includeArchived: _archived),
@@ -121,7 +122,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
               }, width: 130, numeric: true, sortBy: (r) => r.available),
               Col('',
                   (context, r) => Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (ref.may(Permission.reportsView))
+                        if (DeskPlace.movement.openTo(ref.actor))
                           TextButton(
                               onPressed: () => Navigator.push(context,
                                   MaterialPageRoute<void>(builder: (_) => MovementScreen(productId: r.product.id))),
@@ -160,7 +161,7 @@ Future<String?> productForm(BuildContext context, WidgetRef ref,
     {Product? product, String? typed, bool unitsOnly = false}) async {
   final catalog = ref.services.catalog;
   final units = product == null ? const <ProductUnitDetail>[] : await catalog.unitsOf(product.id);
-  final next = product == null ? await catalog.nextSku() : null;
+  final next = product == null ? await catalog.nextSku(series: ref.services.link?.series) : null;
   if (!context.mounted) return null;
   String? id;
   await showForm(
@@ -285,7 +286,7 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
           salePrice: amount(row.sale),
           minSalePrice: amount(row.minimum)));
     }
-    final id = await ref.services.catalog.saveProduct(
+    final id = await ref.services.entering.saveProduct(
         ref.actor,
         ProductInput(
             sku: _sku.text,
@@ -305,7 +306,7 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final catalog = ref.services.catalog;
+    final entering = ref.services.entering;
     return FormDialog(
       title: widget.unitsOnly
           ? '${s.changeUnits} · ${widget.product!.nameAr}'
@@ -331,13 +332,13 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                   noneLabel: s.none,
                   addTooltip: s.newCategory,
                   onAdd: () =>
-                      _newName(s.newCategory, (n) => catalog.saveCategory(ref.actor, n), (id) => _category = id),
+                      _newName(s.newCategory, (n) => entering.saveCategory(ref.actor, n), (id) => _category = id),
                   onChanged: (v) => setState(() => _category = v))),
           if (_categories.containsKey(_category))
             IconButton(
                 tooltip: s.editCategory,
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _newName(s.editCategory, (n) => catalog.saveCategory(ref.actor, n, id: _category),
+                onPressed: () => _newName(s.editCategory, (n) => entering.saveCategory(ref.actor, n, id: _category),
                     (id) => _category = id, _categories[_category])),
           const SizedBox(width: Space.s),
           Expanded(
@@ -347,13 +348,13 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
                   options: _brands,
                   noneLabel: s.none,
                   addTooltip: s.newBrand,
-                  onAdd: () => _newName(s.newBrand, (n) => catalog.saveBrand(ref.actor, n), (id) => _brand = id),
+                  onAdd: () => _newName(s.newBrand, (n) => entering.saveBrand(ref.actor, n), (id) => _brand = id),
                   onChanged: (v) => setState(() => _brand = v))),
           if (_brands.containsKey(_brand))
             IconButton(
                 tooltip: s.editBrand,
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _newName(s.editBrand, (n) => catalog.saveBrand(ref.actor, n, id: _brand),
+                onPressed: () => _newName(s.editBrand, (n) => entering.saveBrand(ref.actor, n, id: _brand),
                     (id) => _brand = id, _brands[_brand])),
         ]),
         Row(children: [

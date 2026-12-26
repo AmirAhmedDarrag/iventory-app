@@ -8,6 +8,7 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
+import 'common.dart';
 import 'other_screens.dart';
 
 /// Chooses a backup, shows what is in it, and replaces the data only after that
@@ -80,7 +81,7 @@ class _RestoreState extends State<_RestoreDialog> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final contents = _contents;
-    return AlertDialog(
+    return AppDialog(
       title: Text(s.restoreTitle),
       content: SizedBox(
         width: 420,

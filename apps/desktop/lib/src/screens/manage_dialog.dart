@@ -51,7 +51,7 @@ class _ManageState extends State<ManageDialog> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final list = widget.lists[_open];
-    return AlertDialog(
+    return AppDialog(
       title: widget.lists.length == 1
           ? Text(list.title)
           : Segments<int>(
@@ -129,7 +129,7 @@ Future<String?> unitForm(BuildContext context, WidgetRef ref, [Unit? old]) async
       context,
       FormDialog(
         title: old == null ? s.newUnit : s.editUnit,
-        onSave: () async => id = await ref.services.catalog
+        onSave: () async => id = await ref.services.entering
             .saveUnit(ref.actor, nameAr: ar.text, nameEn: en.text, symbol: symbol.text, id: old?.id),
         children: [field(ar, s.nameArabic), field(en, s.nameEnglish), field(symbol, s.symbol)],
       ));
@@ -146,7 +146,7 @@ Future<String?> warehouseForm(BuildContext context, WidgetRef ref, [Warehouse? o
       context,
       FormDialog(
         title: old == null ? s.addWarehouse : s.editWarehouse,
-        onSave: () async => id = await ref.services.inventory
+        onSave: () async => id = await ref.services.entering
             .saveWarehouse(ref.actor, code: code.text, name: name.text, address: address.text, id: old?.id),
         children: [field(code, s.warehouseCode), field(name, s.name), field(address, s.address)],
       ));
@@ -156,7 +156,7 @@ Future<String?> warehouseForm(BuildContext context, WidgetRef ref, [Warehouse? o
 /// Categories, brands and units of products.
 Future<void> manageCatalog(BuildContext context, WidgetRef ref) {
   final s = Strings.of(context);
-  final catalog = ref.services.catalog, actor = ref.actor;
+  final catalog = ref.services.catalog, entering = ref.services.entering, actor = ref.actor;
   return showDialog<void>(
       context: context,
       builder: (_) => ManageDialog([
@@ -169,10 +169,10 @@ Future<void> manageCatalog(BuildContext context, WidgetRef ref) {
                   final old = (await catalog.categories()).where((c) => c.id == id).firstOrNull?.nameAr;
                   if (!context.mounted) return;
                   await nameForm(context, id == null ? s.newCategory : s.editCategory,
-                      (n) => catalog.saveCategory(actor, n, id: id), old);
+                      (n) => entering.saveCategory(actor, n, id: id), old);
                 },
                 remove: (id) async {
-                  await catalog.removeCategory(actor, id);
+                  await entering.removeCategory(actor, id);
                   return null;
                 },
                 removeBody: s.deleteNameConfirm),
@@ -184,10 +184,10 @@ Future<void> manageCatalog(BuildContext context, WidgetRef ref) {
                   final old = (await catalog.brands()).where((b) => b.id == id).firstOrNull?.nameAr;
                   if (!context.mounted) return;
                   await nameForm(
-                      context, id == null ? s.newBrand : s.editBrand, (n) => catalog.saveBrand(actor, n, id: id), old);
+                      context, id == null ? s.newBrand : s.editBrand, (n) => entering.saveBrand(actor, n, id: id), old);
                 },
                 remove: (id) async {
-                  await catalog.removeBrand(actor, id);
+                  await entering.removeBrand(actor, id);
                   return null;
                 },
                 removeBody: s.deleteNameConfirm),
@@ -200,7 +200,7 @@ Future<void> manageCatalog(BuildContext context, WidgetRef ref) {
                   if (context.mounted) await unitForm(context, ref, old);
                 },
                 remove: (id) async {
-                  await catalog.removeUnit(actor, id);
+                  await entering.removeUnit(actor, id);
                   return null;
                 },
                 removeBody: s.deleteUnitConfirm),
@@ -209,7 +209,7 @@ Future<void> manageCatalog(BuildContext context, WidgetRef ref) {
 
 Future<void> manageWarehouses(BuildContext context, WidgetRef ref) {
   final s = Strings.of(context);
-  final inventory = ref.services.inventory, actor = ref.actor;
+  final inventory = ref.services.inventory, entering = ref.services.entering, actor = ref.actor;
   return showDialog<void>(
       context: context,
       builder: (_) => ManageDialog([
@@ -224,14 +224,14 @@ Future<void> manageWarehouses(BuildContext context, WidgetRef ref) {
                   final old = (await inventory.warehouses()).where((w) => w.id == id).firstOrNull;
                   if (context.mounted) await warehouseForm(context, ref, old);
                 },
-                remove: (id) => inventory.removeWarehouse(actor, id),
-                restore: (id) => inventory.restoreWarehouse(actor, id)),
+                remove: (id) => entering.removeWarehouse(actor, id),
+                restore: (id) => entering.restoreWarehouse(actor, id)),
           ]));
 }
 
 Future<void> manageExpenseCategories(BuildContext context, WidgetRef ref) {
   final s = Strings.of(context);
-  final finance = ref.services.finance, actor = ref.actor;
+  final finance = ref.services.finance, entering = ref.services.entering, actor = ref.actor;
   return showDialog<void>(
       context: context,
       builder: (_) => ManageDialog([
@@ -246,9 +246,9 @@ Future<void> manageExpenseCategories(BuildContext context, WidgetRef ref) {
                   final old = (await finance.categories()).where((c) => c.id == id).firstOrNull?.nameAr;
                   if (!context.mounted) return;
                   await nameForm(context, id == null ? s.newExpenseCategory : s.editWord,
-                      (n) => finance.saveCategory(actor, n, id: id), old);
+                      (n) => entering.saveMoneyCategory(actor, n, id: id), old);
                 },
-                remove: (id) => finance.removeCategory(actor, id),
-                restore: (id) => finance.restoreCategory(actor, id)),
+                remove: (id) => entering.removeMoneyCategory(actor, id),
+                restore: (id) => entering.restoreMoneyCategory(actor, id)),
           ]));
 }

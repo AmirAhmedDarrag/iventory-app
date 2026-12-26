@@ -134,6 +134,9 @@ class KColors extends ThemeExtension<KColors> {
 extension KContext on BuildContext {
   KColors get k => KColors.of(this);
   TextTheme get type => Theme.of(this).textTheme;
+
+  /// Whether the window is as narrow as a phone held upright.
+  bool get narrow => MediaQuery.sizeOf(this).width < Breakpoints.phone;
 }
 
 /// Multiples of 4.

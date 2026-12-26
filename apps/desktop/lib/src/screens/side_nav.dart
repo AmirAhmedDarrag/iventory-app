@@ -47,14 +47,14 @@ class _SideNavState extends ConsumerState<SideNav> {
   Widget build(BuildContext context) {
     final SideNav(:narrow, :notices) = widget;
     final s = Strings.of(context);
-    final role = ref.watch(sessionProvider)?.role;
+    final actor = ref.watch(sessionProvider);
     final open = ref.watch(placeProvider);
     final k = context.k;
-    if (role == null) return const SizedBox.shrink();
+    if (actor == null) return const SizedBox.shrink();
     final waiting = notices.where((n) => n.kind == NoticeKind.approvals).firstOrNull?.count ?? 0;
 
     Widget group(PageGroup group) {
-      final places = DeskPlace.values.where((p) => p.group == group && p.openTo(role));
+      final places = DeskPlace.values.where((p) => p.group == group && p.openTo(actor));
       if (places.isEmpty) return const SizedBox.shrink();
       final folds = group == PageGroup.setup;
       final title = switch (group) {
@@ -266,7 +266,7 @@ class ServerEntry extends ConsumerWidget {
         narrow: narrow,
         onTap: () => showDialog<void>(
             context: context,
-            builder: (context) => AlertDialog(
+            builder: (context) => AppDialog(
                   title: Text(running ? s.serverRunning : s.serverStopped),
                   content: const SizedBox(width: 420, child: ServerDetails()),
                   actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(s.close))],
@@ -276,7 +276,7 @@ class ServerEntry extends ConsumerWidget {
 
 enum _AccountChoice { language, system, light, dark, password, signOut }
 
-Future<void> _changePassword(BuildContext context) async {
+Future<void> changePassword(BuildContext context) async {
   final s = Strings.of(context);
   if (await showForm(context, const _PasswordDialog()) && context.mounted) say(context, s.passwordChanged);
 }
@@ -349,8 +349,8 @@ class _Account extends ConsumerWidget {
           _AccountChoice.system => setAppearance(ref, ThemeMode.system),
           _AccountChoice.light => setAppearance(ref, ThemeMode.light),
           _AccountChoice.dark => setAppearance(ref, ThemeMode.dark),
-          _AccountChoice.password => unawaited(_changePassword(context)),
-          _AccountChoice.signOut => ref.read(sessionProvider.notifier).signOut(),
+          _AccountChoice.password => unawaited(changePassword(context)),
+          _AccountChoice.signOut => signOut(ref),
         },
         itemBuilder: (context) => [
           item(_AccountChoice.language, Icons.language, s.language),
@@ -361,7 +361,7 @@ class _Account extends ConsumerWidget {
           item(_AccountChoice.system, ThemeModeButton.icon(ThemeMode.system), s.themeSystem,
               chosen: mode == ThemeMode.system),
           const PopupMenuDivider(),
-          item(_AccountChoice.password, Icons.password, s.changePassword),
+          if (ref.enters) item(_AccountChoice.password, Icons.password, s.changePassword),
           item(_AccountChoice.signOut, Icons.logout, s.signOut),
         ],
         child: SizedBox(

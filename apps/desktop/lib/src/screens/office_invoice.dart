@@ -9,6 +9,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 import 'common.dart';
 import 'invoice_page.dart';
 import 'paper_head.dart';
+import 'paper_search.dart';
 
 /// A balance in words: what the customer owes, or what is theirs.
 String balanceText(Strings s, int balance) => balance == 0
@@ -72,95 +73,108 @@ Future<List<int>> officeInvoicesPdf(Strings s, List<PreparedDetail> invoices,
       ],
     );
 
-/// A sold invoice as it is printed, by whomever it was sold.
-Future<List<int>> soldInvoicePdf(Strings s, InvoicePaper v,
+/// An invoice or a return as it is printed, by whomever it was made.
+Future<List<int>> officePaperPdf(Strings s, PaperDetail v,
     {required Letterhead head, required bool arabic, void Function(Uint8List png)? onPage}) {
-  final invoice = v.invoice;
-  return invoicesPdf(title: '${s.invoiceWord} ${invoice.number}', rightToLeft: arabic, onPage: onPage, [
+  final title = paperTitle(s, v), buying = v.kind.buying, returning = v.kind.returning;
+  final after = v.before +
+      switch (v.kind) {
+        PaperKind.sale || PaperKind.purchaseReturn => v.total - v.paid,
+        _ => v.paid - v.total,
+      };
+  return invoicesPdf(title: '$title ${v.number}', rightToLeft: arabic, onPage: onPage, [
     InvoiceSheet(
       head: head,
-      title: switch (invoice.status) {
-        'posted' => s.invoiceWord,
-        'reversed' => '${s.invoiceWord} — ${s.reversed}',
-        _ => '${s.invoiceWord} — ${s.rejected}',
+      title: switch (v.status) {
+        'posted' => title,
+        'reversed' => '$title — ${s.reversed}',
+        'pending_review' => '$title — ${s.pendingApprovals}',
+        _ => '$title — ${s.rejected}',
       },
-      number: code(invoice.number),
+      number: code(v.number),
       customer: [
-        (s.customerWord, v.customer.name),
+        (buying ? s.supplier : s.customerWord, v.party),
         if (v.address != null) (s.address, v.address!),
-        if (v.customer.phone != null) (s.phone, code(v.customer.phone!)),
+        if (v.phone != null) (s.phone, code(v.phone!)),
       ],
       details: [
         (
           s.date,
-          code(DateTime.fromMillisecondsSinceEpoch(invoice.issuedAt, isUtc: true).toLocal().toString().substring(0, 16))
+          code(DateTime.fromMillisecondsSinceEpoch(v.at, isUtc: true).toLocal().toString().substring(0, 16))
         ),
+        if ((v.againstNumber ?? '').isNotEmpty) (s.invoiceWord, code(v.againstNumber!)),
         if (v.representative != null) (s.representative, v.representative!),
         if (v.trip != null) (s.tripWord, code(v.trip!)),
-        if (v.paid != 0) (s.paidWord, money(v.paid)),
+        if (v.paid != 0) (returning ? s.refunded : s.paidWord, money(v.paid)),
       ],
       columns: ['#', s.product, s.unit, s.quantity, s.price, s.discountWord, s.tax, s.total],
       rows: [
-        for (final (:item, :unit) in v.items)
+        for (final (i, l) in v.lines.indexed)
           [
-            '${item.lineNo}',
-            item.productNameSnapshot,
-            unit,
-            '${item.unitQty}',
-            money(item.unitPrice),
-            item.discount == 0 ? '–' : money(item.discount),
-            item.tax == 0 ? '–' : money(item.tax),
-            money(item.lineTotal),
+            '${i + 1}',
+            l.product,
+            l.unit,
+            '${l.quantity}',
+            money(l.price),
+            l.discount == 0 ? '–' : money(l.discount),
+            l.tax == 0 ? '–' : money(l.tax),
+            money(l.total),
           ]
       ],
       // These three and nothing else; what was paid on the spot is said above.
       totals: [
-        (s.invoiceValue, money(invoice.total)),
+        (returning ? s.returnValue : s.invoiceValue, money(v.total)),
         (s.previousBalance, balanceText(s, v.before)),
-        (s.totalDue, balanceText(s, v.before + invoice.total - v.paid)),
+        (s.totalDue, balanceText(s, after)),
       ],
-      customerTitle: s.customerDetails,
+      customerTitle: buying ? s.supplierDetails : s.customerDetails,
       detailsTitle: s.invoiceDetails,
-      signatures: [v.representative == null ? s.signature : s.representativeSignature, s.customerSignature],
+      signatures: [
+        v.representative == null ? s.signature : s.representativeSignature,
+        buying ? s.supplierSignature : s.customerSignature,
+      ],
+      note: v.note,
     )
   ]);
 }
 
-/// Shows the invoice first, with its buttons: WhatsApp, save, print.
-Future<void> printInvoice(BuildContext context, WidgetRef ref, String invoiceId) => attempt(context, () async {
+/// What it is called on the paper itself: a sale is an invoice.
+String paperTitle(Strings s, PaperDetail v) => v.kind == PaperKind.sale ? s.invoiceWord : paperWord(s, v.kind);
+
+/// Shows the paper first, with its buttons: WhatsApp, save, print.
+Future<void> printPaper(BuildContext context, WidgetRef ref, PaperDetail paper) => attempt(context, () async {
       final s = Strings.of(context);
       final arabic = isArabic(context);
-      final paper = await ref.services.officeInvoices.paper(invoiceId);
       final head = await letterheadOf(ref, warehouse: paper.warehouse);
       final pages = <Uint8List>[];
-      final bytes = await soldInvoicePdf(s, paper, head: head, arabic: arabic, onPage: pages.add);
+      final bytes = await officePaperPdf(s, paper, head: head, arabic: arabic, onPage: pages.add);
       if (!context.mounted) return;
       await showPaperPreview(context,
-          name: '${paper.invoice.number}.pdf',
+          name: '${paper.number}.pdf',
           bytes: bytes,
           pages: pages,
-          phone: paper.customer.phone,
-          text: '${s.invoiceWord} ${paper.invoice.number}');
+          phone: paper.phone,
+          text: '${paperTitle(s, paper)} ${paper.number}');
     });
 
-/// Sells to any customer from here, then offers the paper.
-Future<bool> sellFromOffice(BuildContext context, WidgetRef ref) async {
-  final sold = await const InvoicePage.sale().open(context);
-  if (sold != null && context.mounted) await printInvoice(context, ref, sold);
-  return sold != null;
-}
-
-/// Corrects a sale made here, then offers the new paper.
-Future<bool> editOfficeSale(BuildContext context, WidgetRef ref, String invoiceId) async {
-  final office = ref.services.officeInvoices;
-  final page = InvoicePage.sale(
-      replaced: await office.paper(invoiceId),
-      replacedLines: await office.soldLines(invoiceId),
-      paidIntoBank: await office.paidIntoBank(invoiceId));
+/// Opens the page of invoices of this [kind]: for a new one, or on the one with
+/// this [id]. Answers whether anything was changed there.
+Future<bool> openPaper(BuildContext context, WidgetRef ref, PaperKind kind, {String? id, String? warehouseId}) async {
+  if (!ref.may(kind.views) && !ref.may(kind.manages)) return false;
+  if ((await ref.services.inventory.warehouses()).isEmpty) {
+    if (context.mounted) say(context, Strings.of(context).noWarehouses);
+    return false;
+  }
   if (!context.mounted) return false;
-  final sold = await page.open(context);
-  if (sold != null && context.mounted) await printInvoice(context, ref, sold);
-  return sold != null;
+  var changed = false;
+  await attempt(context, () async {
+    // Said here, and not on a page with nothing on it.
+    final paper = id == null ? null : await ref.services.officeInvoices.open(kind, id);
+    if (!context.mounted) return;
+    noMessage(context);
+    changed = await InvoicePage(kind: kind, paper: paper, warehouseId: warehouseId).open(context) != null;
+  });
+  return changed;
 }
 
 /// On a trip's page: what has been made out for its customers.
@@ -216,7 +230,7 @@ class OfficeInvoicesPanel extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
-    await attempt(context, () => ref.services.officeInvoices.cancel(ref.actor, detail.invoice.id));
+    await attempt(context, () => ref.services.entering.cancelPrepared(ref.actor, detail.invoice.id));
     await changed();
   }
 

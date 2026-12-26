@@ -12,13 +12,25 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import '../phone.dart';
 import '../services.dart';
 import '../state.dart';
+
+void signOut(WidgetRef ref) {
+  ref.services.link?.signOut();
+  ref.read(sessionProvider.notifier).signOut();
+}
+
 
 extension Session on WidgetRef {
   Services get services => read(servicesProvider).requireValue;
   Actor get actor => read(sessionProvider)!;
-  bool may(Permission permission) => actor.role.permissions.contains(permission);
+
+  /// Whether this is the computer, where everything is done. A phone enters what
+  /// goes through [Services.entering], and only shows the rest: users, phones,
+  /// settings and Excel files.
+  bool get enters => !services.viewOnly;
+  bool may(Permission permission) => actor.may(permission) && (enters || permission != Permission.settingsManage);
 }
 
 String money(int piasters) => '\u2066${formatMoney(piasters)}\u2069';
@@ -82,6 +94,7 @@ Future<bool> removeItem(BuildContext context, String name, Future<Removal?> Func
 Future<void> saveFile(BuildContext context, String name, List<int> bytes, {bool open = false}) async {
   final s = Strings.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  if (onPhone) return _handOver(context, name, bytes, open: open);
   final place = await getSaveLocation(suggestedName: name);
   if (place == null) return;
   var message = open ? s.savedOpening : s.saved;
@@ -103,8 +116,22 @@ Future<void> saveFile(BuildContext context, String name, List<int> bytes, {bool 
   messenger.showSnackBar(SnackBar(content: Text(message)));
 }
 
+Future<void> _handOver(BuildContext context, String name, List<int> bytes, {bool open = false, String? text}) async {
+  final s = Strings.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    if (!await handOver(name, bytes, open: open, text: text)) {
+      messenger.showSnackBar(SnackBar(content: Text(s.noAppForFile)));
+    }
+  } catch (error, stack) {
+    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+    messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
+  }
+}
+
 /// Opens the file in the computer's own reader, which is where it is printed from.
 Future<void> printFile(BuildContext context, String name, List<int> bytes) async {
+  if (onPhone) return _handOver(context, name, bytes, open: true);
   final messenger = ScaffoldMessenger.of(context);
   final s = Strings.of(context);
   try {
@@ -126,33 +153,42 @@ Future<void> showPaperPreview(BuildContext context,
     String? phone,
     String? text}) {
   final s = Strings.of(context);
+  final paper = Column(children: [
+    for (final page in pages)
+      Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: DecoratedBox(
+              decoration: BoxDecoration(border: Border.all(color: Colors.black26)),
+              child: Image.memory(page, fit: BoxFit.fitWidth))),
+  ]);
   return showDialog<void>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => AppDialog(
             title: Text(name.replaceAll('.pdf', '')),
-            content: SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
-                child: Column(children: [
-                  for (final page in pages)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(border: Border.all(color: Colors.black26)),
-                            child: Image.memory(page, fit: BoxFit.fitWidth))),
-                ]),
-              ),
-            ),
+            content: dialog.narrow
+                // Small on a phone: two fingers bring it closer.
+                ? LayoutBuilder(
+                    builder: (_, box) => InteractiveViewer(
+                        constrained: false, minScale: 1, maxScale: 5, child: SizedBox(width: box.maxWidth, child: paper)))
+                : SizedBox(width: 560, child: SingleChildScrollView(child: paper)),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
-              OutlinedButton.icon(
-                  onPressed: () => shareWhatsapp(dialog, name, bytes, phone: phone, text: text),
-                  icon: const Icon(Icons.chat_outlined),
-                  label: Text(s.shareWhatsapp)),
-              OutlinedButton.icon(
-                  onPressed: () => saveFile(dialog, name, bytes),
-                  icon: const Icon(Icons.save_alt),
-                  label: Text(s.savePdf)),
+              if (!dialog.narrow) TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
+              if (onPhone)
+                // Android lists WhatsApp, the files and the printer itself.
+                OutlinedButton.icon(
+                    onPressed: () => _handOver(dialog, name, bytes, text: text),
+                    icon: const Icon(Icons.share_outlined),
+                    label: Text(s.shareWord))
+              else ...[
+                OutlinedButton.icon(
+                    onPressed: () => shareWhatsapp(dialog, name, bytes, phone: phone, text: text),
+                    icon: const Icon(Icons.chat_outlined),
+                    label: Text(s.shareWhatsapp)),
+                OutlinedButton.icon(
+                    onPressed: () => saveFile(dialog, name, bytes),
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(s.savePdf)),
+              ],
               FilledButton.icon(
                   onPressed: () => printFile(dialog, name, bytes),
                   icon: const Icon(Icons.print_outlined),
@@ -204,6 +240,11 @@ Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {
 }
 
 String recordErrorText(Strings s, Object error) => switch (error) {
+      _ when '$error'.contains('readonly database') => s.phoneReadsOnly,
+      EntryConflict(:final fields) => s.errChangedMeanwhile({for (final f in fields) s.entryField(f)}.join('، ')),
+      RecordException(field: 'decided') => s.errDecided,
+      RecordException(field: 'missing') => s.errEntryMissing,
+      RecordException(error: RecordError.inUse, field: 'count') => s.errCountOpen,
       RecordException(error: RecordError.inUse, field: 'unit') => s.errUnitInUse,
       RecordException(error: RecordError.inUse, field: 'warehouse') => s.errWarehouseBusy,
       RecordException(error: RecordError.inUse, field: 'supplier') => s.errAlreadySupplier,
@@ -211,6 +252,9 @@ String recordErrorText(Strings s, Object error) => switch (error) {
       RecordException(field: 'undecided') => s.errDecideFirst,
       RecordException(field: 'exceptions') => s.errExceptionsFirst,
       RecordException(field: 'settlement') => s.errNeedsSettlement,
+      RecordException(error: RecordError.inUse, field: 'returned') => s.errReturned,
+      RecordException(field: 'returned') => s.errReturnedMore,
+      RecordException(field: 'against') => s.errAgainst,
       RecordException(field: 'balance') => s.errNotEnoughCash,
       RecordException(field: 'minimum') => s.errMinimum,
       RecordException(field: 'credit_limit') => s.errCreditLimit,
@@ -252,6 +296,89 @@ int? whole(TextEditingController controller) {
   final value = parseHundredths(controller.text);
   if (value == null || value % 100 != 0) throw const FormatException('number');
   return value ~/ 100;
+}
+
+/// A dialog, which on a phone takes the whole screen: its title and a way out at
+/// the top, what can be done at the foot.
+class AppDialog extends StatelessWidget {
+  const AppDialog({super.key, this.title, this.content, this.actions = const []});
+  final Widget? title, content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.narrow) return AlertDialog(title: title, content: content, actions: actions);
+    return Dialog.fullscreen(
+      backgroundColor: context.k.page,
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.xs),
+            child: Row(children: [
+              IconButton(
+                  tooltip: Strings.of(context).close,
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.close)),
+              const SizedBox(width: Space.xs),
+              Expanded(child: DefaultTextStyle.merge(style: context.type.titleLarge, child: title ?? const SizedBox())),
+            ]),
+          ),
+          if (content != null)
+            Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.m), child: content)),
+          if (actions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.sm),
+              child: actions.length <= 2
+                  ? Row(children: [
+                      for (final (i, action) in actions.indexed) ...[
+                        if (i > 0) const SizedBox(width: Space.sm),
+                        Expanded(flex: i == actions.length - 1 ? 3 : 2, child: action),
+                      ],
+                    ])
+                  : Wrap(alignment: WrapAlignment.end, spacing: Space.s, runSpacing: Space.xs, children: actions),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Fields and buttons on one line; on a phone what stretches gets a line of its
+/// own and the rest share the next.
+class ToolRow extends StatelessWidget {
+  const ToolRow({super.key, this.top = false, required this.children});
+
+  /// Lines them up by their tops, for fields that may show an error.
+  final bool top;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.narrow) {
+      return Row(crossAxisAlignment: top ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: children);
+    }
+    final lines = <Widget>[];
+    var small = <Widget>[];
+    void close() {
+      if (small.isEmpty) return;
+      lines.add(Wrap(
+          spacing: Space.s, runSpacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: small));
+      small = [];
+    }
+
+    for (final child in children) {
+      if (child is Expanded) {
+        close();
+        lines.add(child.child);
+      } else if (child is! Spacer && (child is! SizedBox || child.child != null)) {
+        small.add(child);
+      }
+    }
+    close();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (i, line) in lines.indexed) ...[if (i > 0) const SizedBox(height: Space.s), line],
+    ]);
+  }
 }
 
 /// A dialog with a form. [onSave] throwing keeps it open and explains why.
@@ -302,7 +429,7 @@ class _FormDialogState extends State<FormDialog> {
     return CallbackShortcuts(bindings: {
       const SingleActivator(LogicalKeyboardKey.enter, control: true): _save,
       const SingleActivator(LogicalKeyboardKey.enter, meta: true): _save,
-    }, child: AlertDialog(
+    }, child: AppDialog(
       title: Text(widget.title),
       content: SizedBox(
         width: widget.width,
@@ -322,8 +449,13 @@ class _FormDialogState extends State<FormDialog> {
   }
 }
 
-Future<bool> showForm(BuildContext context, Widget dialog) async =>
-    await showDialog<bool>(context: context, builder: (_) => dialog) ?? false;
+Future<bool> showForm(BuildContext context, Widget dialog) async {
+  noMessage(context);
+  return await showDialog<bool>(context: context, builder: (_) => dialog) ?? false;
+}
+
+/// Before a page whose buttons are where messages appear.
+void noMessage(BuildContext context) => ScaffoldMessenger.of(context).removeCurrentSnackBar();
 
 Widget field(TextEditingController controller, String label,
         {bool number = false, String? helper, bool autofocus = false}) =>
@@ -425,7 +557,8 @@ class _LoadedState<T> extends State<Loaded<T>> {
 }
 
 /// The space around what a page shows.
-const pagePadding = EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l);
+EdgeInsets pagePadding(BuildContext context) =>
+    context.narrow ? const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m) : const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l);
 
 /// One page beside the navigation: its name, what can be done here, and its body.
 /// Opened on top of another page it begins with a way back.
@@ -444,7 +577,7 @@ class DeskPage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => context.narrow ? _phone(context) : Material(
         color: context.k.page,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ConstrainedBox(
@@ -488,6 +621,43 @@ class DeskPage extends StatelessWidget {
           Expanded(child: child),
         ]),
       );
+
+  Widget _phone(BuildContext context) => Material(
+        color: context.k.page,
+        child: SafeArea(
+          bottom: false,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                  Navigator.canPop(context) ? Space.xs : Space.m, Space.s, Space.m, Space.s),
+              child: Row(children: [
+                if (Navigator.canPop(context)) const BackButton(),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Wrap(spacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Semantics(header: true, child: Text(title, style: context.type.headlineSmall)),
+                      if (badge != null) badge!,
+                    ]),
+                    if (note != null) Text(note!, style: context.type.bodySmall),
+                  ]),
+                ),
+                // One small button fits beside the title.
+                if (actions.length == 1 && actions.single is IconButton) actions.single,
+              ]),
+            ),
+            if (actions.isNotEmpty && !(actions.length == 1 && actions.single is IconButton))
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.sm),
+                // What matters most comes last on a wide page, and first here.
+                child: Wrap(spacing: Space.s, children: actions.reversed.toList()),
+              ),
+            if (toolbar != null)
+              Padding(padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.sm), child: toolbar),
+            Expanded(child: child),
+          ]),
+        ),
+      );
 }
 
 /// A [DeskPage] whose body is several lists under tabs.
@@ -505,7 +675,7 @@ class TabbedPage extends StatelessWidget {
           actions: actions,
           child: Column(children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.l),
+              padding: EdgeInsets.symmetric(horizontal: context.narrow ? Space.s : Space.l),
               child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,

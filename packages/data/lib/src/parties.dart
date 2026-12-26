@@ -32,14 +32,16 @@ SELECT id, name, 0 AS other FROM customers WHERE status = 'active'
 UNION ALL SELECT id, name, 1 FROM suppliers WHERE archived_at IS NULL AND id NOT IN (SELECT id FROM customers)
 ORDER BY other, name''');
 
-  /// What is owed to each supplier: goods received, less what was paid. Less
+  /// What is owed to each supplier: goods received, less what was returned or paid. Less
   /// than zero when they owe it.
   Future<Map<String, int>> supplierBalances() async => {
         for (final r in await db.customSelect('''
-SELECT x.id, x.opening_balance + ifnull(g.value, 0) + ifnull(v.value, 0) AS balance FROM suppliers x
+SELECT x.id, x.opening_balance + ifnull(g.value, 0) + ifnull(v.value, 0) - ifnull(b.value, 0) AS balance FROM suppliers x
 LEFT JOIN (SELECT supplier_id, sum(value) AS value FROM ($supplierGoodsSql) GROUP BY supplier_id) g ON g.supplier_id = x.id
 LEFT JOIN (SELECT supplier_id, sum(CASE kind WHEN 'supplier_in' THEN amount ELSE -amount END) AS value
-  FROM vouchers WHERE status = 'posted' GROUP BY supplier_id) v ON v.supplier_id = x.id''').get())
+  FROM vouchers WHERE status = 'posted' GROUP BY supplier_id) v ON v.supplier_id = x.id
+LEFT JOIN (SELECT supplier_id, sum(total) AS value FROM purchase_papers
+  WHERE kind = 'return' AND status = 'posted' GROUP BY supplier_id) b ON b.supplier_id = x.id''').get())
           r.read<String>('id'): r.read<int>('balance')
       };
 
@@ -71,7 +73,7 @@ LEFT JOIN (SELECT supplier_id, sum(CASE kind WHEN 'supplier_in' THEN amount ELSE
       return log(actor, 'customer.active', 'customer', id);
     }
     final supplier = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingleOrNull();
-    if (supplier == null) throw const RecordException(RecordError.invalid, 'customer');
+    if (supplier == null) throw const RecordException(RecordError.notFound, 'missing');
     await db.into(db.customers).insert(CustomersCompanion.insert(
         id: id,
         code: await nextNumber('customer', 'CUS'),

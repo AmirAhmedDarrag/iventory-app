@@ -58,9 +58,9 @@ class ExcelImport {
   DesktopDatabase get db => catalog.db;
   AuditTrail get audit => catalog.audit;
 
-  /// The sheets someone in this role may fill in.
-  static List<ExcelSheet> sheetsFor(Role role) =>
-      [for (final s in ExcelSheet.values) if (role.permissions.contains(s.permission)) s];
+  /// The sheets this person may fill in.
+  static List<ExcelSheet> sheetsFor(Actor actor) =>
+      [for (final s in ExcelSheet.values) if (actor.may(s.permission)) s];
 
   /// The example workbook: how to fill it in, then a sheet for each of [sheets].
   static List<int> template(Iterable<ExcelSheet> sheets, {required bool arabic}) {
@@ -419,7 +419,7 @@ class _Run {
         rows.add(read);
       }
       if (rows.isEmpty) continue;
-      if (!_actor.role.permissions.contains(sheet.permission)) {
+      if (!_actor.may(sheet.permission)) {
         problems.add((sheet: sheet, row: null, why: w('ليس لديك صلاحية لهذه الورقة', 'You are not allowed to enter this sheet')));
         continue;
       }

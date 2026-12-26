@@ -1,6 +1,4 @@
-import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +89,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
   }
 
   Future<void> _sell() async {
-    if (await sellFromOffice(context, ref)) _reload();
+    if (await openPaper(context, ref, PaperKind.sale)) _reload();
   }
 
   Future<void> _entries(String title, String boxId) async {
@@ -100,7 +98,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
         content: SizedBox(
           width: 560,
@@ -185,6 +183,28 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
   /// Everything that moves money, one press away: with customers and suppliers
   /// on one line, petty cash on the other.
   Widget _actions(Strings s) {
+    if (context.narrow) {
+      // One line to slide, so the list keeps the height.
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.sm),
+        child: Wrap(spacing: Space.s, children: [
+          for (final kind in const [
+            MoneyKind.customerIn,
+            MoneyKind.supplierOut,
+            MoneyKind.generalIn,
+            MoneyKind.generalOut,
+            MoneyKind.supplierIn,
+            MoneyKind.customerOut
+          ])
+            OutlinedButton.icon(
+                onPressed: () => _money(kind),
+                icon: Icon(kind.incoming ? Icons.south_west : Icons.north_east,
+                    color: kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                label: Text(kind.label(s))),
+        ]),
+      );
+    }
     Widget group(String title, List<MoneyKind> kinds) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: context.type.labelLarge!.copyWith(color: context.k.muted)),
           const SizedBox(height: Space.s),
@@ -219,7 +239,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
                 _ => '${s.custodyOf} ${box.representative}',
               };
           return SingleChildScrollView(
-            padding: pagePadding,
+            padding: pagePadding(context),
             child: LedgerTable<CashBox>(
               shrink: true,
               rows: boxes,
@@ -261,9 +281,9 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
         context,
         s.reverseInvoice,
         (r) => switch (v.kind) {
-              MoneyKind.customerIn => _finance.reverseCollection(ref.actor, v.id, r),
-              MoneyKind.generalOut => _finance.reverseExpense(ref.actor, v.id, r),
-              _ => _finance.reverseVoucher(ref.actor, v.id, r),
+              MoneyKind.customerIn => ref.services.entering.undoCollection(ref.actor, v.id, r),
+              MoneyKind.generalOut => ref.services.entering.undoExpense(ref.actor, v.id, r),
+              _ => ref.services.entering.undoVoucher(ref.actor, v.id, r),
             })) {
       _reload();
     }
@@ -278,9 +298,9 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
               if (_general == null || v.kind.general == _general) v
           ];
           return Padding(
-            padding: pagePadding,
+            padding: pagePadding(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
+              ToolRow(children: [
                 Expanded(
                   child: Segments<int>(
                       value: _general == null ? 0 : _general! ? 2 : 1,
@@ -347,7 +367,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
   Widget _settlements(Strings s) => Loaded<List<({DailySettlement settlement, String representative})>>(
         load: ref.services.settlements.history,
         builder: (context, rows, _) => Padding(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: LedgerTable<({DailySettlement settlement, String representative})>(
             rows: rows,
             empty: EmptyState(icon: Icons.task_alt, message: s.noSettlements),
@@ -378,11 +398,12 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
       title: s.navFinance,
       actions: [
         const ExcelButton({ExcelSheet.sales, ExcelSheet.receipts, ExcelSheet.payments}),
-        FilledButton.icon(onPressed: _sell, icon: const Icon(Icons.post_add), label: Text(s.newOfficeSale)),
+        if (ref.may(Permission.salesManage))
+          FilledButton.icon(onPressed: _sell, icon: const Icon(Icons.post_add), label: Text(s.newOfficeSale)),
       ],
       tabs: [
         (s.cashboxes, Column(children: [_actions(s), Expanded(child: _cash(s))])),
-        (s.invoices, _Invoices(key: ValueKey(_round))),
+        if (ref.may(Permission.salesView)) (s.invoices, _Invoices(key: ValueKey(_round))),
         (s.vouchers, Column(children: [_actions(s), Expanded(child: _voucherList(s))])),
         (s.settlements, _settlements(s)),
       ],
@@ -410,79 +431,16 @@ class _InvoicesState extends ConsumerState<_Invoices> {
   Finance get _finance => ref.services.finance;
 
   Future<void> _show(InvoiceSummary summary) async {
-    final s = Strings.of(context);
-    final invoice = summary.invoice;
-    final lines = await _finance.invoiceLines(invoice.id);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Wrap(spacing: Space.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text('${s.invoiceWord} ${code(invoice.number)}'),
-          _status(s, invoice.status),
-        ]),
-        content: SizedBox(
-          width: 620,
-          child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text([summary.customer, if (summary.representative != null) summary.representative!, formatTime(context, invoice.issuedAt)].join(' · '),
-                  style: context.type.bodyMedium!.copyWith(color: context.k.muted)),
-              const SizedBox(height: Space.m),
-              LedgerTable<InvoiceLine>(shrink: true, rows: lines, columns: [
-                Col.text(s.product, (l) => l.product, width: 170, flex: 3),
-                Col.text(s.quantity, (l) => '${l.quantity} ${l.unit}', width: 90, numeric: true),
-                Col.text(s.price, (l) => money(l.price), width: 90, numeric: true),
-                Col.text(s.discountWord, (l) => l.discount == 0 ? '—' : money(l.discount), width: 80, numeric: true),
-                Col.text(s.total, (l) => money(l.total), width: 100, numeric: true),
-              ]),
-              const SizedBox(height: Space.s),
-              FactRow(s.subtotal, money(invoice.subtotal)),
-              if (invoice.discountTotal != 0) FactRow(s.discountWord, money(-invoice.discountTotal)),
-              if (invoice.taxTotal != 0) FactRow(s.tax, money(invoice.taxTotal)),
-              FactRow(s.total, money(invoice.total), strong: true, last: true),
-            ]),
-          ),
-        ),
-        actions: [
-          if (invoice.status == 'posted')
-            TextButton(
-                onPressed: () async {
-                  if (await askReason(
-                      dialog, s.reverseInvoice, (r) => invoice.representativeId == null
-                          ? ref.services.officeInvoices.undo(ref.actor, invoice.id, r)
-                          : _finance.reverseInvoice(ref.actor, invoice.id, r),
-                      hint: invoice.representativeId == null ? s.undoOfficeSaleHint : null)) {
-                    if (dialog.mounted) Navigator.pop(dialog);
-                    if (mounted) setState(() => _round++);
-                  }
-                },
-                child: Text(s.reverseInvoice)),
-          if (invoice.status == 'posted' && invoice.representativeId == null)
-            TextButton(
-                onPressed: () async {
-                  if (await editOfficeSale(dialog, ref, invoice.id)) {
-                    if (dialog.mounted) Navigator.pop(dialog);
-                    if (mounted) setState(() => _round++);
-                  }
-                },
-                child: Text(s.editInvoice)),
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.close)),
-          FilledButton.icon(
-              onPressed: () => printInvoice(dialog, ref, invoice.id),
-              icon: const Icon(Icons.visibility_outlined),
-              label: Text(s.viewInvoice)),
-        ],
-      ),
-    );
+    if (await openPaper(context, ref, PaperKind.sale, id: summary.invoice.id) && mounted) setState(() => _round++);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Padding(
-      padding: pagePadding,
+      padding: pagePadding(context),
       child: Column(children: [
-        Row(children: [
+        ToolRow(children: [
           Expanded(
             child: SearchField(
                 label: s.searchInvoices,
@@ -591,11 +549,11 @@ class _MoneyState extends ConsumerState<_MoneyDialog> {
   }
 
   Future<void> _save() async {
-    final finance = ref.services.finance, actor = ref.actor, old = widget.old;
+    final finance = ref.services.entering, actor = ref.actor, old = widget.old;
     final sum = amount(_amount) ?? 0;
     if (_newItem.text.trim().isNotEmpty) {
       // Kept, so trying again after a refusal does not create it twice.
-      _for = await finance.saveCategory(actor, _newItem.text);
+      _for = await finance.saveMoneyCategory(actor, _newItem.text);
       _newItem.clear();
     }
     final forId = _for;
@@ -688,26 +646,16 @@ class _VoucherPaperState extends State<_VoucherPaper> {
   }
 
   Future<void> _save() async {
-    final s = Strings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     // Captured first: the file dialog covers the window.
     final bytes = await paperPdf(_paper.currentContext!.findRenderObject()! as RenderRepaintBoundary);
-    final place = await getSaveLocation(suggestedName: '${widget.voucher.number}.pdf');
-    if (place == null) return;
-    try {
-      await File(place.path).writeAsBytes(bytes, flush: true);
-      messenger.showSnackBar(SnackBar(content: Text(s.saved)));
-    } on FileSystemException catch (e, stack) {
-      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
-      messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
-    }
+    if (mounted) await saveFile(context, '${widget.voucher.number}.pdf', bytes);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final v = widget.voucher;
-    return AlertDialog(
+    return AppDialog(
       content: SizedBox(
         width: 320,
         child: SingleChildScrollView(

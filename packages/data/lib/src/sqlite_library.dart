@@ -14,6 +14,9 @@ void useBundledSqlite() {
   final String? path;
   if (override != null && override.isNotEmpty) {
     path = override;
+  } else if (Platform.isAndroid) {
+    // Inside the application's package, where the system finds it by its name.
+    path = 'libsqlite3mc.so';
   } else {
     final name = Platform.isWindows
         ? 'khazanti_sqlite3.dll'

@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 
+import 'phone.dart';
 import 'services.dart';
 
 /// Opens the database and starts the local server, once.
 final servicesProvider = FutureProvider<Services>((ref) async {
-  final services = await Services.open();
-  await services.startServer();
-  final language = await services.settings.read(AppSettings.localeKey);
+  final services = onPhone ? await Services.openCopy() : await Services.open();
+  if (!onPhone) await services.startServer();
+  final language = await services.preference(AppSettings.localeKey);
   if (language != null) ref.read(localeProvider.notifier).set(Locale(language));
-  final theme = await services.settings.read(themeSettingKey);
+  final theme = await services.preference(themeSettingKey);
   if (theme != null) ref.read(themeModeProvider.notifier).set(ThemeMode.values.byName(theme));
   return services;
 });

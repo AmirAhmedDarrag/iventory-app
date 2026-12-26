@@ -386,7 +386,7 @@ class LicenseScreen extends ConsumerWidget {
         valueListenable: ref.services.license,
         builder: (context, status, _) {
           final license = status.license;
-          return ListView(key: const ValueKey('license-page'), padding: pagePadding, children: [
+          return ListView(key: const ValueKey('license-page'), padding: pagePadding(context), children: [
             narrow(Panel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (license != null) ...[

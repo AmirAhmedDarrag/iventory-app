@@ -46,6 +46,7 @@ void main() {
         devices: devices,
         settings: settings,
         snapshots: FieldSnapshot(central),
+        copies: OfficeCopy(central),
 inbox: Inbox(central, audit, Inventory(central, audit, Catalog(central, audit)),
             attachments: Directory.systemTemp.createTempSync('khazanti-inbox')),
 audit: audit);

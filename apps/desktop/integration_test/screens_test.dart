@@ -13,7 +13,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_desktop/src/app.dart';
 import 'package:khazanti_desktop/src/screens/audit_words.dart';
-import 'package:khazanti_desktop/src/screens/common.dart' show money, showPaperPreview;
+import 'package:khazanti_desktop/src/screens/common.dart' show code, money, showPaperPreview;
 import 'package:khazanti_desktop/src/screens/excel_screen.dart';
 import 'package:khazanti_desktop/src/screens/office_invoice.dart';
 import 'package:khazanti_desktop/src/screens/pages.dart';
@@ -21,8 +21,10 @@ import 'package:khazanti_desktop/src/screens/quick_actions.dart';
 import 'package:khazanti_desktop/src/services.dart';
 import 'package:khazanti_desktop/src/state.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import '../../../packages/data/test/office_world.dart' show World;
 import 'test_license.dart';
 
 class MemorySecrets implements SecretStore {
@@ -31,6 +33,8 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String key) async => values[key];
   @override
   Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
 }
 
 /// A made-up mark for a made-up company.
@@ -56,6 +60,9 @@ Future<Uint8List> sampleLogo() async {
 
 /// Opens every page with a fortnight of real sales behind it, in both
 /// appearances and both widths of the navigation. Nothing may overflow.
+/// Leaves out every page in every look and for every person, while working on the rest.
+const _quick = bool.fromEnvironment('quick');
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const s = Strings(Locale('ar'));
@@ -75,10 +82,13 @@ void main() {
         child: const DesktopApp(),
       ),
     ));
+    // A picture of the page that did not show what was waited for.
+    Future<void> Function(String)? picture;
     Future<void> waitFor(Finder finder) async {
       for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      if (finder.evaluate().isEmpty) await picture?.call('failed');
       expect(finder, findsWidgets);
     }
 
@@ -89,6 +99,8 @@ void main() {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File('${Directory.systemTemp.path}/khazanti-all-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
+
+    picture = shot;
 
     await waitFor(find.text(s.licActivateTitle));
     await services.licensing.import(await licensor.license(await services.licensing.deviceCode()));
@@ -226,7 +238,7 @@ void main() {
       ('light', ThemeMode.light, null),
       ('dark', ThemeMode.dark, null),
       ('narrow', ThemeMode.light, 900.0),
-    ]) {
+    ].take(_quick ? 0 : 3)) {
       container.read(themeModeProvider.notifier).set(mode);
       tester.view.physicalSize =
           width == null ? size : Size(width * tester.view.devicePixelRatio, 600 * tester.view.devicePixelRatio);
@@ -240,17 +252,49 @@ void main() {
     tester.view.reset();
     container.read(themeModeProvider.notifier).set(ThemeMode.light);
 
+    // Everyone's pages open for them, and a page that is not theirs does not.
+    for (final (name, person) in [
+      if (!_quick) for (final role in Role.staff)
+        (role.code, Actor(userId: owner.userId, displayName: role.nameAr, role: role)),
+      if (!_quick) ('nothing', Actor(userId: owner.userId, displayName: 'x', role: Role.seller, chosen: const {})),
+      if (!_quick) for (final p in Permission.values.where((p) => p.forStaff))
+        (p.code, Actor(userId: owner.userId, displayName: 'x', role: Role.seller, chosen: staffPermissions([p]))),
+    ]) {
+      container.read(sessionProvider.notifier).signIn(person);
+      await tester.pump(); // Signing in goes to the first page.
+      for (final place in DeskPlace.values) {
+        // What is shown in place of a page that is not theirs is the same for everyone.
+        if (!place.openTo(person) && name != 'nothing') continue;
+        places.open(place);
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.takeException(), isNull, reason: '$name ${place.name}');
+        if (Role.staff.contains(person.role) && place == DeskPlace.dashboard && !name.contains('.')) {
+          await tester.pumpAndSettle();
+          await shot('role-$name');
+        }
+        // The home page is what they get in its place.
+        if (!place.openTo(person)) await waitFor(find.text(s.needsYou));
+      }
+    }
+    container.read(sessionProvider.notifier).signIn(owner);
+    await tester.pump();
+
     // An invoice, opened.
     places.open(DeskPlace.finance);
-    await tester.pumpAndSettle();
+    await waitFor(find.text(s.invoices));
     await tester.tap(find.text(s.invoices));
     await waitFor(find.textContaining('R1-D01-INV-000013'));
     await shot('invoices');
     await tester.tap(find.textContaining('R1-D01-INV-000003'));
-    await waitFor(find.widgetWithText(TextButton, s.reverseInvoice));
+    await waitFor(find.text(s.exitWord));
+    await tester.pumpAndSettle();
     expect(find.text('أرز 5 كجم'), findsOneWidget);
     await shot('invoice');
-    await tester.tap(find.text(s.close));
+    // One brought by a representative is corrected with its trip, and not here.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('product')), findsNothing);
+    await tester.tap(find.text(s.exitWord));
     await tester.pumpAndSettle();
 
     // A sale from the office itself, part of it paid.
@@ -313,13 +357,13 @@ void main() {
     await tester.tap(find.text(s.navGroupSetup));
     await tester.pumpAndSettle();
     await begin(s.newOfficeSale);
-    await waitFor(find.text(s.invoiceEmpty));
+    await waitFor(find.text(s.newSaleInvoice));
     await shot('sale-empty');
     // Someone new, and something new, added without leaving the invoice.
     await look(find.byKey(const ValueKey('party')), 'ميني ماركت الأمل');
     await tester.tap(find.text(s.addNamed('ميني ماركت الأمل')));
     await waitFor(find.text(s.addCustomer));
-    await tester.tap(find.widgetWithText(FilledButton, s.save));
+    await tester.tap(find.widgetWithText(FilledButton, s.save).last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'ميني ماركت الأمل'), findsOneWidget);
     await look(find.byKey(const ValueKey('product')), 'مناديل');
@@ -357,7 +401,7 @@ void main() {
     places.open(DeskPlace.dashboard);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.f2);
-    await waitFor(find.text(s.invoiceEmpty));
+    await waitFor(find.text(s.newSaleInvoice));
     await tester.pumpAndSettle();
     // Nothing is listed before the first letter.
     expect(find.text('سكر 1 كجم'), findsNothing);
@@ -370,8 +414,6 @@ void main() {
     await pick('product', 'SKU-2');
     await fill(s.quantity, 1, '5');
     await fill(s.discountWord, 1, '10');
-    await tester.tap(find.text(s.paidPart));
-    await tester.pumpAndSettle();
     await type(s.paidWord, '300');
     expect(find.textContaining(s.underCostTitle), findsNothing);
     // Below cost is said, and can still be sold.
@@ -382,19 +424,110 @@ void main() {
     tester.view.physicalSize = Size(900 * tester.view.devicePixelRatio, 600 * tester.view.devicePixelRatio);
     await shot('sale-narrow');
     expect(tester.takeException(), isNull);
+    // As it will be entered on a phone.
+    tester.view.physicalSize = Size(390 * tester.view.devicePixelRatio, 844 * tester.view.devicePixelRatio);
+    await shot('sale-phone');
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -900));
+    await shot('sale-phone-end');
+    expect(tester.takeException(), isNull);
     tester.view.reset();
     await tester.pumpAndSettle();
-    await tester.tap(find.text(s.postInvoice));
+    // Saved and printed; then it stays on the page, closed to typing.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f12);
     await waitFor(find.text(s.savePdf));
     await shot('sale-paper');
     await tester.tap(find.text(s.close));
     await tester.pumpAndSettle();
+    await shot('sale-saved');
+    expect(find.byKey(const ValueKey('product')), findsNothing);
     final sale = (await services.finance.invoiceList())
         .firstWhere((v) => v.invoice.representativeId == null)
         .invoice
         .id;
     expect((await services.officeInvoices.paper(sale)).invoice.total, 12 * 3250 + 5 * 3400 - 1000 + 10000);
     expect((await services.officeInvoices.paper(sale)).paid, 30000);
+
+    // Another one, with a discount on the whole of it, paid in full; then its price is put right.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+    await waitFor(find.text(s.newSaleInvoice));
+    await tester.pumpAndSettle();
+    await pick('party', 'السلام');
+    await tester.enterText(find.byKey(const ValueKey('sku')), 'sku-1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await fill(s.quantity, 0, '10');
+    // What it went for on the last invoice, said beside the line that is being typed.
+    expect(find.textContaining(s.lastPrice), findsOneWidget);
+    await fill(s.price, 0, '30');
+    await fill(s.discountPercent, 0, '10');
+    expect(tester.widget<TextField>(find.byKey(ValueKey('${s.discountWord}-0'))).controller!.text, '30.00');
+    await tester.enterText(find.byKey(const ValueKey('paper-discount')), '20');
+    await tester.tap(find.widgetWithText(ChoiceChip, s.cash));
+    await tester.pumpAndSettle();
+    await shot('sale-discounts');
+    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+    await waitFor(find.text(s.savedNow));
+    await tester.pumpAndSettle();
+    var second = (await services.officeInvoices.papers(PaperKind.sale)).first;
+    expect(second.total, 25000);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+    await tester.pumpAndSettle();
+    expect(find.text(s.replaceHint), findsOneWidget);
+    await fill(s.quantity, 0, '8');
+    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+    await waitFor(find.text(s.savedNow));
+    await tester.pumpAndSettle();
+    second = (await services.officeInvoices.papers(PaperKind.sale)).firstWhere((p) => p.status == 'posted');
+    expect(second.total, isNot(25000));
+    // Found again by its number.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f9);
+    await waitFor(find.byKey(const ValueKey('find-paper')));
+    await tester.pumpAndSettle();
+    await shot('find-paper');
+    await tester.enterText(find.byKey(const ValueKey('find-paper')), 'السلام');
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(second.number).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(second.number), findsWidgets);
+    await tester.tap(find.text(s.exitWord));
+    await tester.pumpAndSettle();
+
+    // Part of the first comes back, against its invoice.
+    await begin(s.saleReturnWord);
+    await waitFor(find.text(s.newSaleReturn));
+    await tester.pumpAndSettle();
+    await shot('sale-return-empty');
+    await tester.tap(find.text(s.fromOriginal));
+    await waitFor(find.byKey(const ValueKey('find-paper')));
+    await tester.pumpAndSettle();
+    final sold = (await services.officeInvoices.paper(sale)).invoice.number;
+    await tester.tap(find.textContaining(sold));
+    await tester.pumpAndSettle();
+    expect(find.text(s.againstPaper(code(sold))), findsOneWidget);
+    await fill(s.quantity, 0, '99');
+    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+    await waitFor(find.text(s.errReturnedMore));
+    await fill(s.quantity, 0, '2');
+    await tester.tap(find.byKey(const ValueKey('condition-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(reportWord('damaged', true)).last);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip(s.remove).last);
+      await tester.pumpAndSettle();
+    }
+    await shot('sale-return');
+    await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+    await waitFor(find.text(s.savePdf));
+    await shot('sale-return-paper');
+    await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
+    await shot('sale-return-saved');
+    final back = (await services.officeInvoices.papers(PaperKind.saleReturn)).first;
+    expect((back.status, back.total), ('posted', 2 * 3250));
+    await tester.tap(find.text(s.exitWord));
+    await tester.pumpAndSettle();
 
     // A purchase, in cartons, part of it paid.
     await begin(s.newPurchase);
@@ -416,20 +549,44 @@ void main() {
     await shot('purchase-change-units');
     await tester.tap(find.text(s.cancel));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(s.paidPart));
-    await tester.pumpAndSettle();
     await type(s.paidWord, '100');
     await shot('purchase');
-    await tester.tap(find.text(s.save));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+    await waitFor(find.text(s.savedNow));
+    await tester.pumpAndSettle();
+    await shot('purchase-saved');
+    await tester.tap(find.text(s.exitWord));
     await waitFor(find.text(s.findAnything));
     final came = (await services.inventory.receipt((await services.inventory.receipts()).first.number)).lines.single.line;
     expect((came.quantity, came.unitCost), (120, 23800000));
+
+    // Two cartons go back to the supplier.
+    await begin(s.purchaseReturnWord);
+    await waitFor(find.text(s.newPurchaseReturn));
+    await tester.pumpAndSettle();
+    await pick('party', 'المو');
+    await pick('product', 'سك');
+    await fill(s.quantity, 0, '2');
+    await tester.tap(find.byKey(const ValueKey('unit-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('كرتونة').last);
+    await tester.pumpAndSettle();
+    await shot('purchase-return');
+    await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+    await waitFor(find.text(s.savePdf));
+    await shot('purchase-return-paper');
+    await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
+    final sent = (await services.officeInvoices.papers(PaperKind.purchaseReturn)).single;
+    expect(sent.total, 2 * 28560);
+    await tester.tap(find.text(s.exitWord));
+    await tester.pumpAndSettle();
     places.open(DeskPlace.finance);
     await tester.pumpAndSettle();
     await tester.tap(find.text(s.invoices));
     await tester.pumpAndSettle();
     final salePages = <Uint8List>[];
-    final salePdf = await soldInvoicePdf(s, await services.officeInvoices.paper(sale),
+    final salePdf = await officePaperPdf(s, await services.officeInvoices.open(PaperKind.sale, sale),
         head: await letterhead(), arabic: true, onPage: salePages.add);
     File('${Directory.systemTemp.path}/khazanti-sale.pdf').writeAsBytesSync(salePdf);
     File('${Directory.systemTemp.path}/khazanti-all-paper-sale.png').writeAsBytesSync(salePages.first);
@@ -476,7 +633,7 @@ void main() {
     await fill(s.discountWord, 1, '20');
     await shot('office-invoice-form');
     await tester.tap(find.text(s.save));
-    await waitFor(find.textContaining('INV-000003'));
+    await waitFor(find.textContaining('INV-000005'));
     await shot('office-invoices');
     final made = await services.officeInvoices.ofTrip(next);
     expect(made.map((v) => v.invoice.total), [made.first.invoice.total, 10 * 3250 + 2 * 18500 - 2000]);
@@ -539,20 +696,33 @@ void main() {
     await waitFor(find.text(s.totalPurchases));
     await tester.pumpAndSettle();
     final bought = (await services.reports.run(owner, ReportKind.purchases)).totals!.last!;
-    expect(find.text(money(bought)), findsWidgets);
+    // What went back is a figure of its own.
+    expect(find.text(money(bought + sent.total)), findsWidgets);
+    expect(find.text(money(sent.total)), findsWidgets);
+    await tester.ensureVisible(find.text(s.returnsWord));
+    await tester.tap(find.text(s.returnsWord));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(sent.number), findsOneWidget);
+    await shot('purchases-returns');
+    await tester.tap(find.text(s.invoicesWord));
+    await tester.pumpAndSettle();
     final receipt = (await services.inventory.receipts()).first.number;
     await tester.ensureVisible(find.textContaining(receipt));
     await tester.tap(find.textContaining(receipt));
-    await waitFor(find.widgetWithText(TextButton, s.editReceipt));
+    await waitFor(find.text(s.exitWord));
+    await tester.pumpAndSettle();
     await shot('receipt');
-    await tester.tap(find.widgetWithText(TextButton, s.editReceipt));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f2);
     await waitFor(find.text(s.replaceHint));
+    await tester.pumpAndSettle();
     await shot('receipt-edit');
     // Saved as it was: the same goods and money under a new number.
-    await tester.tap(find.text(s.save));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+    await waitFor(find.text(s.savedNow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.exitWord));
     await waitFor(find.text(s.totalPurchases));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
     expect((await services.reports.run(owner, ReportKind.purchases)).totals!.last, bought);
     expect((await services.inventory.receipts()).where((r) => r.number == receipt && !r.cancelled), isEmpty);
     places.open(DeskPlace.sales);
@@ -568,14 +738,22 @@ void main() {
     final saleNumber = (await services.officeInvoices.paper(sale)).invoice.number;
     await waitFor(find.textContaining(saleNumber));
     await tester.tap(find.textContaining(saleNumber).first);
-    await waitFor(find.widgetWithText(TextButton, s.editInvoice));
-    await tester.tap(find.widgetWithText(TextButton, s.editInvoice));
+    await waitFor(find.text(s.exitWord));
+    await tester.pumpAndSettle();
+    // Its goods came back in part, so it is not undone before the return is.
+    await tester.tap(find.text(s.deleteWord));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'تجربة');
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await waitFor(find.text(s.errReturned));
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f2);
     await waitFor(find.text(s.replaceHint));
+    await tester.pumpAndSettle();
     await shot('sale-edit');
     expect(find.widgetWithText(TextField, s.paidWord), findsOneWidget);
     await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(s.close));
     await tester.pumpAndSettle();
 
     // Each kind of money has a form of its own.
@@ -725,11 +903,51 @@ void main() {
     await tester.tap(find.text(s.close));
     await tester.pumpAndSettle();
 
+    // Someone whose entries on the phone wait, and what of theirs waits here.
+    places.open(DeskPlace.users);
+    await waitFor(find.text(s.addStaff));
+    await tester.tap(find.text(s.addStaff));
+    await waitFor(find.byKey(const ValueKey('waits')));
+    await tester.enterText(find.widgetWithText(TextField, s.displayName), 'نهى');
+    await tester.enterText(find.widgetWithText(TextField, s.username), 'noha');
+    await tester.enterText(find.widgetWithText(TextField, s.password), 'phone-only-1');
+    await tester.tap(find.text(s.entriesNeedApproval));
+    await waitFor(find.text(s.entriesNeedApprovalHint));
+    await shot('user-waits');
+    await tester.tap(find.widgetWithText(FilledButton, s.save));
+    // Her name stands in the form too, until it closes.
+    for (var i = 0; i < 100 && find.byKey(const ValueKey('waits')).evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await waitFor(find.text('نهى'));
+    expect((await services.accounts.officeUsers()).firstWhere((u) => u.username == 'noha').entriesWait, 1);
+    await tester.pumpAndSettle();
+    final clerk = await World.phoneFor(services.database, Role.seller,
+        waits: true, chosen: {...Role.seller.permissions, Permission.customersManage, Permission.financeManage});
+    final known = (await services.customers.list()).first.customer;
+    await clerk.entering.saveCustomer(clerk.actor, const CustomerInput(name: 'محل النور', phone: '01012345678'));
+    await clerk.entering.receive(clerk.actor, customerId: known.id, amount: 5000);
+    await clerk.entering.saveCustomer(clerk.actor, CustomerInput(name: known.name, phone: '01199999999'), id: known.id);
+    await clerk.send();
+    await services.entering.saveCustomer(owner, CustomerInput(name: known.name, phone: '01055555555'), id: known.id);
+    places.open(DeskPlace.approvals);
+    await waitFor(find.text(s.clashHint));
+    await tester.pumpAndSettle();
+    await shot('approvals-entries');
+    expect(find.text(s.carryOutAnyway), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, s.approve).first);
+    await tester.pumpAndSettle();
+    expect((await services.customers.list(search: 'محل النور')), hasLength(1));
+    await clerk.send();
+    await clerk.phone.close();
+
     // The log speaks in words, and vouches for itself.
     places.open(DeskPlace.audit);
-    await waitFor(find.text(auditWord('excel.imported', true)));
+    await waitFor(find.text(auditWord('entry.approved', true)));
     await tester.tap(find.text(s.auditCheck));
     await waitFor(find.text(s.auditIntact));
+    await tester.enterText(find.byType(TextField), 'Excel');
+    await waitFor(find.text(auditWord('excel.imported', true)));
     await tester.enterText(find.byType(TextField), 'رحلة');
     await waitFor(find.text(auditWord('trip.in_progress', true)));
     await tester.pumpAndSettle();

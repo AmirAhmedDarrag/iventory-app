@@ -37,13 +37,24 @@
 - [x] Google Play folder and first App Bundle of the representative app
 - [x] Demo of the representative app with sample data, without a desktop
 - [x] Recovering the owner's sign-in through the product owner
-- [x] Full-page invoices, statements in two forms, supplier accounts, six kinds of vouchers, product movement and valuation, simpler navigation and first page (desktop, unreleased)
+- [x] Full-page invoices, statements in two forms, supplier accounts, six kinds of vouchers, product movement and valuation, simpler navigation and first page (1.4.0)
+- [x] Users and permissions: the owner chooses what each office user sees and does (1.5.0)
+- [x] The desktop program at phone size, as an Android trial build (1.5.0)
+- [x] Office users' phones: pairing, sign-in, and a copy by permission that opens without the network (1.5.0)
+- [x] Entering from office users' phones: sales, purchases, returns, money, customers, suppliers and products, offline and sent (1.5.0)
+- [x] Approving what phones enter, by choice for each user; conflicts between two people; stock counts, transfers and trips from the phone (1.5.0)
+- [x] Sale, sale return, purchase and purchase return on a page as wide as the window; returns at the office (1.5.0)
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 97, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+`flutter analyze` clean · tests: data 146, domain 9, license_format 5, design_system 4, server 15, lost connections 5, representative app 27, licensing end to end 19 (not run again since 1.4.0) · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+
+The last full run of `screens_test.dart` was without a window (the Mac's screen had locked), at the window's size and with its fonts.
 
 ### Not done or not verified
+- **The whole program on Android:** the five stages of the [plan](docs/ANDROID_PLAN.md) are written. Everything passes in `phone_test.dart` and `phone_link_test.dart`, on macOS at phone size against a real local server. Stages 1 to 3 were also done on the Samsung S23 with invented data; **entering, sending and approving (stages 4 and 5) were never tried on a real phone.** Scanning with the camera, other phones, pairing with a desktop on Windows, and a large office's data are untried. The phone and the desktop must be the same version, 1.5.0.
+- The new [invoice and return pages](docs/INVOICE_REQUEST.md) were tried on sample data on macOS, and at phone size there; not on Windows, not on the S23 (its trial build is older), not on the owner's data, and not on a real printer. The refresh key, the price kinds and the bonus of the owner's present program were not clear or were left out.
+- Users and permissions were tried on sample data on macOS only. What a user may only look at is held back by the screens, not by the data layer.
 - The unreleased desktop work was tried on sample data on macOS only: not on the owner's data, and not on Windows. The representative app cannot be built on the `windows7` branch, so its one changed line was not tested.
 - **Google Play review:** the demo gives a reviewer a way in; whether Google accepts it is not known until the bundle is submitted.
 - Recovering the owner's sign-in needs both applications at 1.2.0. Scanning its QR with a camera and choosing the answer through the file dialog were not tried.

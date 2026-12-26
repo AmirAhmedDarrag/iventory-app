@@ -48,9 +48,9 @@ class _TripsState extends ConsumerState<_Trips> {
         final trips = [for (final t in every) if (_all || !done(t)) t];
         final add = FilledButton.icon(onPressed: create, icon: const Icon(Icons.add), label: Text(s.newTrip));
         return Padding(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
+            ToolRow(children: [
               Expanded(
                   child: Segments<bool>(
                       value: _all,
@@ -139,11 +139,11 @@ class _TripDialogState extends ConsumerState<_TripDialog> {
         if (_representative == null || _warehouse == null) {
           throw const RecordException(RecordError.required);
         }
-        final distribution = ref.services.distribution;
+        final entering = ref.services.entering;
         widget.old == null
-            ? await distribution.createTrip(ref.actor,
+            ? await entering.createTrip(ref.actor,
                 representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route)
-            : await distribution.updateTrip(ref.actor, widget.old!.id,
+            : await entering.updateTrip(ref.actor, widget.old!.id,
                 representativeId: _representative!, warehouseId: _warehouse!, date: _date, routeId: _route);
       },
       children: [
@@ -205,7 +205,7 @@ class _RoutesState extends ConsumerState<_Routes> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final distribution = ref.services.distribution;
+    final distribution = ref.services.distribution, entering = ref.services.entering;
     return Loaded<List<(SalesRoute, List<Customer>)>>(
       key: ValueKey(_archived),
       load: () async => [
@@ -228,7 +228,7 @@ class _RoutesState extends ConsumerState<_Routes> {
 
         final add = FilledButton.icon(onPressed: edit, icon: const Icon(Icons.add), label: Text(s.addRoute));
         return Padding(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               FilterChip(
@@ -255,7 +255,7 @@ class _RoutesState extends ConsumerState<_Routes> {
                       (context, r) => r.$1.archivedAt != null
                           ? TextButton(
                               onPressed: () async {
-                                if (await attempt(context, () => distribution.restoreRoute(ref.actor, r.$1.id))) {
+                                if (await attempt(context, () => entering.restoreRoute(ref.actor, r.$1.id))) {
                                   reload();
                                 }
                               },
@@ -270,7 +270,7 @@ class _RoutesState extends ConsumerState<_Routes> {
                                   icon: const Icon(Icons.delete_outline),
                                   onPressed: () async {
                                     if (await removeItem(context, r.$1.name,
-                                        () => distribution.removeRoute(ref.actor, r.$1.id))) {
+                                        () => entering.removeRoute(ref.actor, r.$1.id))) {
                                       reload();
                                     }
                                   }),
@@ -316,7 +316,7 @@ class _RouteDialogState extends ConsumerState<_RouteDialog> {
     return FormDialog(
       title: widget.route == null ? s.addRoute : s.editRoute,
       width: 480,
-      onSave: () => ref.services.distribution
+      onSave: () => ref.services.entering
           .saveRoute(ref.actor, name: _name.text, customerIds: _order, id: widget.route?.id),
       children: [
         field(_name, s.name),

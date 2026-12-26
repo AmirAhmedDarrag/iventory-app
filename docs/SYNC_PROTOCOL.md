@@ -9,6 +9,22 @@
 - The device keeps the password in memory while signed in, to renew an expired session.
 - Operations depending on a failed one are not specially flagged.
 
+## Phones of office users
+What they enter, and what is decided on it, is described in the [Android plan](ANDROID_PLAN.md).
+- The phone asks for a copy at sign-in, every minute while it is open, and when "refresh" is pressed. It names the copy it holds, and gets nothing if that is still current.
+- A copy is put in place whole or not at all, in one transaction. It carries the schema version; a phone of another version refuses it and asks for an update.
+- It never carries passwords, keys, licences, settings the phone does not need, or attachments. What the user may not see is left out: whole tables, rows, or single columns such as costs.
+- Changed permissions arrive with the next copy, and the phone closes the pages it had open.
+- What is entered on it is carried out on the copy and queued in one transaction, then handed in on `/sync/entries` before the next copy is asked for, in order and signed. The ids of everything an entry makes are derived from its `opId`, and its paper numbers travel with it, so both sides hold the same records.
+- The desktop runs the entry again through the same functions, as the user stands at that moment, and stores it with its answer. An accepted `opId` is answered from there; a refused one that comes again is tried again.
+- After handing anything in, the phone takes the whole copy, so that what was refused leaves no trace in it, and repeats on it what still waits.
+- On an epoch change it hands in again the last 100 the desktop had accepted.
+- When its user's entries are to be approved, the desktop answers `held` and carries nothing out. Before each sending the phone asks how what is held or refused stands now (`/sync/entries/standing`). One that is held there no longer, because a backup was put back, is sent again.
+- An approval carries the entry out as the person who entered it, by what they may do at that moment. Approving, rejecting and taking back are themselves entries when done on a phone.
+- A change to a record carries the record as the phone had it. Fields that only somebody else changed since are left as they made them; the same field changed by both, to different ends, is refused as `conflict.<field>` and waits on Approvals, where it can be carried out over the change or rejected.
+- A stock count carries the balances the phone counted against. If they are others by the time it arrives, it waits for approval, whoever counted.
+- Loads are named by their trip. Scans add up; a corrected quantity, a handover and a settlement carry what the phone saw, and conflict when it has changed.
+
 ## 1. Model
 - The desktop is the source of truth. Devices never merge reference data; they **replace** it from the server.
 - Devices never edit server records. They submit **operations** (immutable facts). So most "conflicts" are rule violations found at review, not competing edits.

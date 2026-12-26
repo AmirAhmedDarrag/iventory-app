@@ -6,6 +6,7 @@ import 'catalog.dart';
 import 'desktop_database.dart';
 import 'parties.dart';
 import 'records.dart';
+import 'running_entry.dart';
 
 enum Bucket { sellable, damaged, expired, quarantine }
 
@@ -51,7 +52,11 @@ typedef ReceiptDetail = ({
 
 /// [customer]: they are a customer as well. [balance] is what is owed to them.
 typedef SupplierSummary = ({Supplier supplier, bool customer, int balance});
-typedef CountLine = ({StockCountItem item, String productName, String batchNo});
+typedef CountExpected = ({String productId, String batchId, int quantity});
+
+/// [held] is what the books say now, which may have moved since the count was
+/// opened.
+typedef CountLine = ({StockCountItem item, String productName, String batchNo, int held});
 
 /// The only code that changes stock. Every change is a movement between two
 /// accounts; balances follow through database triggers.
@@ -62,20 +67,24 @@ typedef StockPlace = ({
   String? warehouseId,
   String? representativeId,
   String? customerId,
+  String? supplierId,
 });
 
 StockPlace warehousePlace(String id, [Bucket bucket = Bucket.sellable]) =>
-    (kind: 'warehouse', bucket: bucket, warehouseId: id, representativeId: null, customerId: null);
+    (kind: 'warehouse', bucket: bucket, warehouseId: id, representativeId: null, customerId: null, supplierId: null);
 StockPlace representativePlace(String id, [Bucket bucket = Bucket.sellable]) =>
-    (kind: 'representative', bucket: bucket, warehouseId: null, representativeId: id, customerId: null);
+    (kind: 'representative', bucket: bucket, warehouseId: null, representativeId: id, customerId: null, supplierId: null);
 StockPlace customerPlace(String id) =>
-    (kind: 'customer', bucket: null, warehouseId: null, representativeId: null, customerId: id);
+    (kind: 'customer', bucket: null, warehouseId: null, representativeId: null, customerId: id, supplierId: null);
+
+StockPlace supplierPlace(String id) =>
+    (kind: 'supplier', bucket: null, warehouseId: null, representativeId: null, customerId: null, supplierId: id);
 
 /// Goods written off, and the other side of a count that found more.
 const StockPlace lossPlace =
-    (kind: 'loss', bucket: null, warehouseId: null, representativeId: null, customerId: null);
+    (kind: 'loss', bucket: null, warehouseId: null, representativeId: null, customerId: null, supplierId: null);
 const StockPlace adjustmentPlace =
-    (kind: 'adjustment', bucket: null, warehouseId: null, representativeId: null, customerId: null);
+    (kind: 'adjustment', bucket: null, warehouseId: null, representativeId: null, customerId: null, supplierId: null);
 
 typedef PendingAdjustment = ({
   String id,
@@ -114,7 +123,7 @@ class Inventory extends Repository {
           await log(actor, 'warehouse.updated', 'warehouse', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('warehouse');
         await db.into(db.warehouses).insert(WarehousesCompanion.insert(
             id: fresh,
             code: normalized,
@@ -166,7 +175,7 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
 
   /// Adds a supplier, or changes the one with [id].
   Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         final old = id;
         if (old != null) {
           await (db.update(db.suppliers)..where((x) => x.id.equals(old))).write(SuppliersCompanion(
@@ -181,7 +190,7 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
           await log(actor, 'supplier.updated', 'supplier', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('supplier');
         await db.into(db.suppliers).insert(SuppliersCompanion.insert(
             id: fresh,
             name: Repository.need(name, 'name'),
@@ -217,12 +226,12 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
 
   /// Makes a customer a supplier too, so goods can be received from them.
   Future<void> addCustomerAsSupplier(Actor actor, String customerId) =>
-      change(actor, Permission.inventoryManage, () => asSupplier(actor, customerId));
+      change(actor, Permission.purchasesManage, () => asSupplier(actor, customerId));
 
   /// Says that a customer and a supplier entered separately are one and the
   /// same: the supplier's receipts become the customer's, whose name is kept.
   Future<void> joinSupplier(Actor actor, {required String customerId, required String supplierId}) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         if (customerId == supplierId) return;
         final taken =
             await (db.select(db.suppliers)..where((x) => x.id.equals(customerId))).getSingleOrNull();
@@ -234,6 +243,8 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
             .write(StockAccountsCompanion(supplierId: Value(customerId)));
         await (db.update(db.vouchers)..where((v) => v.supplierId.equals(supplierId)))
             .write(VouchersCompanion(supplierId: Value(customerId)));
+        await (db.update(db.purchasePapers)..where((p) => p.supplierId.equals(supplierId)))
+            .write(PurchasePapersCompanion(supplierId: Value(customerId)));
         final was = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingle();
         await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
             .write(SuppliersCompanion(openingBalance: Value(was.openingBalance)));
@@ -244,7 +255,7 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
   /// Deletes a supplier nothing was received from; otherwise archives them.
   /// Where they are a customer too, that stays.
   Future<Removal> removeSupplier(Actor actor, String id) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         final x = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingle();
         if (x.openingBalance == 0 && await deleteUnused(() async {
           await (db.delete(db.stockAccounts)..where((a) => a.supplierId.equals(id))).go();
@@ -271,7 +282,7 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
       });
 
   Future<void> restoreSupplier(Actor actor, String id) =>
-      change(actor, Permission.inventoryManage, () => asSupplier(actor, id));
+      change(actor, Permission.purchasesManage, () => asSupplier(actor, id));
 
   // Movements
 
@@ -462,7 +473,8 @@ WHERE m.product_id = ?2
         sourceId: sourceId);
   }
 
-  /// One ledger movement between two places, at the source's average cost.
+  /// One ledger movement between two places, at the source's average cost unless
+  /// [unitCost] says what the goods had cost.
   /// The caller has checked the permission.
   Future<void> post(Actor actor,
       {required String type,
@@ -472,9 +484,14 @@ WHERE m.product_id = ?2
       required StockPlace from,
       required StockPlace to,
       required String sourceType,
-      required String sourceId}) async {
+      required String sourceId,
+      int? unitCost,
+      int? at}) async {
     Future<String> account(StockPlace p) => _account(p.kind, p.bucket,
-        warehouseId: p.warehouseId, representativeId: p.representativeId, customerId: p.customerId);
+        warehouseId: p.warehouseId,
+        representativeId: p.representativeId,
+        customerId: p.customerId,
+        supplierId: p.supplierId);
     final holder = from.representativeId != null || from.warehouseId != null ? from : to;
     await _move(actor,
         type: type,
@@ -483,13 +500,15 @@ WHERE m.product_id = ?2
         quantity: quantity,
         from: await account(from),
         to: await account(to),
-        unitCost: holder.representativeId != null
-            ? await _averageCost('representative_id', holder.representativeId!, productId)
-            : holder.warehouseId != null
-                ? await averageCost(holder.warehouseId!, productId)
-                : null,
+        unitCost: unitCost ??
+            (holder.representativeId != null
+                ? await _averageCost('representative_id', holder.representativeId!, productId)
+                : holder.warehouseId != null
+                    ? await averageCost(holder.warehouseId!, productId)
+                    : null),
         sourceType: sourceType,
-        sourceId: sourceId);
+        sourceId: sourceId,
+        occurredAt: at);
   }
 
   Future<void> handOver(Actor actor,
@@ -553,7 +572,7 @@ WHERE m.product_id = ?2
           required List<ReceiptLine> lines,
           String? note,
           int? at}) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         if (lines.isEmpty) throw const RecordException(RecordError.required, 'lines');
         await asSupplier(actor, supplierId);
         final number = await nextNumber('receipt', 'RCV');
@@ -643,7 +662,7 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
   /// leaves out have already left the warehouse. Returns the new number.
   Future<String> replaceReceipt(Actor actor, String number,
           {required String warehouseId, required String supplierId, required List<ReceiptLine> lines}) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         final old = await receipt(number);
         // First in, then out: what was sold meanwhile comes from the new one.
         final fresh =
@@ -655,7 +674,7 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
   /// Takes a receipt back: the goods go from the warehouse to the supplier again.
   /// Refused when some of them have already left the warehouse.
   Future<void> cancelReceipt(Actor actor, String number, String reason) =>
-      change(actor, Permission.inventoryManage, () async {
+      change(actor, Permission.purchasesManage, () async {
         final why = Repository.need(reason, 'reason');
         final moves = await (db.select(db.inventoryMovements)
               ..where((m) => m.sourceType.equals('receipt') & m.sourceId.equals(number)))
@@ -664,6 +683,10 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
         if (received.isEmpty || moves.any((m) => m.type == 'reversal')) {
           throw const RecordException(RecordError.inUse, 'receipt');
         }
+        final against = await (db.select(db.purchasePapers)
+              ..where((p) => p.against.equals(number) & p.status.equals('posted')))
+            .get();
+        if (against.isNotEmpty) throw const RecordException(RecordError.inUse, 'returned');
         for (final m in received) {
           await _move(actor,
               type: 'reversal',
@@ -676,24 +699,28 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
               sourceType: 'receipt',
               sourceId: number);
         }
+        await (db.update(db.purchasePapers)..where((p) => p.number.equals(number)))
+            .write(const PurchasePapersCompanion(status: Value('reversed')));
         await log(actor, 'stock.receipt_cancelled', 'receipt', number, {'reason': why});
       });
 
   /// What a warehouse can still give of every product, in base units.
-  Future<Map<String, int>> availableIn(String warehouseId) async => {
+  Future<Map<String, int>> availableIn(String warehouseId, [Bucket bucket = Bucket.sellable]) async => {
         for (final r in await db.customSelect(
             'SELECT product_id, sum(physical_qty - reserved_qty) AS n FROM warehouse_stock '
-            "WHERE warehouse_id = ? AND bucket = 'sellable' GROUP BY product_id",
-            variables: [Variable.withString(warehouseId)]).get())
+            'WHERE warehouse_id = ? AND bucket = ? GROUP BY product_id',
+            variables: [Variable.withString(warehouseId), Variable.withString(bucket.name)]).get())
           r.read<String>('product_id'): r.read<int>('n')
       };
 
   /// Sellable batches of a product in a warehouse, soonest expiry first.
-  Future<List<({String batchId, int available})>> available(String warehouseId, String productId) =>
-      _available(warehouseId, productId);
+  Future<List<({String batchId, int available})>> available(String warehouseId, String productId,
+          [Bucket bucket = Bucket.sellable]) =>
+      _available(warehouseId, productId, bucket);
 
-  Future<List<({String batchId, int available})>> _available(String warehouseId, String productId) async {
-    final account = await _warehouseAccount(warehouseId);
+  Future<List<({String batchId, int available})>> _available(String warehouseId, String productId,
+      [Bucket bucket = Bucket.sellable]) async {
+    final account = await _warehouseAccount(warehouseId, bucket);
     final rows = await db.customSelect(
       'SELECT b.batch_id, b.qty FROM stock_balances b JOIN batches x ON x.id = b.batch_id '
       'WHERE b.account_id = ? AND b.product_id = ? AND b.qty > 0 '
@@ -797,8 +824,8 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
       required int quantity,
       required String reason}) async {
     final number = await nextNumber('adjustment', 'ADJ');
-    final approved = actor.role.permissions.contains(Permission.approvalsDecide);
-    final id = newId();
+    final approved = actor.may(Permission.approvalsDecide);
+    final id = newId('adjustment');
     await db.into(db.stockAdjustments).insert(StockAdjustmentsCompanion.insert(
         id: id,
         number: number,
@@ -908,28 +935,47 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
 
   // Counting
 
-  /// Freezes the expected quantities of a warehouse's sellable stock.
-  Future<String> openCount(Actor actor, String warehouseId) =>
+  /// What a count of a warehouse's sellable stock expects to find.
+  Future<List<CountExpected>> expected(String warehouseId) async => [
+        for (final r in await db.customSelect(
+            'SELECT b.product_id, b.batch_id, b.qty FROM stock_balances b JOIN stock_accounts a ON a.id = b.account_id '
+            "WHERE a.kind = 'warehouse' AND a.bucket = 'sellable' AND a.warehouse_id = ? AND b.qty > 0",
+            variables: [Variable.withString(warehouseId)]).get())
+          (productId: r.read<String>('product_id'), batchId: r.read<String>('batch_id'), quantity: r.read<int>('qty'))
+      ];
+
+  /// Freezes the expected quantities of a warehouse's sellable stock: those of
+  /// now, or [seen] when it was opened on a phone, which counts against what the
+  /// phone had.
+  Future<String> openCount(Actor actor, String warehouseId, {List<CountExpected>? seen}) =>
       change(actor, Permission.inventoryManage, () async {
         final open = await (db.select(db.stockCounts)
               ..where((c) => c.warehouseId.equals(warehouseId) & c.status.isIn(const ['open', 'counted'])))
             .get();
         if (open.isNotEmpty) throw const RecordException(RecordError.inUse, 'count');
-        final account = await _warehouseAccount(warehouseId);
-        final balances = await (db.select(db.stockBalances)
-              ..where((b) => b.accountId.equals(account) & b.qty.isBiggerThanValue(0)))
-            .get();
-        if (balances.isEmpty) throw const RecordException(RecordError.required, 'stock');
-        final id = newId();
+        final goods = seen ?? await expected(warehouseId);
+        if (goods.isEmpty) throw const RecordException(RecordError.required, 'stock');
+        if (goods.map((g) => g.batchId).toSet().length != goods.length) {
+          throw const RecordException(RecordError.duplicate, 'batch');
+        }
+        final id = newId('count');
         await db.into(db.stockCounts).insert(StockCountsCompanion.insert(
             id: id,
             number: await nextNumber('count', 'CNT'),
             warehouseId: warehouseId,
             status: 'open',
             startedAt: now));
-        for (final b in balances) {
+        for (final g in goods) {
+          Repository.atLeast(g.quantity, 1, 'quantity');
+          // A batch is of one product.
+          await (db.select(db.batches)..where((b) => b.id.equals(g.batchId) & b.productId.equals(g.productId)))
+              .getSingle();
           await db.into(db.stockCountItems).insert(StockCountItemsCompanion.insert(
-              id: newId(), stockCountId: id, productId: b.productId, batchId: b.batchId, expectedQty: b.qty));
+              id: newId('item ${g.batchId}'),
+              stockCountId: id,
+              productId: g.productId,
+              batchId: g.batchId,
+              expectedQty: g.quantity));
         }
         await log(actor, 'count.opened', 'stock_count', id);
         return id;
@@ -945,18 +991,26 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
     ])
       ..where(db.stockCountItems.stockCountId.equals(countId))
       ..orderBy([OrderingTerm.asc(db.products.nameAr), OrderingTerm.asc(db.batches.batchNo)]);
+    final count = await (db.select(db.stockCounts)..where((c) => c.id.equals(countId))).getSingleOrNull();
+    final held = {
+      if (count != null)
+        for (final g in await expected(count.warehouseId)) g.batchId: g.quantity
+    };
     return [
       for (final row in await query.get())
         (
           item: row.readTable(db.stockCountItems),
           productName: row.readTable(db.products).nameAr,
           batchNo: row.readTable(db.batches).batchNo,
+          held: held[row.readTable(db.stockCountItems).batchId] ?? 0,
         )
     ];
   }
 
   /// Records what was counted. Someone who may approve posts the differences at
-  /// once; anyone else leaves the count waiting for approval.
+  /// once; anyone else leaves the count waiting for approval. So does a phone
+  /// when goods moved here that it may not have known of: whether they were
+  /// among those counted is for somebody to say.
   Future<void> postCount(Actor actor, String countId, Map<String, int> countedByItem) =>
       change(actor, Permission.inventoryManage, () async {
         final count = await (db.select(db.stockCounts)..where((c) => c.id.equals(countId))).getSingle();
@@ -970,7 +1024,12 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
           await (db.update(db.stockCountItems)..where((i) => i.id.equals(item.id)))
               .write(StockCountItemsCompanion(countedQty: Value(counted)));
         }
-        if (actor.role.permissions.contains(Permission.approvalsDecide)) {
+        var moved = false;
+        if (RunningEntry.current?.deviceId != null) {
+          final held = {for (final g in await expected(count.warehouseId)) g.batchId: g.quantity};
+          moved = held.length != items.length || items.any((i) => held[i.batchId] != i.expectedQty);
+        }
+        if (actor.may(Permission.approvalsDecide) && !moved) {
           await _applyCount(actor, count);
         } else {
           await (db.update(db.stockCounts)..where((c) => c.id.equals(countId)))

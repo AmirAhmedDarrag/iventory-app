@@ -24,25 +24,24 @@ class Notices {
 
   /// Only what this person can do something about.
   Future<List<Notice>> load(Actor actor) async {
-    bool may(Permission p) => actor.role.permissions.contains(p);
     final figures = await Dashboard(_db, clock: _clock).load();
     final lastBackup = await _count("SELECT max(created_at) AS n FROM backup_history WHERE status = 'ok'");
     final stale = _clock().toUtc().millisecondsSinceEpoch - lastBackup > backupAge.inMilliseconds;
     return [
-      if (may(Permission.approvalsDecide)) (kind: NoticeKind.approvals, count: figures.pendingApprovals),
-      if (may(Permission.approvalsDecide))
+      if (actor.may(Permission.approvalsDecide)) (kind: NoticeKind.approvals, count: figures.pendingApprovals),
+      if (actor.may(Permission.approvalsDecide))
         (
           kind: NoticeKind.conflicts,
           count: await _count("SELECT count(*) AS n FROM sync_operations WHERE state = 'conflict'")
         ),
-      if (may(Permission.devicesManage))
+      if (actor.may(Permission.devicesManage))
         (
           kind: NoticeKind.devices,
           count: await _count("SELECT count(*) AS n FROM registered_devices WHERE status = 'pending'")
         ),
-      if (may(Permission.inventoryManage)) (kind: NoticeKind.lowStock, count: figures.lowStock.length),
-      if (may(Permission.inventoryManage)) (kind: NoticeKind.expiring, count: figures.expiring.length),
-      if (may(Permission.backupRun) && stale) (kind: NoticeKind.noBackup, count: 1),
+      if (actor.may(Permission.inventoryManage)) (kind: NoticeKind.lowStock, count: figures.lowStock.length),
+      if (actor.may(Permission.inventoryManage)) (kind: NoticeKind.expiring, count: figures.expiring.length),
+      if (actor.may(Permission.backupRun) && stale) (kind: NoticeKind.noBackup, count: 1),
     ].where((n) => n.count > 0).toList();
   }
 }

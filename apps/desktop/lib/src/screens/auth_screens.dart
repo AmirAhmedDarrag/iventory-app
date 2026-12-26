@@ -100,6 +100,7 @@ class _FirstRunState extends ConsumerState<FirstRunScreen> {
           field(_business, s.businessName),
           field(_line, s.paperLine, helper: s.paperLineHint),
           LogoField(value: _logo, onChanged: (logo) => setState(() => _logo = logo)),
+          Text(s.firstRunMain, style: context.type.bodyMedium),
           Row(children: [
             Expanded(child: field(_name, s.displayName)),
             const SizedBox(width: Space.sm),
@@ -165,7 +166,11 @@ class _SignInState extends ConsumerState<SignInScreen> {
       if (actor != null) {
         ref.read(sessionProvider.notifier).signIn(actor);
       } else if (mounted) {
-        setState(() => _error = result.lockedUntil != null ? s.accountLocked : s.badCredentials);
+        setState(() => _error = result.lockedUntil != null
+            ? s.accountLocked
+            : result.phoneOnly
+                ? s.phoneOnlyUser
+                : s.badCredentials);
       }
     } catch (e, stack) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));

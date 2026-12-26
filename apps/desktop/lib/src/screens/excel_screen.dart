@@ -7,6 +7,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import '../phone.dart';
 import 'common.dart';
 import 'other_screens.dart';
 import 'pages.dart';
@@ -18,7 +19,7 @@ class ExcelButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!sheets.any((x) => ref.may(x.permission))) return const SizedBox.shrink();
+    if (onPhone || !sheets.any((x) => ref.may(x.permission))) return const SizedBox.shrink();
     return OutlinedButton.icon(
         onPressed: () async {
           final places = ref.read(placeProvider.notifier), place = ref.read(placeProvider);
@@ -45,7 +46,7 @@ class ExcelScreen extends ConsumerStatefulWidget {
 }
 
 class ExcelScreenState extends ConsumerState<ExcelScreen> {
-  late final _allowed = ExcelImport.sheetsFor(ref.actor.role);
+  late final _allowed = ExcelImport.sheetsFor(ref.actor);
   late final _chosen = {
     for (final x in _allowed)
       if (widget.chosen?.contains(x) ?? true) x
@@ -154,7 +155,7 @@ class ExcelScreenState extends ConsumerState<ExcelScreen> {
       child: DeskPage(
         title: s.navExcel,
         child: SingleChildScrollView(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _step(
               1,

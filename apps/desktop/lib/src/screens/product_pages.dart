@@ -13,21 +13,22 @@ import 'other_screens.dart' show formatTime;
 import 'paper_head.dart';
 import 'period_picker.dart';
 import 'statement_page.dart';
-import 'stock_screen.dart' show showReceipt;
 
 /// Finds a product by typing; what is chosen stays in the field.
 class ProductFinder extends StatelessWidget {
-  const ProductFinder({super.key, required this.products, required this.chosen, required this.onPicked});
+  const ProductFinder(
+      {super.key, required this.products, required this.chosen, required this.onPicked, this.autofocus = true});
   final List<ProductValue> products;
   final String? chosen;
   final ValueChanged<ProductValue> onPicked;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return FindField<ProductValue>(
       label: s.findMovement,
-      autofocus: chosen == null,
+      autofocus: autofocus && chosen == null,
       text: products.where((p) => p.id == chosen).firstOrNull?.name ?? '',
       items: products,
       rank: (p, query) => findRank(query, name: p.name, codes: [p.sku]),
@@ -97,11 +98,12 @@ class _MovementState extends ConsumerState<MovementScreen> {
         ProductEntry.sale => s.saleWord,
         ProductEntry.returned => s.returnWord,
         ProductEntry.purchase => s.purchaseWord,
+        ProductEntry.sentBack => s.purchaseReturnWord,
         ProductEntry.other => reportWord(l.type, arabic),
       };
 
   List<(String, bool, String Function(ProductLine))> _moveColumns(Strings s) {
-    final arabic = isArabic(context);
+    final arabic = isArabic(context), buys = ref.may(Permission.purchasesView);
     return [
       (s.date, false, (l) => _day(l.at)),
       (s.licType, false, (l) => entryText(s, l, arabic)),
@@ -109,14 +111,18 @@ class _MovementState extends ConsumerState<MovementScreen> {
       (s.number, false, (l) => code(l.number)),
       (s.inWord, true, (l) => l.change > 0 ? '${l.change}' : ''),
       (s.outWord, true, (l) => l.change < 0 ? '${-l.change}' : ''),
-      (s.price, true, (l) => l.value == 0 ? '' : money(_each(l.value, l.change.abs()))),
+      (
+        s.price,
+        true,
+        // What it was bought at is not for everyone who may see where it went.
+        (l) => l.value == 0 || (l.entry == ProductEntry.purchase || l.entry == ProductEntry.sentBack) && !buys ? '' : money(_each(l.value, l.change.abs()))
+      ),
       (s.stockAfter, true, (l) => '${l.balance}'),
     ];
   }
 
   Future<void> _open(ProductLine l) async {
-    if (l.entry == ProductEntry.sale) return printInvoice(context, ref, l.source);
-    if (l.entry == ProductEntry.purchase && await showReceipt(context, ref, l.number) && mounted) {
+    if (await openEntry(context, ref, l) && mounted) {
       setState(() => _period = (from: _period.from, to: _period.to));
     }
   }
@@ -162,21 +168,21 @@ class _MovementState extends ConsumerState<MovementScreen> {
     final bought = movement.lines
         .where((l) => l.entry == ProductEntry.purchase)
         .fold(0, (sum, l) => sum + l.change);
-    return Padding(
-      padding: pagePadding,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        FigureStrip(minWidth: 140, figures: [
+    final head = FigureStrip(minWidth: 140, figures: [
           Figure(label: s.soldQuantity, value: '$sold ${product.unit}'),
           Figure(label: s.soldValue, value: money(value)),
           Figure(label: s.averagePrice, value: money(_each(value, sold))),
           Figure(label: s.boughtQuantity, value: '$bought ${product.unit}'),
           Figure(label: s.heldNow, value: '${product.quantity} ${product.unit}'),
-        ]),
-        const SizedBox(height: Space.m),
+        ]);
+    return Padding(
+      padding: pagePadding(context),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: _byTaker
               ? LedgerTable<ProductTaker>(
                   key: const ValueKey('takers'),
+                  head: head,
                   rows: takers,
                   onTap: (t) => Navigator.push(
                       context,
@@ -190,6 +196,7 @@ class _MovementState extends ConsumerState<MovementScreen> {
                   ])
               : LedgerTable<ProductLine>(
                   key: const ValueKey('moves'),
+                  head: head,
                   rows: movement.lines.reversed.toList(),
                   onTap: _open,
                   empty: EmptyState(icon: Icons.swap_vert, message: s.noMovements),
@@ -210,6 +217,18 @@ class _MovementState extends ConsumerState<MovementScreen> {
       ]),
     );
   }
+}
+
+/// Opens the invoice or the return behind a movement, if there is one.
+Future<bool> openEntry(BuildContext context, WidgetRef ref, ProductLine l) {
+  final (PaperKind, String)? paper = switch (l.entry) {
+    ProductEntry.sale => (PaperKind.sale, l.source),
+    ProductEntry.returned => (PaperKind.saleReturn, l.source),
+    ProductEntry.purchase => (PaperKind.purchase, l.number),
+    ProductEntry.sentBack => (PaperKind.purchaseReturn, l.number),
+    ProductEntry.other => null,
+  };
+  return paper == null ? Future.value(false) : openPaper(context, ref, paper.$1, id: paper.$2);
 }
 
 /// One customer and one product: who they are, and every invoice they took it on.
@@ -249,8 +268,11 @@ class TakerPage extends ConsumerWidget {
               label: Text(s.statement)),
         ],
         child: Padding(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: LedgerTable<ProductLine>(
+                head: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             FigureStrip(minWidth: 140, figures: [
               Figure(label: s.quantity, value: '${taker.quantity} ${product.unit}'),
               Figure(label: s.averagePrice, value: money(_each(taker.value, taker.quantity))),
@@ -266,11 +288,9 @@ class TakerPage extends ConsumerWidget {
                     if (c.address case final address?) Text('${s.address}: $address'),
                   ]),
                 ),
-            const SizedBox(height: Space.m),
-            Expanded(
-              child: LedgerTable<ProductLine>(
+                ]),
                 rows: d.lines,
-                onTap: (l) => l.entry == ProductEntry.sale ? printInvoice(context, ref, l.source) : null,
+                onTap: (l) => openEntry(context, ref, l),
                 columns: [
                   Col.text(s.date, (l) => formatTime(context, l.at), width: 170, sortBy: (l) => l.at),
                   Col.text(s.licType, (l) => _MovementState.entryText(s, l, arabic), width: 90),
@@ -321,9 +341,11 @@ class _ValuationState extends ConsumerState<ValuationScreen> {
                   label: Text(s.allProducts)),
           ],
           toolbar: ProductFinder(
+              // The list under it is read first on a phone.
+              autofocus: !context.narrow,
               products: products, chosen: _product, onPicked: (p) => setState(() => _product = p.id)),
           child: Padding(
-            padding: pagePadding,
+            padding: pagePadding(context),
             child: product != null
                 ? _one(s, product)
                 : LedgerTable<ProductValue>(
@@ -359,13 +381,16 @@ class _ValuationState extends ConsumerState<ValuationScreen> {
           final costs = [for (final l in bought) _each(l.value, l.change)]..sort();
           String each(int? v) => v == null ? '—' : money(v);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: LedgerTable<ProductLine>(
+                head: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             FigureStrip(minWidth: 150, figures: [
               Figure(label: s.averageCost, value: each(product.average)),
               Figure(label: s.lastCost, value: each(product.last)),
               Figure(label: s.lowestCost, value: each(costs.firstOrNull)),
               Figure(label: s.highestCost, value: each(costs.lastOrNull)),
               Figure(label: s.salePrice, value: each(product.price)),
-              if ((product.price, product.average) case (final price?, final cost?))
+              if ((product.price, product.average) case (final price?, final cost?) when ref.may(Permission.profitView))
                 Figure(
                     label: s.profitPerUnit,
                     value: money(price - cost),
@@ -375,12 +400,10 @@ class _ValuationState extends ConsumerState<ValuationScreen> {
             ]),
             const SizedBox(height: Space.m),
             Text(s.purchasesOfProduct, style: context.type.titleMedium),
-            const SizedBox(height: Space.s),
-            Expanded(
-              child: LedgerTable<ProductLine>(
+                ]),
                 rows: bought,
                 onTap: (l) async {
-                  if (await showReceipt(context, ref, l.number) && mounted) setState(() => _round++);
+                  if (await openEntry(context, ref, l) && mounted) setState(() => _round++);
                 },
                 empty: EmptyState(icon: Icons.move_to_inbox_outlined, message: s.neverBought),
                 columns: [

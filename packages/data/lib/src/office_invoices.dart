@@ -154,12 +154,13 @@ class OfficeInvoices extends Repository {
           required int? paid,
           String method = 'cash',
           String? reference,
+          String? note,
           int? issuedAt}) =>
-      change(actor, Permission.financeManage, () async {
+      change(actor, Permission.salesManage, () async {
         await _customer(actor, customerId);
         if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
         if (method != 'cash' && paid != 0) Repository.need(reference, 'reference');
-        final id = newId(), number = await nextNumber('invoice', 'INV');
+        final id = newId('invoice'), number = await nextNumber('invoice', 'INV');
         final items = <SalesInvoiceItemsCompanion>[];
         final amounts = <LineAmounts>[];
         final priced = await _price(customerId, lines);
@@ -230,7 +231,8 @@ class OfficeInvoices extends Repository {
             taxTotal: totals.tax,
             total: totals.total,
             issuedAt: issuedAt ?? now,
-            postedAt: Value(now)));
+            postedAt: Value(now),
+            note: Value(Repository.optional(note))));
         for (final item in items) {
           await db.into(db.salesInvoiceItems).insert(item);
         }
@@ -253,16 +255,17 @@ class OfficeInvoices extends Repository {
           required List<ReceiptLine> lines,
           int? paid = 0,
           String method = 'cash',
-          String? reference}) =>
-      change(actor, Permission.inventoryManage, () async {
-        final number =
-            await inventory.receive(actor, warehouseId: warehouseId, supplierId: supplierId, lines: lines);
+          String? reference,
+          int? at}) =>
+      change(actor, Permission.purchasesManage, () async {
+        final number = await inventory.receive(actor,
+            warehouseId: warehouseId, supplierId: supplierId, lines: lines, at: at);
         final total = lines.fold<int>(0, (sum, l) => sum + divideRounded(l.quantity * l.unitCost, 10000));
         final amount = paid ?? total;
         if (amount < 0 || amount > total) throw const RecordException(RecordError.invalid, 'paid');
         if (amount > 0) {
           await finance.voucher(actor, VoucherKind.supplierOut,
-              forId: supplierId, amount: amount, method: method, reference: reference, description: number);
+              forId: supplierId, amount: amount, method: method, reference: reference, description: number, at: at);
         }
         return number;
       });
@@ -275,8 +278,9 @@ class OfficeInvoices extends Repository {
           required List<OfficeLineInput> lines,
           required int? paid,
           String method = 'cash',
-          String? reference}) =>
-      change(actor, Permission.financeManage, () async {
+          String? reference,
+          String? note}) =>
+      change(actor, Permission.salesManage, () async {
         final old = await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
         final boxes = {
           for (final t in await (db.select(db.cashTransactions)
@@ -292,6 +296,7 @@ class OfficeInvoices extends Repository {
             paid: paid,
             method: method,
             reference: reference,
+            note: note,
             issuedAt: old.issuedAt);
         // What the old one had put in may have been spent since.
         for (final box in boxes) {
@@ -350,12 +355,13 @@ GROUP BY i.product_id, i.unit_id, i.unit_factor, i.unit_price ORDER BY place''',
   Future<void> undo(Actor actor, String invoiceId, String reason) => _undo(actor, invoiceId, reason);
 
   Future<void> _undo(Actor actor, String invoiceId, String reason, {bool replaced = false}) =>
-      change(actor, Permission.financeManage, () async {
+      change(actor, Permission.salesManage, () async {
         final why = Repository.need(reason, 'reason');
         final invoice = await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
         if (invoice.status != 'posted' || invoice.representativeId != null) {
           throw const RecordException(RecordError.inUse, 'invoice');
         }
+        await finance.notReturned(invoiceId);
         final received = await (db.select(db.cashTransactions)
               ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId)))
             .get();
@@ -463,7 +469,7 @@ GROUP BY i.product_id, i.unit_id, i.unit_factor, i.unit_price ORDER BY place''',
         final old = id == null ? null : await _open(id);
         if (old != null && old.tripId != tripId) throw const RecordException(RecordError.invalid, 'trip');
 
-        final invoiceId = id ?? newId();
+        final invoiceId = id ?? newId('prepared');
         final priced = await _price(customerId, lines);
         final goods = <String, int>{};
         for (final l in priced) {

@@ -1,13 +1,16 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'screens/auth_screens.dart';
+import 'screens/common.dart';
 import 'screens/license_screen.dart';
+import 'screens/link_screens.dart';
 import 'screens/shell.dart';
 import 'services.dart';
 import 'state.dart';
@@ -48,6 +51,17 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
         theme: khazantiTheme(Brightness.light),
         darkTheme: khazantiTheme(Brightness.dark),
         themeMode: ref.watch(themeModeProvider),
+        // The phone's own bars take the colours of the page behind them.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: (Theme.of(context).brightness == Brightness.dark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: context.k.surface,
+                    systemNavigationBarIconBrightness:
+                        Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark),
+            child: child!),
         home: const _Root(),
       );
 }
@@ -70,9 +84,11 @@ class _Root extends ConsumerWidget {
           error: (error, _) => FormPage(
               title: Strings.of(context).startupFailed,
               children: [SelectableText(error is DatabaseOpenException ? error.reason : '$error')]),
-          data: (Services services) =>
-              // Another data set has its own gate.
-              LicenseGate(key: ObjectKey(services), child: const _Home()),
+          data: (Services services) => switch (services.link) {
+            final link? => PhoneGate(link: link, child: const _Home()),
+            // Another data set has its own gate.
+            null => LicenseGate(key: ObjectKey(services), child: const _Home()),
+          },
         );
   }
 }
@@ -83,6 +99,7 @@ class _Home extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(sessionProvider) != null) return const Shell();
+    if (ref.services.link case final link?) return PhoneSignIn(link);
     return ref.watch(hasUsersProvider).maybeWhen(
           data: (hasUsers) => hasUsers ? const SignInScreen() : const FirstRunScreen(),
           orElse: () => const _Opening(),

@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:khazanti_domain/khazanti_domain.dart';
 
 import 'accounts.dart';
 import 'audit.dart';
@@ -9,6 +10,7 @@ import 'distribution.dart';
 import 'finance.dart';
 import 'inventory.dart';
 import 'office_invoices.dart';
+import 'office_papers.dart';
 import 'passwords.dart';
 import 'representative_database.dart';
 import 'settings.dart';
@@ -16,6 +18,10 @@ import 'settings.dart';
 /// Databases that exist only while the program runs.
 DesktopDatabase memoryDesktop() => DesktopDatabase(NativeDatabase.memory());
 RepresentativeDatabase memoryPhone() => RepresentativeDatabase(NativeDatabase.memory());
+
+/// Opens every office account [fillSampleOffice] and [fillSampleWork] make. It
+/// guards nothing but invented data.
+const sampleOfficePassword = 'sample-office-1';
 
 /// Fills an empty office with an invented day: six products, five customers and
 /// a trip already handed over to one representative. For the demo of the phone
@@ -25,7 +31,8 @@ Future<({Actor owner, String representativeId})> fillSampleOffice(DesktopDatabas
     required String business,
     required String username,
     required String password,
-    PasswordHasher hasher = const PasswordHasher()}) async {
+    PasswordHasher hasher = const PasswordHasher(),
+    DateTime Function()? clock}) async {
   String t(String ar, String en) => arabic ? ar : en;
   final audit = AuditTrail(db);
   final settings = AppSettings(db);
@@ -34,13 +41,13 @@ Future<({Actor owner, String representativeId})> fillSampleOffice(DesktopDatabas
 
   final accounts = Accounts(db, audit, hasher: hasher);
   final owner = await accounts.createOwner(
-      username: 'sample-office', displayName: t('المكتب', 'Office'), password: 'sample-office-1');
+      username: 'sample-office', displayName: t('المكتب', 'Office'), password: sampleOfficePassword);
   final representative = await accounts.createRepresentative(owner,
       username: username, displayName: t('أحمد سمير', 'Ahmed Samir'), password: password, code: 'R1');
-  final catalog = Catalog(db, audit);
-  final inventory = Inventory(db, audit, catalog);
-  final distribution = Distribution(db, audit, inventory);
-  final customers = CustomerBook(db, audit);
+  final catalog = Catalog(db, audit, clock: clock);
+  final inventory = Inventory(db, audit, catalog, clock: clock);
+  final distribution = Distribution(db, audit, inventory, clock: clock);
+  final customers = CustomerBook(db, audit, clock: clock);
   await customers.setRepresentativeTerms(owner, representative,
       warehouseId: null,
       maxDiscountBp: 500,
@@ -100,7 +107,8 @@ Future<({Actor owner, String representativeId})> fillSampleOffice(DesktopDatabas
     await distribution.requestLoad(owner, tripId: trip, productId: id, quantity: quantity);
   }
   // Made out at the office for the second customer; its goods are in the load.
-  await OfficeInvoices(db, audit, distribution: distribution, finance: Finance(db, audit)).save(owner,
+  await OfficeInvoices(db, audit, distribution: distribution, finance: Finance(db, audit, clock: clock), clock: clock)
+      .save(owner,
       tripId: trip,
       customerId: round[1],
       addToLoad: false,
@@ -114,4 +122,96 @@ Future<({Actor owner, String representativeId})> fillSampleOffice(DesktopDatabas
   }
   await distribution.handOver(owner, orderId: order, confirmation: Confirmation.paperSignature);
   return (owner: owner, representativeId: representative);
+}
+
+/// The office of [fillSampleOffice] with a fortnight of work behind it: staff
+/// with different permissions, purchases, sales, money in and out. For trying
+/// the whole program without real data.
+Future<void> fillSampleWork(DesktopDatabase db,
+    {required bool arabic, required String business, PasswordHasher hasher = const PasswordHasher()}) async {
+  String t(String ar, String en) => arabic ? ar : en;
+  final today = DateTime.now();
+  // Moved forward day by day, so everything is written on the day it happened.
+  var at = DateTime(today.year, today.month, today.day - 14, 9);
+  DateTime clock() => at;
+  final (:owner, representativeId: _) = await fillSampleOffice(db,
+      arabic: arabic, business: business, username: 'rep', password: sampleOfficePassword, hasher: hasher, clock: clock);
+
+  final audit = AuditTrail(db);
+  final accounts = Accounts(db, audit, hasher: hasher);
+  for (final (username, name, role) in [
+    ('seller', t('سعاد', 'Soad'), Role.seller),
+    ('store', t('حسن', 'Hassan'), Role.storekeeper),
+    ('accounts', t('منى', 'Mona'), Role.accountant),
+  ]) {
+    await accounts.createUser(owner,
+        username: username, displayName: name, password: sampleOfficePassword, role: role);
+  }
+
+  final catalog = Catalog(db, audit, clock: clock);
+  final inventory = Inventory(db, audit, catalog, clock: clock);
+  final finance = Finance(db, audit, clock: clock);
+  final office = OfficeInvoices(db, audit,
+      distribution: Distribution(db, audit, inventory, clock: clock), finance: finance, clock: clock);
+  final warehouse = (await inventory.warehouses()).first.id;
+  final factory = await inventory.saveSupplier(owner, name: t('مصنع الدلتا', 'Delta Factory'));
+  final shops = await CustomerBook(db, audit).list();
+  final goods = [
+    for (final p in await catalog.products()) (id: p.id, unit: (await catalog.unitsOf(p.id)).first)
+  ];
+  final rent = await finance.saveCategory(owner, t('إيجار', 'Rent'));
+  final transport = await finance.saveCategory(owner, t('نقل', 'Transport'));
+
+  for (var day = 0; day <= 14; day++) {
+    for (var sale = 0; sale <= day % 3; sale++) {
+      at = DateTime(today.year, today.month, today.day - 14 + day, 10 + sale * 2, 15);
+      // Nothing is written in the future, however early the sample is opened.
+      if (at.isAfter(today)) at = today;
+      await office.sell(owner,
+          warehouseId: warehouse,
+          customerId: shops[(day + sale) % shops.length].customer.id,
+          lines: [
+            for (var i = 0; i <= (day + sale) % 3; i++)
+              OfficeLineInput(
+                  productUnitId: goods[(day + sale + i) % goods.length].unit.unit.id, quantity: 1 + (day * 2 + i) % 5)
+          ],
+          paid: sale.isEven ? null : 0);
+    }
+    if (day % 5 == 2) {
+      final product = goods[day % goods.length];
+      await office.buy(owner,
+          warehouseId: warehouse,
+          supplierId: factory,
+          lines: [ReceiptLine(productId: product.id, quantity: 50, unitCost: product.unit.salePrice! * 7800)],
+          paid: 0);
+    }
+    // Some of a sale comes back, and some goods go back to the factory.
+    if (day == 13) {
+      final sold = await office.open(PaperKind.sale, (await office.papers(PaperKind.sale)).first.id);
+      final line = sold.lines.first;
+      await office.takeReturn(owner,
+          warehouseId: warehouse,
+          customerId: sold.partyId,
+          invoiceId: sold.id,
+          note: t('عبوة مفتوحة', 'Opened pack'),
+          lines: [
+            PaperLineInput(
+                productUnitId: goods.firstWhere((g) => g.id == line.productId).unit.unit.id,
+                quantity: 1,
+                price: line.price,
+                condition: Bucket.damaged)
+          ]);
+      final product = goods[12 % goods.length];
+      await office.sendBack(owner, warehouseId: warehouse, supplierId: factory, lines: [
+        PaperLineInput(
+            productUnitId: product.unit.unit.id, quantity: 5, price: divideRounded(product.unit.salePrice! * 78, 100))
+      ]);
+    }
+    if (day == 9) await finance.pay(owner, categoryId: rent, amount: 25000);
+    if (day == 12) {
+      await finance.pay(owner, categoryId: transport, amount: 4500, description: t('توصيل بضاعة', 'Delivery'));
+      final owing = (await CustomerBook(db, audit).list()).firstWhere((c) => c.balance > 10000);
+      await finance.receive(owner, customerId: owing.customer.id, amount: 10000);
+    }
+  }
 }

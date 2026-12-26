@@ -47,7 +47,7 @@ class Distribution extends Repository {
   /// [customerIds] are in visit order.
   Future<String> saveRoute(Actor actor, {required String name, required List<String> customerIds, String? id}) =>
       change(actor, Permission.tripsManage, () async {
-        final routeId = id ?? newId();
+        final routeId = id ?? newId('route');
         final title = Repository.need(name, 'name');
         if (customerIds.toSet().length != customerIds.length) {
           throw const RecordException(RecordError.duplicate, 'customers');
@@ -119,7 +119,7 @@ class Distribution extends Repository {
           String? routeId}) =>
       change(actor, Permission.tripsManage, () async {
         if (DateTime.tryParse(date) == null) throw const RecordException(RecordError.invalid, 'date');
-        final id = newId();
+        final id = newId('trip');
         await db.into(db.trips).insert(TripsCompanion.insert(
             id: id,
             number: await nextNumber('trip', 'TRP'),
@@ -275,7 +275,7 @@ class Distribution extends Repository {
         var order = await openOrder(tripId);
         if (order == null) {
           if (quantity == 0) return;
-          final id = newId();
+          final id = newId('load');
           await db.into(db.dispatchOrders).insert(DispatchOrdersCompanion.insert(
               id: id,
               number: await nextNumber('dispatch', 'DSP'),
@@ -341,13 +341,20 @@ class Distribution extends Repository {
             .write(DispatchOrdersCompanion(status: const Value('loading'), updatedAt: Value(now)));
       });
 
-  /// One scan of a unit's barcode loads that unit. Returns the product's name.
-  Future<String> scan(Actor actor, {required String orderId, required String barcode}) async {
+  /// The unit a barcode is on, and the name of its product.
+  Future<({ProductUnit unit, String product})> scanned(String barcode) async {
     final unit = await (db.select(db.productUnits)..where((u) => u.barcode.equals(barcode.trim())))
         .getSingleOrNull();
     if (unit == null) throw const RecordException(RecordError.notFound, 'barcode');
+    final product = await (db.select(db.products)..where((p) => p.id.equals(unit.productId))).getSingle();
+    return (unit: unit, product: product.nameAr);
+  }
+
+  /// One scan of a unit's barcode loads that unit. Returns the product's name.
+  Future<String> scan(Actor actor, {required String orderId, required String barcode}) async {
+    final (:unit, :product) = await scanned(barcode);
     await load(actor, orderId: orderId, productId: unit.productId, quantity: unit.factor);
-    return (await (db.select(db.products)..where((p) => p.id.equals(unit.productId))).getSingle()).nameAr;
+    return product;
   }
 
   /// Passes what was loaded into the representative's custody. Anything short of

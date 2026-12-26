@@ -97,7 +97,7 @@ class _BackupState extends ConsumerState<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final mayRestore = ref.watch(sessionProvider)?.role.permissions.contains(Permission.settingsManage) ?? false;
+    final mayRestore = ref.watch(sessionProvider)?.may(Permission.settingsManage) ?? false;
     return DeskPage(
       title: s.navBackup,
       actions: [
@@ -113,7 +113,7 @@ class _BackupState extends ConsumerState<BackupScreen> {
         key: ValueKey(_round),
         load: _load,
         builder: (context, data, _) => Padding(
-          padding: pagePadding,
+          padding: pagePadding(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Panel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -181,7 +181,8 @@ class _AuditState extends ConsumerState<AuditScreen> {
     return DeskPage(
       title: s.navAudit,
       actions: [
-        OutlinedButton.icon(
+        // A copy holds only the latest of the log.
+        if (ref.enters) OutlinedButton.icon(
             onPressed: _check, icon: const Icon(Icons.verified_user_outlined), label: Text(s.auditCheck))
       ],
       toolbar: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -195,7 +196,7 @@ class _AuditState extends ConsumerState<AuditScreen> {
             onChanged: (value) => setState(() => _search = value)),
       ]),
       child: Padding(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: Loaded<List<AuditLine>>(
           key: ValueKey(_search),
           load: () => ref.services.audit.entries(search: _search, actions: auditActionsLike(_search)),

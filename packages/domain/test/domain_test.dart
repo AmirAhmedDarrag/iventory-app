@@ -39,8 +39,18 @@ void main() {
   test('roles get only their permissions', () {
     expect(Role.owner.permissions, Permission.values.toSet());
     expect(Role.representative.canUseDesktop, isFalse);
-    expect(() => requirePermission(Role.storekeeper, Permission.financeManage), throwsA(isA<AccessDenied>()));
-    expect(() => requirePermission(Role.manager, Permission.usersManage), throwsA(isA<AccessDenied>()));
+    expect(() => requirePermission(Role.storekeeper.permissions, Permission.financeManage), throwsA(isA<AccessDenied>()));
+    expect(() => requirePermission(Role.manager.permissions, Permission.usersManage), throwsA(isA<AccessDenied>()));
+  });
+
+  test('what is chosen for staff holds what it needs, and nothing of the owner\'s', () {
+    expect(staffPermissions([Permission.profitView, Permission.salesManage, Permission.usersManage]),
+        {Permission.profitView, Permission.costsView, Permission.salesManage, Permission.salesView});
+    expect(withoutPermission({Permission.costsView, Permission.profitView, Permission.stockView}, Permission.costsView),
+        {Permission.stockView});
+    for (final role in Role.staff) {
+      expect(staffPermissions(role.permissions), role.permissions, reason: role.code);
+    }
   });
 
   test('only a running licence opens the desktop', () {

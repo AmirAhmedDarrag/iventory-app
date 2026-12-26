@@ -75,7 +75,7 @@ class _SettlementState extends ConsumerState<SettlementPage> {
       if (cash == null || counted.containsValue(null)) {
         throw const RecordException(RecordError.required);
       }
-      await ref.services.settlements.settle(ref.actor, widget.tripId,
+      await ref.services.entering.settle(ref.actor, widget.tripId,
           actualCash: cash,
           counted: counted.cast<String, int>(),
           explained: {
@@ -105,7 +105,7 @@ class _SettlementState extends ConsumerState<SettlementPage> {
           Resolution.carryForward => s.carryForward,
           Resolution.corrected => s.correctedIt,
         };
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return ToolRow(top: true, children: [
       Expanded(child: field(_reasons.putIfAbsent(key, TextEditingController.new), s.explainDifference)),
       const SizedBox(width: Space.m),
       Expanded(
@@ -135,7 +135,7 @@ class _SettlementState extends ConsumerState<SettlementPage> {
         FilledButton(onPressed: _busy ? null : () => _settle(data), child: Text(s.settleAndClose)),
       ],
       child: SingleChildScrollView(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final text in [
             if (data.undecided > 0) s.errDecideFirst,
@@ -217,7 +217,7 @@ class _SettlementState extends ConsumerState<SettlementPage> {
     return Padding(
       padding: const EdgeInsets.all(Space.m),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+        ToolRow(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text([line.name, if (line.batchNo != '-') code(line.batchNo)].join(' · '),

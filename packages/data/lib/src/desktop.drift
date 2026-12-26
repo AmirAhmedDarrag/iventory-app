@@ -40,7 +40,13 @@ CREATE TABLE users (
   password_hash TEXT NOT NULL, role_id TEXT NOT NULL REFERENCES roles(id),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
   failed_logins INTEGER NOT NULL DEFAULT 0, locked_until INTEGER,
-  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  -- Codes of what the owner chose for them, with spaces between; null is what their role may do.
+  permissions TEXT,
+  -- Schema 6. Where their name and password open the program.
+  signs_in_from TEXT NOT NULL DEFAULT 'both' CHECK (signs_in_from IN ('both','computer','phone')),
+  -- Schema 7. Whether what they enter on a phone waits on Approvals.
+  entries_wait INTEGER NOT NULL DEFAULT 0 CHECK (entries_wait IN (0,1))
 ) STRICT;
 
 ---------------------------------------------------------------- Catalog
@@ -304,6 +310,17 @@ CREATE TRIGGER trg_operation_immutable BEFORE UPDATE OF
 BEGIN SELECT RAISE(ABORT, 'submitted_operation_is_immutable'); END;
 CREATE TRIGGER trg_operation_no_delete BEFORE DELETE ON sync_operations
 BEGIN SELECT RAISE(ABORT, 'submitted_operation_is_immutable'); END;
+-- What an office user entered on a phone. There: what is to be sent, and what
+-- became of it, without a device_id; and, for someone who decides, what others
+-- entered that waits for them. On the desktop: what came, and what became of it.
+CREATE TABLE office_entries (
+  op_id TEXT NOT NULL PRIMARY KEY, device_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  device_seq INTEGER NOT NULL, type TEXT NOT NULL, schema_version INTEGER NOT NULL,
+  device_created_at INTEGER NOT NULL, received_at INTEGER,
+  payload TEXT NOT NULL, payload_sha256 TEXT NOT NULL, signature BLOB,
+  state TEXT NOT NULL CHECK (state IN ('waiting','held','accepted','refused')), code TEXT, reason TEXT, about TEXT
+) STRICT;
+CREATE INDEX ix_office_entries_state ON office_entries(state, device_seq);
 CREATE TABLE sync_attachments (
   id TEXT NOT NULL PRIMARY KEY, op_id TEXT NOT NULL, kind TEXT NOT NULL, sha256 TEXT NOT NULL,
   size_bytes INTEGER NOT NULL, received_bytes INTEGER NOT NULL DEFAULT 0, path TEXT,
@@ -341,7 +358,7 @@ CREATE TABLE sales_invoices (
   delivery_status TEXT NOT NULL CHECK (delivery_status IN ('delivered','not_delivered','exception','recovered')),
   subtotal INTEGER NOT NULL, discount_total INTEGER NOT NULL, tax_total INTEGER NOT NULL, total INTEGER NOT NULL,
   reverses_id TEXT UNIQUE REFERENCES sales_invoices(id),
-  issued_at INTEGER NOT NULL, posted_at INTEGER
+  issued_at INTEGER NOT NULL, posted_at INTEGER, note TEXT
 ) STRICT;
 -- Full price snapshot: history is never recalculated from current prices.
 CREATE TABLE sales_invoice_items (
@@ -469,7 +486,9 @@ CREATE TABLE returns (
   customer_id TEXT NOT NULL REFERENCES customers(id), invoice_id TEXT REFERENCES sales_invoices(id),
   representative_id TEXT REFERENCES representatives(id), trip_id TEXT REFERENCES trips(id),
   status TEXT NOT NULL CHECK (status IN ('pending_review','posted','rejected','reversed')),
-  credit_total INTEGER NOT NULL CHECK (credit_total >= 0), returned_at INTEGER NOT NULL, posted_at INTEGER
+  credit_total INTEGER NOT NULL CHECK (credit_total >= 0), returned_at INTEGER NOT NULL, posted_at INTEGER,
+  -- Schema 7, for returns taken at the office.
+  warehouse_id TEXT REFERENCES warehouses(id), note TEXT
 ) STRICT;
 CREATE TABLE return_items (
   id TEXT NOT NULL PRIMARY KEY, return_id TEXT NOT NULL REFERENCES returns(id),
@@ -478,7 +497,29 @@ CREATE TABLE return_items (
   base_qty INTEGER NOT NULL CHECK (base_qty > 0), credit INTEGER NOT NULL CHECK (credit >= 0),
   reason TEXT NOT NULL,
   declared_condition TEXT NOT NULL CHECK (declared_condition IN ('sellable','damaged','expired')),
-  approved_condition TEXT CHECK (approved_condition IN ('sellable','damaged','expired'))
+  approved_condition TEXT CHECK (approved_condition IN ('sellable','damaged','expired')),
+  -- Schema 7. As it was entered at the office: a line drawn from several batches
+  -- has a row for each, under one line_no.
+  line_no INTEGER, unit_id TEXT REFERENCES units(id), unit_factor INTEGER, unit_price INTEGER, discount INTEGER
+) STRICT;
+-- Schema 7. What a purchase, or goods returned to a supplier, said on paper. The
+-- goods themselves are in the ledger under the same number; receipts of earlier
+-- versions are there only.
+CREATE TABLE purchase_papers (
+  number TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('purchase','return')),
+  supplier_id TEXT NOT NULL REFERENCES suppliers(id), warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+  -- The receipt that goods were returned against.
+  against TEXT, status TEXT NOT NULL CHECK (status IN ('posted','reversed')),
+  total INTEGER NOT NULL CHECK (total >= 0), note TEXT, issued_at INTEGER NOT NULL, posted_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX ix_purchase_papers_supplier ON purchase_papers (supplier_id);
+CREATE TABLE purchase_paper_items (
+  id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL REFERENCES purchase_papers(number), line_no INTEGER NOT NULL,
+  product_id TEXT NOT NULL REFERENCES products(id), unit_id TEXT NOT NULL REFERENCES units(id),
+  unit_factor INTEGER NOT NULL CHECK (unit_factor > 0), unit_qty INTEGER NOT NULL CHECK (unit_qty > 0),
+  price INTEGER NOT NULL CHECK (price >= 0), discount INTEGER NOT NULL CHECK (discount >= 0), total INTEGER NOT NULL,
+  condition TEXT NOT NULL CHECK (condition IN ('sellable','damaged','expired')),
+  batch_no TEXT, expiry_date TEXT, UNIQUE (number, line_no)
 ) STRICT;
 
 ---------------------------------------------------------------- Settlement

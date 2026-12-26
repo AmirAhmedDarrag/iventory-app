@@ -55,7 +55,7 @@ class _IncomingState extends ConsumerState<IncomingScreen> {
     return Loaded<List<IncomingOperation>>(
       load: () => ref.services.inbox.incoming(),
       builder: (context, operations, reload) => Padding(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Align(
             alignment: AlignmentDirectional.centerEnd,

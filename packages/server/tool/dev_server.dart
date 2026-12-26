@@ -35,6 +35,7 @@ Future<void> main(List<String> args) async {
       devices: devices,
       settings: settings,
       snapshots: FieldSnapshot(database),
+        copies: OfficeCopy(database),
       inbox: Inbox(database, audit, Inventory(database, audit, Catalog(database, audit)),
           attachments: Directory.systemTemp.createTempSync('khazanti-inbox')),
       audit: audit,

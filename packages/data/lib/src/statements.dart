@@ -6,7 +6,7 @@ import 'finance.dart';
 import 'parties.dart';
 
 /// What moved an account.
-enum StatementEntry { opening, invoice, collection, returned, paidOut, receipt, supplierPaid, supplierRefund, other }
+enum StatementEntry { opening, invoice, collection, returned, paidOut, receipt, sentBack, supplierPaid, supplierRefund, other }
 
 /// One product of an invoice, a return or a receipt. [quantity] and [price] are
 /// in [unit]; [total] is after [discount] and tax.
@@ -50,7 +50,8 @@ LEFT JOIN sales_invoices v ON t.source = 'invoice' AND v.id = t.source_id
 LEFT JOIN collections c ON t.source = 'collection' AND c.id = t.source_id
 LEFT JOIN returns r ON t.source = 'return' AND r.id = t.source_id
 LEFT JOIN vouchers w ON t.source = 'voucher' AND w.id = t.source_id
-WHERE net <> 0 OR NOT (undone OR t.source = 'opening')''', variables: [Variable.withString(customerId)]).get();
+-- One paid in full owed nothing, so undoing it wrote nothing here; its paper says it.
+WHERE net <> 0 OR NOT (undone OR t.source = 'opening' OR ifnull(coalesce(v.status, r.status), '') = 'reversed')''', variables: [Variable.withString(customerId)]).get();
     final items = <String, List<StatementItem>>{};
     for (final r in await db.customSelect('''
 SELECT i.invoice_id AS paper, i.product_name_snapshot AS product, n.name_ar AS unit, i.unit_qty AS qty,
@@ -60,7 +61,11 @@ WHERE v.customer_id = ?1
 UNION ALL
 SELECT x.return_id, p.name_ar, n.name_ar, x.base_qty, CAST(round(x.credit * 1.0 / x.base_qty) AS INTEGER), 0, x.credit, x.rowid
 FROM return_items x JOIN returns r ON r.id = x.return_id JOIN products p ON p.id = x.product_id
-JOIN units n ON n.id = p.base_unit_id WHERE r.customer_id = ?1
+JOIN units n ON n.id = p.base_unit_id WHERE r.customer_id = ?1 AND x.line_no IS NULL
+UNION ALL
+SELECT x.return_id, p.name_ar, n.name_ar, sum(x.base_qty) / x.unit_factor, x.unit_price, sum(x.discount), sum(x.credit), x.line_no
+FROM return_items x JOIN returns r ON r.id = x.return_id JOIN products p ON p.id = x.product_id
+JOIN units n ON n.id = x.unit_id WHERE r.customer_id = ?1 AND x.line_no IS NOT NULL GROUP BY x.return_id, x.line_no
 ORDER BY paper, line''', variables: [Variable.withString(customerId)]).get()) {
       (items[r.read<String>('paper')] ??= []).add(_item(r));
     }
@@ -103,6 +108,24 @@ WHERE g.supplier_id = ?1 ORDER BY g.line''', variables: [Variable.withString(sup
         items: [...?before?.items, item],
       );
     }
+    final back = <String, _Raw>{};
+    for (final r in await db.customSelect('''
+SELECT b.number, b.issued_at AS at, b.total AS whole, p.name_ar AS product, n.name_ar AS unit, i.unit_qty AS qty, i.price,
+  i.discount, i.total
+FROM purchase_papers b JOIN purchase_paper_items i ON i.number = b.number JOIN products p ON p.id = i.product_id
+JOIN units n ON n.id = i.unit_id
+WHERE b.kind = 'return' AND b.status = 'posted' AND b.supplier_id = ?1 ORDER BY b.number, i.line_no''',
+        variables: [Variable.withString(supplierId)]).get()) {
+      final number = r.read<String>('number');
+      back[number] = (
+        at: r.read<int>('at'),
+        entry: StatementEntry.sentBack,
+        number: number,
+        debit: r.read<int>('whole'),
+        credit: 0,
+        items: [...?back[number]?.items, _item(r)],
+      );
+    }
     final paid = await (db.select(db.vouchers)
           ..where((v) => v.supplierId.equals(supplierId) & v.status.equals('posted')))
         .get();
@@ -119,6 +142,7 @@ WHERE g.supplier_id = ?1 ORDER BY g.line''', variables: [Variable.withString(sup
           items: const []
         ),
       ...receipts.values,
+      ...back.values,
       for (final v in paid)
         (
           at: v.paidAt,

@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import 'desktop_database.dart';
+import 'running_entry.dart';
 
 /// [user] is null for what the system did by itself.
 typedef AuditLine = ({AuditLog entry, String? user});
@@ -18,6 +19,7 @@ class AuditTrail {
 
   Future<void> record(String action,
       {String? userId, String? deviceId, String? entity, String? entityId, Map<String, Object?>? detail}) {
+    deviceId ??= RunningEntry.current?.deviceId;
     return _db.transaction(() async {
       final last = await (_db.select(_db.auditLogs)
             ..orderBy([(t) => OrderingTerm.desc(t.seq)])

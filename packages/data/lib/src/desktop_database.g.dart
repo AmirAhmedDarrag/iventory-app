@@ -2154,6 +2154,30 @@ class Users extends Table with TableInfo<Users, User> {
       type: DriftSqlType.int,
       requiredDuringInsert: true,
       $customConstraints: 'NOT NULL');
+  static const VerificationMeta _permissionsMeta =
+      const VerificationMeta('permissions');
+  late final GeneratedColumn<String> permissions = GeneratedColumn<String>(
+      'permissions', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _signsInFromMeta =
+      const VerificationMeta('signsInFrom');
+  late final GeneratedColumn<String> signsInFrom = GeneratedColumn<String>(
+      'signs_in_from', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints:
+          'NOT NULL DEFAULT \'both\' CHECK (signs_in_from IN (\'both\', \'computer\', \'phone\'))',
+      defaultValue: const CustomExpression('\'both\''));
+  static const VerificationMeta _entriesWaitMeta =
+      const VerificationMeta('entriesWait');
+  late final GeneratedColumn<int> entriesWait = GeneratedColumn<int>(
+      'entries_wait', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (entries_wait IN (0, 1))',
+      defaultValue: const CustomExpression('0'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2165,7 +2189,10 @@ class Users extends Table with TableInfo<Users, User> {
         failedLogins,
         lockedUntil,
         createdAt,
-        updatedAt
+        updatedAt,
+        permissions,
+        signsInFrom,
+        entriesWait
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2238,6 +2265,24 @@ class Users extends Table with TableInfo<Users, User> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('permissions')) {
+      context.handle(
+          _permissionsMeta,
+          permissions.isAcceptableOrUnknown(
+              data['permissions']!, _permissionsMeta));
+    }
+    if (data.containsKey('signs_in_from')) {
+      context.handle(
+          _signsInFromMeta,
+          signsInFrom.isAcceptableOrUnknown(
+              data['signs_in_from']!, _signsInFromMeta));
+    }
+    if (data.containsKey('entries_wait')) {
+      context.handle(
+          _entriesWaitMeta,
+          entriesWait.isAcceptableOrUnknown(
+              data['entries_wait']!, _entriesWaitMeta));
+    }
     return context;
   }
 
@@ -2267,6 +2312,12 @@ class Users extends Table with TableInfo<Users, User> {
           .read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      permissions: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}permissions']),
+      signsInFrom: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}signs_in_from'])!,
+      entriesWait: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}entries_wait'])!,
     );
   }
 
@@ -2292,6 +2343,15 @@ class User extends DataClass implements Insertable<User> {
   final int? lockedUntil;
   final int createdAt;
   final int updatedAt;
+
+  /// Codes of what the owner chose for them, with spaces between; null is what their role may do.
+  final String? permissions;
+
+  /// Schema 6. Where their name and password open the program.
+  final String signsInFrom;
+
+  /// Schema 7. Whether what they enter on a phone waits on Approvals.
+  final int entriesWait;
   const User(
       {required this.id,
       required this.username,
@@ -2302,7 +2362,10 @@ class User extends DataClass implements Insertable<User> {
       required this.failedLogins,
       this.lockedUntil,
       required this.createdAt,
-      required this.updatedAt});
+      required this.updatedAt,
+      this.permissions,
+      required this.signsInFrom,
+      required this.entriesWait});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2318,6 +2381,11 @@ class User extends DataClass implements Insertable<User> {
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || permissions != null) {
+      map['permissions'] = Variable<String>(permissions);
+    }
+    map['signs_in_from'] = Variable<String>(signsInFrom);
+    map['entries_wait'] = Variable<int>(entriesWait);
     return map;
   }
 
@@ -2335,6 +2403,11 @@ class User extends DataClass implements Insertable<User> {
           : Value(lockedUntil),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      permissions: permissions == null && nullToAbsent
+          ? const Value.absent()
+          : Value(permissions),
+      signsInFrom: Value(signsInFrom),
+      entriesWait: Value(entriesWait),
     );
   }
 
@@ -2352,6 +2425,9 @@ class User extends DataClass implements Insertable<User> {
       lockedUntil: serializer.fromJson<int?>(json['locked_until']),
       createdAt: serializer.fromJson<int>(json['created_at']),
       updatedAt: serializer.fromJson<int>(json['updated_at']),
+      permissions: serializer.fromJson<String?>(json['permissions']),
+      signsInFrom: serializer.fromJson<String>(json['signs_in_from']),
+      entriesWait: serializer.fromJson<int>(json['entries_wait']),
     );
   }
   @override
@@ -2368,6 +2444,9 @@ class User extends DataClass implements Insertable<User> {
       'locked_until': serializer.toJson<int?>(lockedUntil),
       'created_at': serializer.toJson<int>(createdAt),
       'updated_at': serializer.toJson<int>(updatedAt),
+      'permissions': serializer.toJson<String?>(permissions),
+      'signs_in_from': serializer.toJson<String>(signsInFrom),
+      'entries_wait': serializer.toJson<int>(entriesWait),
     };
   }
 
@@ -2381,7 +2460,10 @@ class User extends DataClass implements Insertable<User> {
           int? failedLogins,
           Value<int?> lockedUntil = const Value.absent(),
           int? createdAt,
-          int? updatedAt}) =>
+          int? updatedAt,
+          Value<String?> permissions = const Value.absent(),
+          String? signsInFrom,
+          int? entriesWait}) =>
       User(
         id: id ?? this.id,
         username: username ?? this.username,
@@ -2393,6 +2475,9 @@ class User extends DataClass implements Insertable<User> {
         lockedUntil: lockedUntil.present ? lockedUntil.value : this.lockedUntil,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        permissions: permissions.present ? permissions.value : this.permissions,
+        signsInFrom: signsInFrom ?? this.signsInFrom,
+        entriesWait: entriesWait ?? this.entriesWait,
       );
   User copyWithCompanion(UsersCompanion data) {
     return User(
@@ -2412,6 +2497,12 @@ class User extends DataClass implements Insertable<User> {
           data.lockedUntil.present ? data.lockedUntil.value : this.lockedUntil,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      permissions:
+          data.permissions.present ? data.permissions.value : this.permissions,
+      signsInFrom:
+          data.signsInFrom.present ? data.signsInFrom.value : this.signsInFrom,
+      entriesWait:
+          data.entriesWait.present ? data.entriesWait.value : this.entriesWait,
     );
   }
 
@@ -2427,14 +2518,29 @@ class User extends DataClass implements Insertable<User> {
           ..write('failedLogins: $failedLogins, ')
           ..write('lockedUntil: $lockedUntil, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('permissions: $permissions, ')
+          ..write('signsInFrom: $signsInFrom, ')
+          ..write('entriesWait: $entriesWait')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, username, displayName, passwordHash,
-      roleId, isActive, failedLogins, lockedUntil, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+      id,
+      username,
+      displayName,
+      passwordHash,
+      roleId,
+      isActive,
+      failedLogins,
+      lockedUntil,
+      createdAt,
+      updatedAt,
+      permissions,
+      signsInFrom,
+      entriesWait);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2448,7 +2554,10 @@ class User extends DataClass implements Insertable<User> {
           other.failedLogins == this.failedLogins &&
           other.lockedUntil == this.lockedUntil &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.permissions == this.permissions &&
+          other.signsInFrom == this.signsInFrom &&
+          other.entriesWait == this.entriesWait);
 }
 
 class UsersCompanion extends UpdateCompanion<User> {
@@ -2462,6 +2571,9 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<int?> lockedUntil;
   final Value<int> createdAt;
   final Value<int> updatedAt;
+  final Value<String?> permissions;
+  final Value<String> signsInFrom;
+  final Value<int> entriesWait;
   final Value<int> rowid;
   const UsersCompanion({
     this.id = const Value.absent(),
@@ -2474,6 +2586,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.lockedUntil = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.permissions = const Value.absent(),
+    this.signsInFrom = const Value.absent(),
+    this.entriesWait = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UsersCompanion.insert({
@@ -2487,6 +2602,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.lockedUntil = const Value.absent(),
     required int createdAt,
     required int updatedAt,
+    this.permissions = const Value.absent(),
+    this.signsInFrom = const Value.absent(),
+    this.entriesWait = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         username = Value(username),
@@ -2506,6 +2624,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<int>? lockedUntil,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
+    Expression<String>? permissions,
+    Expression<String>? signsInFrom,
+    Expression<int>? entriesWait,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2519,6 +2640,9 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (lockedUntil != null) 'locked_until': lockedUntil,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (permissions != null) 'permissions': permissions,
+      if (signsInFrom != null) 'signs_in_from': signsInFrom,
+      if (entriesWait != null) 'entries_wait': entriesWait,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2534,6 +2658,9 @@ class UsersCompanion extends UpdateCompanion<User> {
       Value<int?>? lockedUntil,
       Value<int>? createdAt,
       Value<int>? updatedAt,
+      Value<String?>? permissions,
+      Value<String>? signsInFrom,
+      Value<int>? entriesWait,
       Value<int>? rowid}) {
     return UsersCompanion(
       id: id ?? this.id,
@@ -2546,6 +2673,9 @@ class UsersCompanion extends UpdateCompanion<User> {
       lockedUntil: lockedUntil ?? this.lockedUntil,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      permissions: permissions ?? this.permissions,
+      signsInFrom: signsInFrom ?? this.signsInFrom,
+      entriesWait: entriesWait ?? this.entriesWait,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2583,6 +2713,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
+    if (permissions.present) {
+      map['permissions'] = Variable<String>(permissions.value);
+    }
+    if (signsInFrom.present) {
+      map['signs_in_from'] = Variable<String>(signsInFrom.value);
+    }
+    if (entriesWait.present) {
+      map['entries_wait'] = Variable<int>(entriesWait.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2602,6 +2741,9 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('lockedUntil: $lockedUntil, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('permissions: $permissions, ')
+          ..write('signsInFrom: $signsInFrom, ')
+          ..write('entriesWait: $entriesWait, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -17363,6 +17505,746 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperation> {
   }
 }
 
+class OfficeEntries extends Table with TableInfo<OfficeEntries, OfficeEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  OfficeEntries(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _opIdMeta = const VerificationMeta('opId');
+  late final GeneratedColumn<String> opId = GeneratedColumn<String>(
+      'op_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _deviceIdMeta =
+      const VerificationMeta('deviceId');
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+      'device_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+      'user_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _deviceSeqMeta =
+      const VerificationMeta('deviceSeq');
+  late final GeneratedColumn<int> deviceSeq = GeneratedColumn<int>(
+      'device_seq', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+      'type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _schemaVersionMeta =
+      const VerificationMeta('schemaVersion');
+  late final GeneratedColumn<int> schemaVersion = GeneratedColumn<int>(
+      'schema_version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _deviceCreatedAtMeta =
+      const VerificationMeta('deviceCreatedAt');
+  late final GeneratedColumn<int> deviceCreatedAt = GeneratedColumn<int>(
+      'device_created_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _receivedAtMeta =
+      const VerificationMeta('receivedAt');
+  late final GeneratedColumn<int> receivedAt = GeneratedColumn<int>(
+      'received_at', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _payloadMeta =
+      const VerificationMeta('payload');
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+      'payload', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _payloadSha256Meta =
+      const VerificationMeta('payloadSha256');
+  late final GeneratedColumn<String> payloadSha256 = GeneratedColumn<String>(
+      'payload_sha256', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _signatureMeta =
+      const VerificationMeta('signature');
+  late final GeneratedColumn<Uint8List> signature = GeneratedColumn<Uint8List>(
+      'signature', aliasedName, true,
+      type: DriftSqlType.blob,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+      'state', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (state IN (\'waiting\', \'held\', \'accepted\', \'refused\'))');
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+      'code', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+      'reason', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _aboutMeta = const VerificationMeta('about');
+  late final GeneratedColumn<String> about = GeneratedColumn<String>(
+      'about', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  @override
+  List<GeneratedColumn> get $columns => [
+        opId,
+        deviceId,
+        userId,
+        deviceSeq,
+        type,
+        schemaVersion,
+        deviceCreatedAt,
+        receivedAt,
+        payload,
+        payloadSha256,
+        signature,
+        state,
+        code,
+        reason,
+        about
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'office_entries';
+  @override
+  VerificationContext validateIntegrity(Insertable<OfficeEntry> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('op_id')) {
+      context.handle(
+          _opIdMeta, opId.isAcceptableOrUnknown(data['op_id']!, _opIdMeta));
+    } else if (isInserting) {
+      context.missing(_opIdMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(_deviceIdMeta,
+          deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta));
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(_userIdMeta,
+          userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('device_seq')) {
+      context.handle(_deviceSeqMeta,
+          deviceSeq.isAcceptableOrUnknown(data['device_seq']!, _deviceSeqMeta));
+    } else if (isInserting) {
+      context.missing(_deviceSeqMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('schema_version')) {
+      context.handle(
+          _schemaVersionMeta,
+          schemaVersion.isAcceptableOrUnknown(
+              data['schema_version']!, _schemaVersionMeta));
+    } else if (isInserting) {
+      context.missing(_schemaVersionMeta);
+    }
+    if (data.containsKey('device_created_at')) {
+      context.handle(
+          _deviceCreatedAtMeta,
+          deviceCreatedAt.isAcceptableOrUnknown(
+              data['device_created_at']!, _deviceCreatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_deviceCreatedAtMeta);
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+          _receivedAtMeta,
+          receivedAt.isAcceptableOrUnknown(
+              data['received_at']!, _receivedAtMeta));
+    }
+    if (data.containsKey('payload')) {
+      context.handle(_payloadMeta,
+          payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta));
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('payload_sha256')) {
+      context.handle(
+          _payloadSha256Meta,
+          payloadSha256.isAcceptableOrUnknown(
+              data['payload_sha256']!, _payloadSha256Meta));
+    } else if (isInserting) {
+      context.missing(_payloadSha256Meta);
+    }
+    if (data.containsKey('signature')) {
+      context.handle(_signatureMeta,
+          signature.isAcceptableOrUnknown(data['signature']!, _signatureMeta));
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+          _stateMeta, state.isAcceptableOrUnknown(data['state']!, _stateMeta));
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
+    }
+    if (data.containsKey('reason')) {
+      context.handle(_reasonMeta,
+          reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta));
+    }
+    if (data.containsKey('about')) {
+      context.handle(
+          _aboutMeta, about.isAcceptableOrUnknown(data['about']!, _aboutMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {opId};
+  @override
+  OfficeEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OfficeEntry(
+      opId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}op_id'])!,
+      deviceId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}device_id'])!,
+      userId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
+      deviceSeq: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}device_seq'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      schemaVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}schema_version'])!,
+      deviceCreatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}device_created_at'])!,
+      receivedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}received_at']),
+      payload: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payload'])!,
+      payloadSha256: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payload_sha256'])!,
+      signature: attachedDatabase.typeMapping
+          .read(DriftSqlType.blob, data['${effectivePrefix}signature']),
+      state: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}state'])!,
+      code: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}code']),
+      reason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reason']),
+      about: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}about']),
+    );
+  }
+
+  @override
+  OfficeEntries createAlias(String alias) {
+    return OfficeEntries(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class OfficeEntry extends DataClass implements Insertable<OfficeEntry> {
+  final String opId;
+  final String deviceId;
+  final String userId;
+  final int deviceSeq;
+  final String type;
+  final int schemaVersion;
+  final int deviceCreatedAt;
+  final int? receivedAt;
+  final String payload;
+  final String payloadSha256;
+  final Uint8List? signature;
+  final String state;
+  final String? code;
+  final String? reason;
+  final String? about;
+  const OfficeEntry(
+      {required this.opId,
+      required this.deviceId,
+      required this.userId,
+      required this.deviceSeq,
+      required this.type,
+      required this.schemaVersion,
+      required this.deviceCreatedAt,
+      this.receivedAt,
+      required this.payload,
+      required this.payloadSha256,
+      this.signature,
+      required this.state,
+      this.code,
+      this.reason,
+      this.about});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['op_id'] = Variable<String>(opId);
+    map['device_id'] = Variable<String>(deviceId);
+    map['user_id'] = Variable<String>(userId);
+    map['device_seq'] = Variable<int>(deviceSeq);
+    map['type'] = Variable<String>(type);
+    map['schema_version'] = Variable<int>(schemaVersion);
+    map['device_created_at'] = Variable<int>(deviceCreatedAt);
+    if (!nullToAbsent || receivedAt != null) {
+      map['received_at'] = Variable<int>(receivedAt);
+    }
+    map['payload'] = Variable<String>(payload);
+    map['payload_sha256'] = Variable<String>(payloadSha256);
+    if (!nullToAbsent || signature != null) {
+      map['signature'] = Variable<Uint8List>(signature);
+    }
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || code != null) {
+      map['code'] = Variable<String>(code);
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    if (!nullToAbsent || about != null) {
+      map['about'] = Variable<String>(about);
+    }
+    return map;
+  }
+
+  OfficeEntriesCompanion toCompanion(bool nullToAbsent) {
+    return OfficeEntriesCompanion(
+      opId: Value(opId),
+      deviceId: Value(deviceId),
+      userId: Value(userId),
+      deviceSeq: Value(deviceSeq),
+      type: Value(type),
+      schemaVersion: Value(schemaVersion),
+      deviceCreatedAt: Value(deviceCreatedAt),
+      receivedAt: receivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receivedAt),
+      payload: Value(payload),
+      payloadSha256: Value(payloadSha256),
+      signature: signature == null && nullToAbsent
+          ? const Value.absent()
+          : Value(signature),
+      state: Value(state),
+      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      reason:
+          reason == null && nullToAbsent ? const Value.absent() : Value(reason),
+      about:
+          about == null && nullToAbsent ? const Value.absent() : Value(about),
+    );
+  }
+
+  factory OfficeEntry.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OfficeEntry(
+      opId: serializer.fromJson<String>(json['op_id']),
+      deviceId: serializer.fromJson<String>(json['device_id']),
+      userId: serializer.fromJson<String>(json['user_id']),
+      deviceSeq: serializer.fromJson<int>(json['device_seq']),
+      type: serializer.fromJson<String>(json['type']),
+      schemaVersion: serializer.fromJson<int>(json['schema_version']),
+      deviceCreatedAt: serializer.fromJson<int>(json['device_created_at']),
+      receivedAt: serializer.fromJson<int?>(json['received_at']),
+      payload: serializer.fromJson<String>(json['payload']),
+      payloadSha256: serializer.fromJson<String>(json['payload_sha256']),
+      signature: serializer.fromJson<Uint8List?>(json['signature']),
+      state: serializer.fromJson<String>(json['state']),
+      code: serializer.fromJson<String?>(json['code']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      about: serializer.fromJson<String?>(json['about']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'op_id': serializer.toJson<String>(opId),
+      'device_id': serializer.toJson<String>(deviceId),
+      'user_id': serializer.toJson<String>(userId),
+      'device_seq': serializer.toJson<int>(deviceSeq),
+      'type': serializer.toJson<String>(type),
+      'schema_version': serializer.toJson<int>(schemaVersion),
+      'device_created_at': serializer.toJson<int>(deviceCreatedAt),
+      'received_at': serializer.toJson<int?>(receivedAt),
+      'payload': serializer.toJson<String>(payload),
+      'payload_sha256': serializer.toJson<String>(payloadSha256),
+      'signature': serializer.toJson<Uint8List?>(signature),
+      'state': serializer.toJson<String>(state),
+      'code': serializer.toJson<String?>(code),
+      'reason': serializer.toJson<String?>(reason),
+      'about': serializer.toJson<String?>(about),
+    };
+  }
+
+  OfficeEntry copyWith(
+          {String? opId,
+          String? deviceId,
+          String? userId,
+          int? deviceSeq,
+          String? type,
+          int? schemaVersion,
+          int? deviceCreatedAt,
+          Value<int?> receivedAt = const Value.absent(),
+          String? payload,
+          String? payloadSha256,
+          Value<Uint8List?> signature = const Value.absent(),
+          String? state,
+          Value<String?> code = const Value.absent(),
+          Value<String?> reason = const Value.absent(),
+          Value<String?> about = const Value.absent()}) =>
+      OfficeEntry(
+        opId: opId ?? this.opId,
+        deviceId: deviceId ?? this.deviceId,
+        userId: userId ?? this.userId,
+        deviceSeq: deviceSeq ?? this.deviceSeq,
+        type: type ?? this.type,
+        schemaVersion: schemaVersion ?? this.schemaVersion,
+        deviceCreatedAt: deviceCreatedAt ?? this.deviceCreatedAt,
+        receivedAt: receivedAt.present ? receivedAt.value : this.receivedAt,
+        payload: payload ?? this.payload,
+        payloadSha256: payloadSha256 ?? this.payloadSha256,
+        signature: signature.present ? signature.value : this.signature,
+        state: state ?? this.state,
+        code: code.present ? code.value : this.code,
+        reason: reason.present ? reason.value : this.reason,
+        about: about.present ? about.value : this.about,
+      );
+  OfficeEntry copyWithCompanion(OfficeEntriesCompanion data) {
+    return OfficeEntry(
+      opId: data.opId.present ? data.opId.value : this.opId,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      deviceSeq: data.deviceSeq.present ? data.deviceSeq.value : this.deviceSeq,
+      type: data.type.present ? data.type.value : this.type,
+      schemaVersion: data.schemaVersion.present
+          ? data.schemaVersion.value
+          : this.schemaVersion,
+      deviceCreatedAt: data.deviceCreatedAt.present
+          ? data.deviceCreatedAt.value
+          : this.deviceCreatedAt,
+      receivedAt:
+          data.receivedAt.present ? data.receivedAt.value : this.receivedAt,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      payloadSha256: data.payloadSha256.present
+          ? data.payloadSha256.value
+          : this.payloadSha256,
+      signature: data.signature.present ? data.signature.value : this.signature,
+      state: data.state.present ? data.state.value : this.state,
+      code: data.code.present ? data.code.value : this.code,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      about: data.about.present ? data.about.value : this.about,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfficeEntry(')
+          ..write('opId: $opId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('userId: $userId, ')
+          ..write('deviceSeq: $deviceSeq, ')
+          ..write('type: $type, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('deviceCreatedAt: $deviceCreatedAt, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('payload: $payload, ')
+          ..write('payloadSha256: $payloadSha256, ')
+          ..write('signature: $signature, ')
+          ..write('state: $state, ')
+          ..write('code: $code, ')
+          ..write('reason: $reason, ')
+          ..write('about: $about')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      opId,
+      deviceId,
+      userId,
+      deviceSeq,
+      type,
+      schemaVersion,
+      deviceCreatedAt,
+      receivedAt,
+      payload,
+      payloadSha256,
+      $driftBlobEquality.hash(signature),
+      state,
+      code,
+      reason,
+      about);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OfficeEntry &&
+          other.opId == this.opId &&
+          other.deviceId == this.deviceId &&
+          other.userId == this.userId &&
+          other.deviceSeq == this.deviceSeq &&
+          other.type == this.type &&
+          other.schemaVersion == this.schemaVersion &&
+          other.deviceCreatedAt == this.deviceCreatedAt &&
+          other.receivedAt == this.receivedAt &&
+          other.payload == this.payload &&
+          other.payloadSha256 == this.payloadSha256 &&
+          $driftBlobEquality.equals(other.signature, this.signature) &&
+          other.state == this.state &&
+          other.code == this.code &&
+          other.reason == this.reason &&
+          other.about == this.about);
+}
+
+class OfficeEntriesCompanion extends UpdateCompanion<OfficeEntry> {
+  final Value<String> opId;
+  final Value<String> deviceId;
+  final Value<String> userId;
+  final Value<int> deviceSeq;
+  final Value<String> type;
+  final Value<int> schemaVersion;
+  final Value<int> deviceCreatedAt;
+  final Value<int?> receivedAt;
+  final Value<String> payload;
+  final Value<String> payloadSha256;
+  final Value<Uint8List?> signature;
+  final Value<String> state;
+  final Value<String?> code;
+  final Value<String?> reason;
+  final Value<String?> about;
+  final Value<int> rowid;
+  const OfficeEntriesCompanion({
+    this.opId = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.deviceSeq = const Value.absent(),
+    this.type = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
+    this.deviceCreatedAt = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.payloadSha256 = const Value.absent(),
+    this.signature = const Value.absent(),
+    this.state = const Value.absent(),
+    this.code = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.about = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OfficeEntriesCompanion.insert({
+    required String opId,
+    required String deviceId,
+    required String userId,
+    required int deviceSeq,
+    required String type,
+    required int schemaVersion,
+    required int deviceCreatedAt,
+    this.receivedAt = const Value.absent(),
+    required String payload,
+    required String payloadSha256,
+    this.signature = const Value.absent(),
+    required String state,
+    this.code = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.about = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : opId = Value(opId),
+        deviceId = Value(deviceId),
+        userId = Value(userId),
+        deviceSeq = Value(deviceSeq),
+        type = Value(type),
+        schemaVersion = Value(schemaVersion),
+        deviceCreatedAt = Value(deviceCreatedAt),
+        payload = Value(payload),
+        payloadSha256 = Value(payloadSha256),
+        state = Value(state);
+  static Insertable<OfficeEntry> custom({
+    Expression<String>? opId,
+    Expression<String>? deviceId,
+    Expression<String>? userId,
+    Expression<int>? deviceSeq,
+    Expression<String>? type,
+    Expression<int>? schemaVersion,
+    Expression<int>? deviceCreatedAt,
+    Expression<int>? receivedAt,
+    Expression<String>? payload,
+    Expression<String>? payloadSha256,
+    Expression<Uint8List>? signature,
+    Expression<String>? state,
+    Expression<String>? code,
+    Expression<String>? reason,
+    Expression<String>? about,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (opId != null) 'op_id': opId,
+      if (deviceId != null) 'device_id': deviceId,
+      if (userId != null) 'user_id': userId,
+      if (deviceSeq != null) 'device_seq': deviceSeq,
+      if (type != null) 'type': type,
+      if (schemaVersion != null) 'schema_version': schemaVersion,
+      if (deviceCreatedAt != null) 'device_created_at': deviceCreatedAt,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (payload != null) 'payload': payload,
+      if (payloadSha256 != null) 'payload_sha256': payloadSha256,
+      if (signature != null) 'signature': signature,
+      if (state != null) 'state': state,
+      if (code != null) 'code': code,
+      if (reason != null) 'reason': reason,
+      if (about != null) 'about': about,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OfficeEntriesCompanion copyWith(
+      {Value<String>? opId,
+      Value<String>? deviceId,
+      Value<String>? userId,
+      Value<int>? deviceSeq,
+      Value<String>? type,
+      Value<int>? schemaVersion,
+      Value<int>? deviceCreatedAt,
+      Value<int?>? receivedAt,
+      Value<String>? payload,
+      Value<String>? payloadSha256,
+      Value<Uint8List?>? signature,
+      Value<String>? state,
+      Value<String?>? code,
+      Value<String?>? reason,
+      Value<String?>? about,
+      Value<int>? rowid}) {
+    return OfficeEntriesCompanion(
+      opId: opId ?? this.opId,
+      deviceId: deviceId ?? this.deviceId,
+      userId: userId ?? this.userId,
+      deviceSeq: deviceSeq ?? this.deviceSeq,
+      type: type ?? this.type,
+      schemaVersion: schemaVersion ?? this.schemaVersion,
+      deviceCreatedAt: deviceCreatedAt ?? this.deviceCreatedAt,
+      receivedAt: receivedAt ?? this.receivedAt,
+      payload: payload ?? this.payload,
+      payloadSha256: payloadSha256 ?? this.payloadSha256,
+      signature: signature ?? this.signature,
+      state: state ?? this.state,
+      code: code ?? this.code,
+      reason: reason ?? this.reason,
+      about: about ?? this.about,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (opId.present) {
+      map['op_id'] = Variable<String>(opId.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (deviceSeq.present) {
+      map['device_seq'] = Variable<int>(deviceSeq.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (schemaVersion.present) {
+      map['schema_version'] = Variable<int>(schemaVersion.value);
+    }
+    if (deviceCreatedAt.present) {
+      map['device_created_at'] = Variable<int>(deviceCreatedAt.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<int>(receivedAt.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (payloadSha256.present) {
+      map['payload_sha256'] = Variable<String>(payloadSha256.value);
+    }
+    if (signature.present) {
+      map['signature'] = Variable<Uint8List>(signature.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (about.present) {
+      map['about'] = Variable<String>(about.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfficeEntriesCompanion(')
+          ..write('opId: $opId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('userId: $userId, ')
+          ..write('deviceSeq: $deviceSeq, ')
+          ..write('type: $type, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('deviceCreatedAt: $deviceCreatedAt, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('payload: $payload, ')
+          ..write('payloadSha256: $payloadSha256, ')
+          ..write('signature: $signature, ')
+          ..write('state: $state, ')
+          ..write('code: $code, ')
+          ..write('reason: $reason, ')
+          ..write('about: $about, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class SyncAttachments extends Table
     with TableInfo<SyncAttachments, SyncAttachment> {
   @override
@@ -19667,6 +20549,12 @@ class SalesInvoices extends Table with TableInfo<SalesInvoices, SalesInvoice> {
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       $customConstraints: '');
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -19685,7 +20573,8 @@ class SalesInvoices extends Table with TableInfo<SalesInvoices, SalesInvoice> {
         total,
         reversesId,
         issuedAt,
-        postedAt
+        postedAt,
+        note
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -19800,6 +20689,10 @@ class SalesInvoices extends Table with TableInfo<SalesInvoices, SalesInvoice> {
       context.handle(_postedAtMeta,
           postedAt.isAcceptableOrUnknown(data['posted_at']!, _postedAtMeta));
     }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
     return context;
   }
 
@@ -19843,6 +20736,8 @@ class SalesInvoices extends Table with TableInfo<SalesInvoices, SalesInvoice> {
           .read(DriftSqlType.int, data['${effectivePrefix}issued_at'])!,
       postedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}posted_at']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
     );
   }
 
@@ -19875,6 +20770,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
   final String? reversesId;
   final int issuedAt;
   final int? postedAt;
+  final String? note;
   const SalesInvoice(
       {required this.id,
       required this.number,
@@ -19892,7 +20788,8 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
       required this.total,
       this.reversesId,
       required this.issuedAt,
-      this.postedAt});
+      this.postedAt,
+      this.note});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -19925,6 +20822,9 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
     if (!nullToAbsent || postedAt != null) {
       map['posted_at'] = Variable<int>(postedAt);
     }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     return map;
   }
 
@@ -19956,6 +20856,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
       postedAt: postedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(postedAt),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
@@ -19980,6 +20881,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
       reversesId: serializer.fromJson<String?>(json['reverses_id']),
       issuedAt: serializer.fromJson<int>(json['issued_at']),
       postedAt: serializer.fromJson<int?>(json['posted_at']),
+      note: serializer.fromJson<String?>(json['note']),
     );
   }
   @override
@@ -20003,6 +20905,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
       'reverses_id': serializer.toJson<String?>(reversesId),
       'issued_at': serializer.toJson<int>(issuedAt),
       'posted_at': serializer.toJson<int?>(postedAt),
+      'note': serializer.toJson<String?>(note),
     };
   }
 
@@ -20023,7 +20926,8 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
           int? total,
           Value<String?> reversesId = const Value.absent(),
           int? issuedAt,
-          Value<int?> postedAt = const Value.absent()}) =>
+          Value<int?> postedAt = const Value.absent(),
+          Value<String?> note = const Value.absent()}) =>
       SalesInvoice(
         id: id ?? this.id,
         number: number ?? this.number,
@@ -20044,6 +20948,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
         reversesId: reversesId.present ? reversesId.value : this.reversesId,
         issuedAt: issuedAt ?? this.issuedAt,
         postedAt: postedAt.present ? postedAt.value : this.postedAt,
+        note: note.present ? note.value : this.note,
       );
   SalesInvoice copyWithCompanion(SalesInvoicesCompanion data) {
     return SalesInvoice(
@@ -20075,6 +20980,7 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
           data.reversesId.present ? data.reversesId.value : this.reversesId,
       issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
       postedAt: data.postedAt.present ? data.postedAt.value : this.postedAt,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -20097,7 +21003,8 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
           ..write('total: $total, ')
           ..write('reversesId: $reversesId, ')
           ..write('issuedAt: $issuedAt, ')
-          ..write('postedAt: $postedAt')
+          ..write('postedAt: $postedAt, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
@@ -20120,7 +21027,8 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
       total,
       reversesId,
       issuedAt,
-      postedAt);
+      postedAt,
+      note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -20141,7 +21049,8 @@ class SalesInvoice extends DataClass implements Insertable<SalesInvoice> {
           other.total == this.total &&
           other.reversesId == this.reversesId &&
           other.issuedAt == this.issuedAt &&
-          other.postedAt == this.postedAt);
+          other.postedAt == this.postedAt &&
+          other.note == this.note);
 }
 
 class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
@@ -20162,6 +21071,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
   final Value<String?> reversesId;
   final Value<int> issuedAt;
   final Value<int?> postedAt;
+  final Value<String?> note;
   final Value<int> rowid;
   const SalesInvoicesCompanion({
     this.id = const Value.absent(),
@@ -20181,6 +21091,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
     this.reversesId = const Value.absent(),
     this.issuedAt = const Value.absent(),
     this.postedAt = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SalesInvoicesCompanion.insert({
@@ -20201,6 +21112,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
     this.reversesId = const Value.absent(),
     required int issuedAt,
     this.postedAt = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         number = Value(number),
@@ -20231,6 +21143,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
     Expression<String>? reversesId,
     Expression<int>? issuedAt,
     Expression<int>? postedAt,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -20251,6 +21164,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
       if (reversesId != null) 'reverses_id': reversesId,
       if (issuedAt != null) 'issued_at': issuedAt,
       if (postedAt != null) 'posted_at': postedAt,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -20273,6 +21187,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
       Value<String?>? reversesId,
       Value<int>? issuedAt,
       Value<int?>? postedAt,
+      Value<String?>? note,
       Value<int>? rowid}) {
     return SalesInvoicesCompanion(
       id: id ?? this.id,
@@ -20292,6 +21207,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
       reversesId: reversesId ?? this.reversesId,
       issuedAt: issuedAt ?? this.issuedAt,
       postedAt: postedAt ?? this.postedAt,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -20350,6 +21266,9 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
     if (postedAt.present) {
       map['posted_at'] = Variable<int>(postedAt.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -20376,6 +21295,7 @@ class SalesInvoicesCompanion extends UpdateCompanion<SalesInvoice> {
           ..write('reversesId: $reversesId, ')
           ..write('issuedAt: $issuedAt, ')
           ..write('postedAt: $postedAt, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -27397,6 +28317,19 @@ class Returns extends Table with TableInfo<Returns, Return> {
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       $customConstraints: '');
+  static const VerificationMeta _warehouseIdMeta =
+      const VerificationMeta('warehouseId');
+  late final GeneratedColumn<String> warehouseId = GeneratedColumn<String>(
+      'warehouse_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: 'REFERENCES warehouses(id)');
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -27409,7 +28342,9 @@ class Returns extends Table with TableInfo<Returns, Return> {
         status,
         creditTotal,
         returnedAt,
-        postedAt
+        postedAt,
+        warehouseId,
+        note
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -27484,6 +28419,16 @@ class Returns extends Table with TableInfo<Returns, Return> {
       context.handle(_postedAtMeta,
           postedAt.isAcceptableOrUnknown(data['posted_at']!, _postedAtMeta));
     }
+    if (data.containsKey('warehouse_id')) {
+      context.handle(
+          _warehouseIdMeta,
+          warehouseId.isAcceptableOrUnknown(
+              data['warehouse_id']!, _warehouseIdMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
     return context;
   }
 
@@ -27515,6 +28460,10 @@ class Returns extends Table with TableInfo<Returns, Return> {
           .read(DriftSqlType.int, data['${effectivePrefix}returned_at'])!,
       postedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}posted_at']),
+      warehouseId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}warehouse_id']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
     );
   }
 
@@ -27541,6 +28490,10 @@ class Return extends DataClass implements Insertable<Return> {
   final int creditTotal;
   final int returnedAt;
   final int? postedAt;
+
+  /// Schema 7, for returns taken at the office.
+  final String? warehouseId;
+  final String? note;
   const Return(
       {required this.id,
       required this.number,
@@ -27552,7 +28505,9 @@ class Return extends DataClass implements Insertable<Return> {
       required this.status,
       required this.creditTotal,
       required this.returnedAt,
-      this.postedAt});
+      this.postedAt,
+      this.warehouseId,
+      this.note});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -27577,6 +28532,12 @@ class Return extends DataClass implements Insertable<Return> {
     if (!nullToAbsent || postedAt != null) {
       map['posted_at'] = Variable<int>(postedAt);
     }
+    if (!nullToAbsent || warehouseId != null) {
+      map['warehouse_id'] = Variable<String>(warehouseId);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     return map;
   }
 
@@ -27600,6 +28561,10 @@ class Return extends DataClass implements Insertable<Return> {
       postedAt: postedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(postedAt),
+      warehouseId: warehouseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warehouseId),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
@@ -27618,6 +28583,8 @@ class Return extends DataClass implements Insertable<Return> {
       creditTotal: serializer.fromJson<int>(json['credit_total']),
       returnedAt: serializer.fromJson<int>(json['returned_at']),
       postedAt: serializer.fromJson<int?>(json['posted_at']),
+      warehouseId: serializer.fromJson<String?>(json['warehouse_id']),
+      note: serializer.fromJson<String?>(json['note']),
     );
   }
   @override
@@ -27635,6 +28602,8 @@ class Return extends DataClass implements Insertable<Return> {
       'credit_total': serializer.toJson<int>(creditTotal),
       'returned_at': serializer.toJson<int>(returnedAt),
       'posted_at': serializer.toJson<int?>(postedAt),
+      'warehouse_id': serializer.toJson<String?>(warehouseId),
+      'note': serializer.toJson<String?>(note),
     };
   }
 
@@ -27649,7 +28618,9 @@ class Return extends DataClass implements Insertable<Return> {
           String? status,
           int? creditTotal,
           int? returnedAt,
-          Value<int?> postedAt = const Value.absent()}) =>
+          Value<int?> postedAt = const Value.absent(),
+          Value<String?> warehouseId = const Value.absent(),
+          Value<String?> note = const Value.absent()}) =>
       Return(
         id: id ?? this.id,
         number: number ?? this.number,
@@ -27664,6 +28635,8 @@ class Return extends DataClass implements Insertable<Return> {
         creditTotal: creditTotal ?? this.creditTotal,
         returnedAt: returnedAt ?? this.returnedAt,
         postedAt: postedAt.present ? postedAt.value : this.postedAt,
+        warehouseId: warehouseId.present ? warehouseId.value : this.warehouseId,
+        note: note.present ? note.value : this.note,
       );
   Return copyWithCompanion(ReturnsCompanion data) {
     return Return(
@@ -27683,6 +28656,9 @@ class Return extends DataClass implements Insertable<Return> {
       returnedAt:
           data.returnedAt.present ? data.returnedAt.value : this.returnedAt,
       postedAt: data.postedAt.present ? data.postedAt.value : this.postedAt,
+      warehouseId:
+          data.warehouseId.present ? data.warehouseId.value : this.warehouseId,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -27699,14 +28675,28 @@ class Return extends DataClass implements Insertable<Return> {
           ..write('status: $status, ')
           ..write('creditTotal: $creditTotal, ')
           ..write('returnedAt: $returnedAt, ')
-          ..write('postedAt: $postedAt')
+          ..write('postedAt: $postedAt, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, number, opId, customerId, invoiceId,
-      representativeId, tripId, status, creditTotal, returnedAt, postedAt);
+  int get hashCode => Object.hash(
+      id,
+      number,
+      opId,
+      customerId,
+      invoiceId,
+      representativeId,
+      tripId,
+      status,
+      creditTotal,
+      returnedAt,
+      postedAt,
+      warehouseId,
+      note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -27721,7 +28711,9 @@ class Return extends DataClass implements Insertable<Return> {
           other.status == this.status &&
           other.creditTotal == this.creditTotal &&
           other.returnedAt == this.returnedAt &&
-          other.postedAt == this.postedAt);
+          other.postedAt == this.postedAt &&
+          other.warehouseId == this.warehouseId &&
+          other.note == this.note);
 }
 
 class ReturnsCompanion extends UpdateCompanion<Return> {
@@ -27736,6 +28728,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
   final Value<int> creditTotal;
   final Value<int> returnedAt;
   final Value<int?> postedAt;
+  final Value<String?> warehouseId;
+  final Value<String?> note;
   final Value<int> rowid;
   const ReturnsCompanion({
     this.id = const Value.absent(),
@@ -27749,6 +28743,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
     this.creditTotal = const Value.absent(),
     this.returnedAt = const Value.absent(),
     this.postedAt = const Value.absent(),
+    this.warehouseId = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReturnsCompanion.insert({
@@ -27763,6 +28759,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
     required int creditTotal,
     required int returnedAt,
     this.postedAt = const Value.absent(),
+    this.warehouseId = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         number = Value(number),
@@ -27782,6 +28780,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
     Expression<int>? creditTotal,
     Expression<int>? returnedAt,
     Expression<int>? postedAt,
+    Expression<String>? warehouseId,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -27796,6 +28796,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
       if (creditTotal != null) 'credit_total': creditTotal,
       if (returnedAt != null) 'returned_at': returnedAt,
       if (postedAt != null) 'posted_at': postedAt,
+      if (warehouseId != null) 'warehouse_id': warehouseId,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -27812,6 +28814,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
       Value<int>? creditTotal,
       Value<int>? returnedAt,
       Value<int?>? postedAt,
+      Value<String?>? warehouseId,
+      Value<String?>? note,
       Value<int>? rowid}) {
     return ReturnsCompanion(
       id: id ?? this.id,
@@ -27825,6 +28829,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
       creditTotal: creditTotal ?? this.creditTotal,
       returnedAt: returnedAt ?? this.returnedAt,
       postedAt: postedAt ?? this.postedAt,
+      warehouseId: warehouseId ?? this.warehouseId,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -27865,6 +28871,12 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
     if (postedAt.present) {
       map['posted_at'] = Variable<int>(postedAt.value);
     }
+    if (warehouseId.present) {
+      map['warehouse_id'] = Variable<String>(warehouseId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -27885,6 +28897,8 @@ class ReturnsCompanion extends UpdateCompanion<Return> {
           ..write('creditTotal: $creditTotal, ')
           ..write('returnedAt: $returnedAt, ')
           ..write('postedAt: $postedAt, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -27965,6 +28979,39 @@ class ReturnItems extends Table with TableInfo<ReturnItems, ReturnItem> {
       requiredDuringInsert: false,
       $customConstraints:
           'CHECK (approved_condition IN (\'sellable\', \'damaged\', \'expired\'))');
+  static const VerificationMeta _lineNoMeta = const VerificationMeta('lineNo');
+  late final GeneratedColumn<int> lineNo = GeneratedColumn<int>(
+      'line_no', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+      'unit_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: 'REFERENCES units(id)');
+  static const VerificationMeta _unitFactorMeta =
+      const VerificationMeta('unitFactor');
+  late final GeneratedColumn<int> unitFactor = GeneratedColumn<int>(
+      'unit_factor', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _unitPriceMeta =
+      const VerificationMeta('unitPrice');
+  late final GeneratedColumn<int> unitPrice = GeneratedColumn<int>(
+      'unit_price', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _discountMeta =
+      const VerificationMeta('discount');
+  late final GeneratedColumn<int> discount = GeneratedColumn<int>(
+      'discount', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      $customConstraints: '');
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -27976,7 +29023,12 @@ class ReturnItems extends Table with TableInfo<ReturnItems, ReturnItem> {
         credit,
         reason,
         declaredCondition,
-        approvedCondition
+        approvedCondition,
+        lineNo,
+        unitId,
+        unitFactor,
+        unitPrice,
+        discount
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -28049,6 +29101,28 @@ class ReturnItems extends Table with TableInfo<ReturnItems, ReturnItem> {
           approvedCondition.isAcceptableOrUnknown(
               data['approved_condition']!, _approvedConditionMeta));
     }
+    if (data.containsKey('line_no')) {
+      context.handle(_lineNoMeta,
+          lineNo.isAcceptableOrUnknown(data['line_no']!, _lineNoMeta));
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
+    }
+    if (data.containsKey('unit_factor')) {
+      context.handle(
+          _unitFactorMeta,
+          unitFactor.isAcceptableOrUnknown(
+              data['unit_factor']!, _unitFactorMeta));
+    }
+    if (data.containsKey('unit_price')) {
+      context.handle(_unitPriceMeta,
+          unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta));
+    }
+    if (data.containsKey('discount')) {
+      context.handle(_discountMeta,
+          discount.isAcceptableOrUnknown(data['discount']!, _discountMeta));
+    }
     return context;
   }
 
@@ -28078,6 +29152,16 @@ class ReturnItems extends Table with TableInfo<ReturnItems, ReturnItem> {
           DriftSqlType.string, data['${effectivePrefix}declared_condition'])!,
       approvedCondition: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}approved_condition']),
+      lineNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}line_no']),
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id']),
+      unitFactor: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_factor']),
+      unitPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_price']),
+      discount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}discount']),
     );
   }
 
@@ -28103,6 +29187,14 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
   final String reason;
   final String declaredCondition;
   final String? approvedCondition;
+
+  /// has a row for each, under one line_no.
+  /// Schema 7. As it was entered at the office: a line drawn from several batches
+  final int? lineNo;
+  final String? unitId;
+  final int? unitFactor;
+  final int? unitPrice;
+  final int? discount;
   const ReturnItem(
       {required this.id,
       required this.returnId,
@@ -28113,7 +29205,12 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
       required this.credit,
       required this.reason,
       required this.declaredCondition,
-      this.approvedCondition});
+      this.approvedCondition,
+      this.lineNo,
+      this.unitId,
+      this.unitFactor,
+      this.unitPrice,
+      this.discount});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -28130,6 +29227,21 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
     map['declared_condition'] = Variable<String>(declaredCondition);
     if (!nullToAbsent || approvedCondition != null) {
       map['approved_condition'] = Variable<String>(approvedCondition);
+    }
+    if (!nullToAbsent || lineNo != null) {
+      map['line_no'] = Variable<int>(lineNo);
+    }
+    if (!nullToAbsent || unitId != null) {
+      map['unit_id'] = Variable<String>(unitId);
+    }
+    if (!nullToAbsent || unitFactor != null) {
+      map['unit_factor'] = Variable<int>(unitFactor);
+    }
+    if (!nullToAbsent || unitPrice != null) {
+      map['unit_price'] = Variable<int>(unitPrice);
+    }
+    if (!nullToAbsent || discount != null) {
+      map['discount'] = Variable<int>(discount);
     }
     return map;
   }
@@ -28150,6 +29262,19 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
       approvedCondition: approvedCondition == null && nullToAbsent
           ? const Value.absent()
           : Value(approvedCondition),
+      lineNo:
+          lineNo == null && nullToAbsent ? const Value.absent() : Value(lineNo),
+      unitId:
+          unitId == null && nullToAbsent ? const Value.absent() : Value(unitId),
+      unitFactor: unitFactor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitFactor),
+      unitPrice: unitPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitPrice),
+      discount: discount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discount),
     );
   }
 
@@ -28169,6 +29294,11 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
           serializer.fromJson<String>(json['declared_condition']),
       approvedCondition:
           serializer.fromJson<String?>(json['approved_condition']),
+      lineNo: serializer.fromJson<int?>(json['line_no']),
+      unitId: serializer.fromJson<String?>(json['unit_id']),
+      unitFactor: serializer.fromJson<int?>(json['unit_factor']),
+      unitPrice: serializer.fromJson<int?>(json['unit_price']),
+      discount: serializer.fromJson<int?>(json['discount']),
     );
   }
   @override
@@ -28185,6 +29315,11 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
       'reason': serializer.toJson<String>(reason),
       'declared_condition': serializer.toJson<String>(declaredCondition),
       'approved_condition': serializer.toJson<String?>(approvedCondition),
+      'line_no': serializer.toJson<int?>(lineNo),
+      'unit_id': serializer.toJson<String?>(unitId),
+      'unit_factor': serializer.toJson<int?>(unitFactor),
+      'unit_price': serializer.toJson<int?>(unitPrice),
+      'discount': serializer.toJson<int?>(discount),
     };
   }
 
@@ -28198,7 +29333,12 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
           int? credit,
           String? reason,
           String? declaredCondition,
-          Value<String?> approvedCondition = const Value.absent()}) =>
+          Value<String?> approvedCondition = const Value.absent(),
+          Value<int?> lineNo = const Value.absent(),
+          Value<String?> unitId = const Value.absent(),
+          Value<int?> unitFactor = const Value.absent(),
+          Value<int?> unitPrice = const Value.absent(),
+          Value<int?> discount = const Value.absent()}) =>
       ReturnItem(
         id: id ?? this.id,
         returnId: returnId ?? this.returnId,
@@ -28213,6 +29353,11 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
         approvedCondition: approvedCondition.present
             ? approvedCondition.value
             : this.approvedCondition,
+        lineNo: lineNo.present ? lineNo.value : this.lineNo,
+        unitId: unitId.present ? unitId.value : this.unitId,
+        unitFactor: unitFactor.present ? unitFactor.value : this.unitFactor,
+        unitPrice: unitPrice.present ? unitPrice.value : this.unitPrice,
+        discount: discount.present ? discount.value : this.discount,
       );
   ReturnItem copyWithCompanion(ReturnItemsCompanion data) {
     return ReturnItem(
@@ -28232,6 +29377,12 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
       approvedCondition: data.approvedCondition.present
           ? data.approvedCondition.value
           : this.approvedCondition,
+      lineNo: data.lineNo.present ? data.lineNo.value : this.lineNo,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      unitFactor:
+          data.unitFactor.present ? data.unitFactor.value : this.unitFactor,
+      unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
+      discount: data.discount.present ? data.discount.value : this.discount,
     );
   }
 
@@ -28247,14 +29398,33 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
           ..write('credit: $credit, ')
           ..write('reason: $reason, ')
           ..write('declaredCondition: $declaredCondition, ')
-          ..write('approvedCondition: $approvedCondition')
+          ..write('approvedCondition: $approvedCondition, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('unitId: $unitId, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('discount: $discount')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, returnId, invoiceItemId, productId,
-      batchId, baseQty, credit, reason, declaredCondition, approvedCondition);
+  int get hashCode => Object.hash(
+      id,
+      returnId,
+      invoiceItemId,
+      productId,
+      batchId,
+      baseQty,
+      credit,
+      reason,
+      declaredCondition,
+      approvedCondition,
+      lineNo,
+      unitId,
+      unitFactor,
+      unitPrice,
+      discount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -28268,7 +29438,12 @@ class ReturnItem extends DataClass implements Insertable<ReturnItem> {
           other.credit == this.credit &&
           other.reason == this.reason &&
           other.declaredCondition == this.declaredCondition &&
-          other.approvedCondition == this.approvedCondition);
+          other.approvedCondition == this.approvedCondition &&
+          other.lineNo == this.lineNo &&
+          other.unitId == this.unitId &&
+          other.unitFactor == this.unitFactor &&
+          other.unitPrice == this.unitPrice &&
+          other.discount == this.discount);
 }
 
 class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
@@ -28282,6 +29457,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
   final Value<String> reason;
   final Value<String> declaredCondition;
   final Value<String?> approvedCondition;
+  final Value<int?> lineNo;
+  final Value<String?> unitId;
+  final Value<int?> unitFactor;
+  final Value<int?> unitPrice;
+  final Value<int?> discount;
   final Value<int> rowid;
   const ReturnItemsCompanion({
     this.id = const Value.absent(),
@@ -28294,6 +29474,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
     this.reason = const Value.absent(),
     this.declaredCondition = const Value.absent(),
     this.approvedCondition = const Value.absent(),
+    this.lineNo = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.unitFactor = const Value.absent(),
+    this.unitPrice = const Value.absent(),
+    this.discount = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReturnItemsCompanion.insert({
@@ -28307,6 +29492,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
     required String reason,
     required String declaredCondition,
     this.approvedCondition = const Value.absent(),
+    this.lineNo = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.unitFactor = const Value.absent(),
+    this.unitPrice = const Value.absent(),
+    this.discount = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         returnId = Value(returnId),
@@ -28327,6 +29517,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
     Expression<String>? reason,
     Expression<String>? declaredCondition,
     Expression<String>? approvedCondition,
+    Expression<int>? lineNo,
+    Expression<String>? unitId,
+    Expression<int>? unitFactor,
+    Expression<int>? unitPrice,
+    Expression<int>? discount,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -28340,6 +29535,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
       if (reason != null) 'reason': reason,
       if (declaredCondition != null) 'declared_condition': declaredCondition,
       if (approvedCondition != null) 'approved_condition': approvedCondition,
+      if (lineNo != null) 'line_no': lineNo,
+      if (unitId != null) 'unit_id': unitId,
+      if (unitFactor != null) 'unit_factor': unitFactor,
+      if (unitPrice != null) 'unit_price': unitPrice,
+      if (discount != null) 'discount': discount,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -28355,6 +29555,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
       Value<String>? reason,
       Value<String>? declaredCondition,
       Value<String?>? approvedCondition,
+      Value<int?>? lineNo,
+      Value<String?>? unitId,
+      Value<int?>? unitFactor,
+      Value<int?>? unitPrice,
+      Value<int?>? discount,
       Value<int>? rowid}) {
     return ReturnItemsCompanion(
       id: id ?? this.id,
@@ -28367,6 +29572,11 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
       reason: reason ?? this.reason,
       declaredCondition: declaredCondition ?? this.declaredCondition,
       approvedCondition: approvedCondition ?? this.approvedCondition,
+      lineNo: lineNo ?? this.lineNo,
+      unitId: unitId ?? this.unitId,
+      unitFactor: unitFactor ?? this.unitFactor,
+      unitPrice: unitPrice ?? this.unitPrice,
+      discount: discount ?? this.discount,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -28404,6 +29614,21 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
     if (approvedCondition.present) {
       map['approved_condition'] = Variable<String>(approvedCondition.value);
     }
+    if (lineNo.present) {
+      map['line_no'] = Variable<int>(lineNo.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (unitFactor.present) {
+      map['unit_factor'] = Variable<int>(unitFactor.value);
+    }
+    if (unitPrice.present) {
+      map['unit_price'] = Variable<int>(unitPrice.value);
+    }
+    if (discount.present) {
+      map['discount'] = Variable<int>(discount.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -28423,6 +29648,1198 @@ class ReturnItemsCompanion extends UpdateCompanion<ReturnItem> {
           ..write('reason: $reason, ')
           ..write('declaredCondition: $declaredCondition, ')
           ..write('approvedCondition: $approvedCondition, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('unitId: $unitId, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitPrice: $unitPrice, ')
+          ..write('discount: $discount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class PurchasePapers extends Table
+    with TableInfo<PurchasePapers, PurchasePaper> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PurchasePapers(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+      'kind', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (kind IN (\'purchase\', \'return\'))');
+  static const VerificationMeta _supplierIdMeta =
+      const VerificationMeta('supplierId');
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+      'supplier_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES suppliers(id)');
+  static const VerificationMeta _warehouseIdMeta =
+      const VerificationMeta('warehouseId');
+  late final GeneratedColumn<String> warehouseId = GeneratedColumn<String>(
+      'warehouse_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES warehouses(id)');
+  static const VerificationMeta _againstMeta =
+      const VerificationMeta('against');
+  late final GeneratedColumn<String> against = GeneratedColumn<String>(
+      'against', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (status IN (\'posted\', \'reversed\'))');
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+      'total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (total >= 0)');
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _issuedAtMeta =
+      const VerificationMeta('issuedAt');
+  late final GeneratedColumn<int> issuedAt = GeneratedColumn<int>(
+      'issued_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _postedAtMeta =
+      const VerificationMeta('postedAt');
+  late final GeneratedColumn<int> postedAt = GeneratedColumn<int>(
+      'posted_at', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [
+        number,
+        kind,
+        supplierId,
+        warehouseId,
+        against,
+        status,
+        total,
+        note,
+        issuedAt,
+        postedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_papers';
+  @override
+  VerificationContext validateIntegrity(Insertable<PurchasePaper> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('number')) {
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+          _supplierIdMeta,
+          supplierId.isAcceptableOrUnknown(
+              data['supplier_id']!, _supplierIdMeta));
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('warehouse_id')) {
+      context.handle(
+          _warehouseIdMeta,
+          warehouseId.isAcceptableOrUnknown(
+              data['warehouse_id']!, _warehouseIdMeta));
+    } else if (isInserting) {
+      context.missing(_warehouseIdMeta);
+    }
+    if (data.containsKey('against')) {
+      context.handle(_againstMeta,
+          against.isAcceptableOrUnknown(data['against']!, _againstMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+          _totalMeta, total.isAcceptableOrUnknown(data['total']!, _totalMeta));
+    } else if (isInserting) {
+      context.missing(_totalMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('issued_at')) {
+      context.handle(_issuedAtMeta,
+          issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta));
+    } else if (isInserting) {
+      context.missing(_issuedAtMeta);
+    }
+    if (data.containsKey('posted_at')) {
+      context.handle(_postedAtMeta,
+          postedAt.isAcceptableOrUnknown(data['posted_at']!, _postedAtMeta));
+    } else if (isInserting) {
+      context.missing(_postedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {number};
+  @override
+  PurchasePaper map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchasePaper(
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      supplierId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}supplier_id'])!,
+      warehouseId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}warehouse_id'])!,
+      against: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}against']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      total: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      issuedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}issued_at'])!,
+      postedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}posted_at'])!,
+    );
+  }
+
+  @override
+  PurchasePapers createAlias(String alias) {
+    return PurchasePapers(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PurchasePaper extends DataClass implements Insertable<PurchasePaper> {
+  final String number;
+  final String kind;
+  final String supplierId;
+  final String warehouseId;
+
+  /// The receipt that goods were returned against.
+  final String? against;
+  final String status;
+  final int total;
+  final String? note;
+  final int issuedAt;
+  final int postedAt;
+  const PurchasePaper(
+      {required this.number,
+      required this.kind,
+      required this.supplierId,
+      required this.warehouseId,
+      this.against,
+      required this.status,
+      required this.total,
+      this.note,
+      required this.issuedAt,
+      required this.postedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['number'] = Variable<String>(number);
+    map['kind'] = Variable<String>(kind);
+    map['supplier_id'] = Variable<String>(supplierId);
+    map['warehouse_id'] = Variable<String>(warehouseId);
+    if (!nullToAbsent || against != null) {
+      map['against'] = Variable<String>(against);
+    }
+    map['status'] = Variable<String>(status);
+    map['total'] = Variable<int>(total);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['issued_at'] = Variable<int>(issuedAt);
+    map['posted_at'] = Variable<int>(postedAt);
+    return map;
+  }
+
+  PurchasePapersCompanion toCompanion(bool nullToAbsent) {
+    return PurchasePapersCompanion(
+      number: Value(number),
+      kind: Value(kind),
+      supplierId: Value(supplierId),
+      warehouseId: Value(warehouseId),
+      against: against == null && nullToAbsent
+          ? const Value.absent()
+          : Value(against),
+      status: Value(status),
+      total: Value(total),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      issuedAt: Value(issuedAt),
+      postedAt: Value(postedAt),
+    );
+  }
+
+  factory PurchasePaper.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchasePaper(
+      number: serializer.fromJson<String>(json['number']),
+      kind: serializer.fromJson<String>(json['kind']),
+      supplierId: serializer.fromJson<String>(json['supplier_id']),
+      warehouseId: serializer.fromJson<String>(json['warehouse_id']),
+      against: serializer.fromJson<String?>(json['against']),
+      status: serializer.fromJson<String>(json['status']),
+      total: serializer.fromJson<int>(json['total']),
+      note: serializer.fromJson<String?>(json['note']),
+      issuedAt: serializer.fromJson<int>(json['issued_at']),
+      postedAt: serializer.fromJson<int>(json['posted_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'number': serializer.toJson<String>(number),
+      'kind': serializer.toJson<String>(kind),
+      'supplier_id': serializer.toJson<String>(supplierId),
+      'warehouse_id': serializer.toJson<String>(warehouseId),
+      'against': serializer.toJson<String?>(against),
+      'status': serializer.toJson<String>(status),
+      'total': serializer.toJson<int>(total),
+      'note': serializer.toJson<String?>(note),
+      'issued_at': serializer.toJson<int>(issuedAt),
+      'posted_at': serializer.toJson<int>(postedAt),
+    };
+  }
+
+  PurchasePaper copyWith(
+          {String? number,
+          String? kind,
+          String? supplierId,
+          String? warehouseId,
+          Value<String?> against = const Value.absent(),
+          String? status,
+          int? total,
+          Value<String?> note = const Value.absent(),
+          int? issuedAt,
+          int? postedAt}) =>
+      PurchasePaper(
+        number: number ?? this.number,
+        kind: kind ?? this.kind,
+        supplierId: supplierId ?? this.supplierId,
+        warehouseId: warehouseId ?? this.warehouseId,
+        against: against.present ? against.value : this.against,
+        status: status ?? this.status,
+        total: total ?? this.total,
+        note: note.present ? note.value : this.note,
+        issuedAt: issuedAt ?? this.issuedAt,
+        postedAt: postedAt ?? this.postedAt,
+      );
+  PurchasePaper copyWithCompanion(PurchasePapersCompanion data) {
+    return PurchasePaper(
+      number: data.number.present ? data.number.value : this.number,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      supplierId:
+          data.supplierId.present ? data.supplierId.value : this.supplierId,
+      warehouseId:
+          data.warehouseId.present ? data.warehouseId.value : this.warehouseId,
+      against: data.against.present ? data.against.value : this.against,
+      status: data.status.present ? data.status.value : this.status,
+      total: data.total.present ? data.total.value : this.total,
+      note: data.note.present ? data.note.value : this.note,
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      postedAt: data.postedAt.present ? data.postedAt.value : this.postedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasePaper(')
+          ..write('number: $number, ')
+          ..write('kind: $kind, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('against: $against, ')
+          ..write('status: $status, ')
+          ..write('total: $total, ')
+          ..write('note: $note, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('postedAt: $postedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(number, kind, supplierId, warehouseId,
+      against, status, total, note, issuedAt, postedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchasePaper &&
+          other.number == this.number &&
+          other.kind == this.kind &&
+          other.supplierId == this.supplierId &&
+          other.warehouseId == this.warehouseId &&
+          other.against == this.against &&
+          other.status == this.status &&
+          other.total == this.total &&
+          other.note == this.note &&
+          other.issuedAt == this.issuedAt &&
+          other.postedAt == this.postedAt);
+}
+
+class PurchasePapersCompanion extends UpdateCompanion<PurchasePaper> {
+  final Value<String> number;
+  final Value<String> kind;
+  final Value<String> supplierId;
+  final Value<String> warehouseId;
+  final Value<String?> against;
+  final Value<String> status;
+  final Value<int> total;
+  final Value<String?> note;
+  final Value<int> issuedAt;
+  final Value<int> postedAt;
+  final Value<int> rowid;
+  const PurchasePapersCompanion({
+    this.number = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.warehouseId = const Value.absent(),
+    this.against = const Value.absent(),
+    this.status = const Value.absent(),
+    this.total = const Value.absent(),
+    this.note = const Value.absent(),
+    this.issuedAt = const Value.absent(),
+    this.postedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchasePapersCompanion.insert({
+    required String number,
+    required String kind,
+    required String supplierId,
+    required String warehouseId,
+    this.against = const Value.absent(),
+    required String status,
+    required int total,
+    this.note = const Value.absent(),
+    required int issuedAt,
+    required int postedAt,
+    this.rowid = const Value.absent(),
+  })  : number = Value(number),
+        kind = Value(kind),
+        supplierId = Value(supplierId),
+        warehouseId = Value(warehouseId),
+        status = Value(status),
+        total = Value(total),
+        issuedAt = Value(issuedAt),
+        postedAt = Value(postedAt);
+  static Insertable<PurchasePaper> custom({
+    Expression<String>? number,
+    Expression<String>? kind,
+    Expression<String>? supplierId,
+    Expression<String>? warehouseId,
+    Expression<String>? against,
+    Expression<String>? status,
+    Expression<int>? total,
+    Expression<String>? note,
+    Expression<int>? issuedAt,
+    Expression<int>? postedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (number != null) 'number': number,
+      if (kind != null) 'kind': kind,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (warehouseId != null) 'warehouse_id': warehouseId,
+      if (against != null) 'against': against,
+      if (status != null) 'status': status,
+      if (total != null) 'total': total,
+      if (note != null) 'note': note,
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (postedAt != null) 'posted_at': postedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchasePapersCompanion copyWith(
+      {Value<String>? number,
+      Value<String>? kind,
+      Value<String>? supplierId,
+      Value<String>? warehouseId,
+      Value<String?>? against,
+      Value<String>? status,
+      Value<int>? total,
+      Value<String?>? note,
+      Value<int>? issuedAt,
+      Value<int>? postedAt,
+      Value<int>? rowid}) {
+    return PurchasePapersCompanion(
+      number: number ?? this.number,
+      kind: kind ?? this.kind,
+      supplierId: supplierId ?? this.supplierId,
+      warehouseId: warehouseId ?? this.warehouseId,
+      against: against ?? this.against,
+      status: status ?? this.status,
+      total: total ?? this.total,
+      note: note ?? this.note,
+      issuedAt: issuedAt ?? this.issuedAt,
+      postedAt: postedAt ?? this.postedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (warehouseId.present) {
+      map['warehouse_id'] = Variable<String>(warehouseId.value);
+    }
+    if (against.present) {
+      map['against'] = Variable<String>(against.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<int>(issuedAt.value);
+    }
+    if (postedAt.present) {
+      map['posted_at'] = Variable<int>(postedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasePapersCompanion(')
+          ..write('number: $number, ')
+          ..write('kind: $kind, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('warehouseId: $warehouseId, ')
+          ..write('against: $against, ')
+          ..write('status: $status, ')
+          ..write('total: $total, ')
+          ..write('note: $note, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('postedAt: $postedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class PurchasePaperItems extends Table
+    with TableInfo<PurchasePaperItems, PurchasePaperItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PurchasePaperItems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  late final GeneratedColumn<String> number = GeneratedColumn<String>(
+      'number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES purchase_papers(number)');
+  static const VerificationMeta _lineNoMeta = const VerificationMeta('lineNo');
+  late final GeneratedColumn<int> lineNo = GeneratedColumn<int>(
+      'line_no', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+      'product_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES products(id)');
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+      'unit_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES units(id)');
+  static const VerificationMeta _unitFactorMeta =
+      const VerificationMeta('unitFactor');
+  late final GeneratedColumn<int> unitFactor = GeneratedColumn<int>(
+      'unit_factor', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (unit_factor > 0)');
+  static const VerificationMeta _unitQtyMeta =
+      const VerificationMeta('unitQty');
+  late final GeneratedColumn<int> unitQty = GeneratedColumn<int>(
+      'unit_qty', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (unit_qty > 0)');
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+      'price', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (price >= 0)');
+  static const VerificationMeta _discountMeta =
+      const VerificationMeta('discount');
+  late final GeneratedColumn<int> discount = GeneratedColumn<int>(
+      'discount', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (discount >= 0)');
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+      'total', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _conditionMeta =
+      const VerificationMeta('condition');
+  late final GeneratedColumn<String> condition = GeneratedColumn<String>(
+      'condition', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL CHECK (condition IN (\'sellable\', \'damaged\', \'expired\'))');
+  static const VerificationMeta _batchNoMeta =
+      const VerificationMeta('batchNo');
+  late final GeneratedColumn<String> batchNo = GeneratedColumn<String>(
+      'batch_no', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _expiryDateMeta =
+      const VerificationMeta('expiryDate');
+  late final GeneratedColumn<String> expiryDate = GeneratedColumn<String>(
+      'expiry_date', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        number,
+        lineNo,
+        productId,
+        unitId,
+        unitFactor,
+        unitQty,
+        price,
+        discount,
+        total,
+        condition,
+        batchNo,
+        expiryDate
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_paper_items';
+  @override
+  VerificationContext validateIntegrity(Insertable<PurchasePaperItem> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(_numberMeta,
+          number.isAcceptableOrUnknown(data['number']!, _numberMeta));
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('line_no')) {
+      context.handle(_lineNoMeta,
+          lineNo.isAcceptableOrUnknown(data['line_no']!, _lineNoMeta));
+    } else if (isInserting) {
+      context.missing(_lineNoMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(_unitIdMeta,
+          unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta));
+    } else if (isInserting) {
+      context.missing(_unitIdMeta);
+    }
+    if (data.containsKey('unit_factor')) {
+      context.handle(
+          _unitFactorMeta,
+          unitFactor.isAcceptableOrUnknown(
+              data['unit_factor']!, _unitFactorMeta));
+    } else if (isInserting) {
+      context.missing(_unitFactorMeta);
+    }
+    if (data.containsKey('unit_qty')) {
+      context.handle(_unitQtyMeta,
+          unitQty.isAcceptableOrUnknown(data['unit_qty']!, _unitQtyMeta));
+    } else if (isInserting) {
+      context.missing(_unitQtyMeta);
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+          _priceMeta, price.isAcceptableOrUnknown(data['price']!, _priceMeta));
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('discount')) {
+      context.handle(_discountMeta,
+          discount.isAcceptableOrUnknown(data['discount']!, _discountMeta));
+    } else if (isInserting) {
+      context.missing(_discountMeta);
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+          _totalMeta, total.isAcceptableOrUnknown(data['total']!, _totalMeta));
+    } else if (isInserting) {
+      context.missing(_totalMeta);
+    }
+    if (data.containsKey('condition')) {
+      context.handle(_conditionMeta,
+          condition.isAcceptableOrUnknown(data['condition']!, _conditionMeta));
+    } else if (isInserting) {
+      context.missing(_conditionMeta);
+    }
+    if (data.containsKey('batch_no')) {
+      context.handle(_batchNoMeta,
+          batchNo.isAcceptableOrUnknown(data['batch_no']!, _batchNoMeta));
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+          _expiryDateMeta,
+          expiryDate.isAcceptableOrUnknown(
+              data['expiry_date']!, _expiryDateMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {number, lineNo},
+      ];
+  @override
+  PurchasePaperItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchasePaperItem(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      number: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}number'])!,
+      lineNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}line_no'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      unitId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit_id'])!,
+      unitFactor: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_factor'])!,
+      unitQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_qty'])!,
+      price: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}price'])!,
+      discount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}discount'])!,
+      total: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total'])!,
+      condition: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}condition'])!,
+      batchNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_no']),
+      expiryDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}expiry_date']),
+    );
+  }
+
+  @override
+  PurchasePaperItems createAlias(String alias) {
+    return PurchasePaperItems(attachedDatabase, alias);
+  }
+
+  @override
+  bool get isStrict => true;
+  @override
+  List<String> get customConstraints => const ['UNIQUE(number, line_no)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PurchasePaperItem extends DataClass
+    implements Insertable<PurchasePaperItem> {
+  final String id;
+  final String number;
+  final int lineNo;
+  final String productId;
+  final String unitId;
+  final int unitFactor;
+  final int unitQty;
+  final int price;
+  final int discount;
+  final int total;
+  final String condition;
+  final String? batchNo;
+  final String? expiryDate;
+  const PurchasePaperItem(
+      {required this.id,
+      required this.number,
+      required this.lineNo,
+      required this.productId,
+      required this.unitId,
+      required this.unitFactor,
+      required this.unitQty,
+      required this.price,
+      required this.discount,
+      required this.total,
+      required this.condition,
+      this.batchNo,
+      this.expiryDate});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['number'] = Variable<String>(number);
+    map['line_no'] = Variable<int>(lineNo);
+    map['product_id'] = Variable<String>(productId);
+    map['unit_id'] = Variable<String>(unitId);
+    map['unit_factor'] = Variable<int>(unitFactor);
+    map['unit_qty'] = Variable<int>(unitQty);
+    map['price'] = Variable<int>(price);
+    map['discount'] = Variable<int>(discount);
+    map['total'] = Variable<int>(total);
+    map['condition'] = Variable<String>(condition);
+    if (!nullToAbsent || batchNo != null) {
+      map['batch_no'] = Variable<String>(batchNo);
+    }
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<String>(expiryDate);
+    }
+    return map;
+  }
+
+  PurchasePaperItemsCompanion toCompanion(bool nullToAbsent) {
+    return PurchasePaperItemsCompanion(
+      id: Value(id),
+      number: Value(number),
+      lineNo: Value(lineNo),
+      productId: Value(productId),
+      unitId: Value(unitId),
+      unitFactor: Value(unitFactor),
+      unitQty: Value(unitQty),
+      price: Value(price),
+      discount: Value(discount),
+      total: Value(total),
+      condition: Value(condition),
+      batchNo: batchNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchNo),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
+    );
+  }
+
+  factory PurchasePaperItem.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchasePaperItem(
+      id: serializer.fromJson<String>(json['id']),
+      number: serializer.fromJson<String>(json['number']),
+      lineNo: serializer.fromJson<int>(json['line_no']),
+      productId: serializer.fromJson<String>(json['product_id']),
+      unitId: serializer.fromJson<String>(json['unit_id']),
+      unitFactor: serializer.fromJson<int>(json['unit_factor']),
+      unitQty: serializer.fromJson<int>(json['unit_qty']),
+      price: serializer.fromJson<int>(json['price']),
+      discount: serializer.fromJson<int>(json['discount']),
+      total: serializer.fromJson<int>(json['total']),
+      condition: serializer.fromJson<String>(json['condition']),
+      batchNo: serializer.fromJson<String?>(json['batch_no']),
+      expiryDate: serializer.fromJson<String?>(json['expiry_date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'number': serializer.toJson<String>(number),
+      'line_no': serializer.toJson<int>(lineNo),
+      'product_id': serializer.toJson<String>(productId),
+      'unit_id': serializer.toJson<String>(unitId),
+      'unit_factor': serializer.toJson<int>(unitFactor),
+      'unit_qty': serializer.toJson<int>(unitQty),
+      'price': serializer.toJson<int>(price),
+      'discount': serializer.toJson<int>(discount),
+      'total': serializer.toJson<int>(total),
+      'condition': serializer.toJson<String>(condition),
+      'batch_no': serializer.toJson<String?>(batchNo),
+      'expiry_date': serializer.toJson<String?>(expiryDate),
+    };
+  }
+
+  PurchasePaperItem copyWith(
+          {String? id,
+          String? number,
+          int? lineNo,
+          String? productId,
+          String? unitId,
+          int? unitFactor,
+          int? unitQty,
+          int? price,
+          int? discount,
+          int? total,
+          String? condition,
+          Value<String?> batchNo = const Value.absent(),
+          Value<String?> expiryDate = const Value.absent()}) =>
+      PurchasePaperItem(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        lineNo: lineNo ?? this.lineNo,
+        productId: productId ?? this.productId,
+        unitId: unitId ?? this.unitId,
+        unitFactor: unitFactor ?? this.unitFactor,
+        unitQty: unitQty ?? this.unitQty,
+        price: price ?? this.price,
+        discount: discount ?? this.discount,
+        total: total ?? this.total,
+        condition: condition ?? this.condition,
+        batchNo: batchNo.present ? batchNo.value : this.batchNo,
+        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+      );
+  PurchasePaperItem copyWithCompanion(PurchasePaperItemsCompanion data) {
+    return PurchasePaperItem(
+      id: data.id.present ? data.id.value : this.id,
+      number: data.number.present ? data.number.value : this.number,
+      lineNo: data.lineNo.present ? data.lineNo.value : this.lineNo,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      unitFactor:
+          data.unitFactor.present ? data.unitFactor.value : this.unitFactor,
+      unitQty: data.unitQty.present ? data.unitQty.value : this.unitQty,
+      price: data.price.present ? data.price.value : this.price,
+      discount: data.discount.present ? data.discount.value : this.discount,
+      total: data.total.present ? data.total.value : this.total,
+      condition: data.condition.present ? data.condition.value : this.condition,
+      batchNo: data.batchNo.present ? data.batchNo.value : this.batchNo,
+      expiryDate:
+          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasePaperItem(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('productId: $productId, ')
+          ..write('unitId: $unitId, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitQty: $unitQty, ')
+          ..write('price: $price, ')
+          ..write('discount: $discount, ')
+          ..write('total: $total, ')
+          ..write('condition: $condition, ')
+          ..write('batchNo: $batchNo, ')
+          ..write('expiryDate: $expiryDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      number,
+      lineNo,
+      productId,
+      unitId,
+      unitFactor,
+      unitQty,
+      price,
+      discount,
+      total,
+      condition,
+      batchNo,
+      expiryDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchasePaperItem &&
+          other.id == this.id &&
+          other.number == this.number &&
+          other.lineNo == this.lineNo &&
+          other.productId == this.productId &&
+          other.unitId == this.unitId &&
+          other.unitFactor == this.unitFactor &&
+          other.unitQty == this.unitQty &&
+          other.price == this.price &&
+          other.discount == this.discount &&
+          other.total == this.total &&
+          other.condition == this.condition &&
+          other.batchNo == this.batchNo &&
+          other.expiryDate == this.expiryDate);
+}
+
+class PurchasePaperItemsCompanion extends UpdateCompanion<PurchasePaperItem> {
+  final Value<String> id;
+  final Value<String> number;
+  final Value<int> lineNo;
+  final Value<String> productId;
+  final Value<String> unitId;
+  final Value<int> unitFactor;
+  final Value<int> unitQty;
+  final Value<int> price;
+  final Value<int> discount;
+  final Value<int> total;
+  final Value<String> condition;
+  final Value<String?> batchNo;
+  final Value<String?> expiryDate;
+  final Value<int> rowid;
+  const PurchasePaperItemsCompanion({
+    this.id = const Value.absent(),
+    this.number = const Value.absent(),
+    this.lineNo = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.unitFactor = const Value.absent(),
+    this.unitQty = const Value.absent(),
+    this.price = const Value.absent(),
+    this.discount = const Value.absent(),
+    this.total = const Value.absent(),
+    this.condition = const Value.absent(),
+    this.batchNo = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchasePaperItemsCompanion.insert({
+    required String id,
+    required String number,
+    required int lineNo,
+    required String productId,
+    required String unitId,
+    required int unitFactor,
+    required int unitQty,
+    required int price,
+    required int discount,
+    required int total,
+    required String condition,
+    this.batchNo = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        number = Value(number),
+        lineNo = Value(lineNo),
+        productId = Value(productId),
+        unitId = Value(unitId),
+        unitFactor = Value(unitFactor),
+        unitQty = Value(unitQty),
+        price = Value(price),
+        discount = Value(discount),
+        total = Value(total),
+        condition = Value(condition);
+  static Insertable<PurchasePaperItem> custom({
+    Expression<String>? id,
+    Expression<String>? number,
+    Expression<int>? lineNo,
+    Expression<String>? productId,
+    Expression<String>? unitId,
+    Expression<int>? unitFactor,
+    Expression<int>? unitQty,
+    Expression<int>? price,
+    Expression<int>? discount,
+    Expression<int>? total,
+    Expression<String>? condition,
+    Expression<String>? batchNo,
+    Expression<String>? expiryDate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (number != null) 'number': number,
+      if (lineNo != null) 'line_no': lineNo,
+      if (productId != null) 'product_id': productId,
+      if (unitId != null) 'unit_id': unitId,
+      if (unitFactor != null) 'unit_factor': unitFactor,
+      if (unitQty != null) 'unit_qty': unitQty,
+      if (price != null) 'price': price,
+      if (discount != null) 'discount': discount,
+      if (total != null) 'total': total,
+      if (condition != null) 'condition': condition,
+      if (batchNo != null) 'batch_no': batchNo,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchasePaperItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? number,
+      Value<int>? lineNo,
+      Value<String>? productId,
+      Value<String>? unitId,
+      Value<int>? unitFactor,
+      Value<int>? unitQty,
+      Value<int>? price,
+      Value<int>? discount,
+      Value<int>? total,
+      Value<String>? condition,
+      Value<String?>? batchNo,
+      Value<String?>? expiryDate,
+      Value<int>? rowid}) {
+    return PurchasePaperItemsCompanion(
+      id: id ?? this.id,
+      number: number ?? this.number,
+      lineNo: lineNo ?? this.lineNo,
+      productId: productId ?? this.productId,
+      unitId: unitId ?? this.unitId,
+      unitFactor: unitFactor ?? this.unitFactor,
+      unitQty: unitQty ?? this.unitQty,
+      price: price ?? this.price,
+      discount: discount ?? this.discount,
+      total: total ?? this.total,
+      condition: condition ?? this.condition,
+      batchNo: batchNo ?? this.batchNo,
+      expiryDate: expiryDate ?? this.expiryDate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<String>(number.value);
+    }
+    if (lineNo.present) {
+      map['line_no'] = Variable<int>(lineNo.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (unitFactor.present) {
+      map['unit_factor'] = Variable<int>(unitFactor.value);
+    }
+    if (unitQty.present) {
+      map['unit_qty'] = Variable<int>(unitQty.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (discount.present) {
+      map['discount'] = Variable<int>(discount.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (condition.present) {
+      map['condition'] = Variable<String>(condition.value);
+    }
+    if (batchNo.present) {
+      map['batch_no'] = Variable<String>(batchNo.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<String>(expiryDate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasePaperItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('number: $number, ')
+          ..write('lineNo: $lineNo, ')
+          ..write('productId: $productId, ')
+          ..write('unitId: $unitId, ')
+          ..write('unitFactor: $unitFactor, ')
+          ..write('unitQty: $unitQty, ')
+          ..write('price: $price, ')
+          ..write('discount: $discount, ')
+          ..write('total: $total, ')
+          ..write('condition: $condition, ')
+          ..write('batchNo: $batchNo, ')
+          ..write('expiryDate: $expiryDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -33155,6 +35572,9 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
   late final Trigger trgOperationNoDelete = Trigger(
       'CREATE TRIGGER trg_operation_no_delete BEFORE DELETE ON sync_operations BEGIN SELECT RAISE (ABORT, \'submitted_operation_is_immutable\');END',
       'trg_operation_no_delete');
+  late final OfficeEntries officeEntries = OfficeEntries(this);
+  late final Index ixOfficeEntriesState = Index('ix_office_entries_state',
+      'CREATE INDEX ix_office_entries_state ON office_entries (state, device_seq)');
   late final SyncAttachments syncAttachments = SyncAttachments(this);
   late final SyncCursors syncCursors = SyncCursors(this);
   late final SyncErrors syncErrors = SyncErrors(this);
@@ -33199,6 +35619,11 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
   late final CustomerVisits customerVisits = CustomerVisits(this);
   late final Returns returns = Returns(this);
   late final ReturnItems returnItems = ReturnItems(this);
+  late final PurchasePapers purchasePapers = PurchasePapers(this);
+  late final Index ixPurchasePapersSupplier = Index(
+      'ix_purchase_papers_supplier',
+      'CREATE INDEX ix_purchase_papers_supplier ON purchase_papers (supplier_id)');
+  late final PurchasePaperItems purchasePaperItems = PurchasePaperItems(this);
   late final DailySettlements dailySettlements = DailySettlements(this);
   late final Index uxSettlementTrip = Index('ux_settlement_trip',
       'CREATE UNIQUE INDEX ux_settlement_trip ON daily_settlements (trip_id) WHERE status <> \'rejected\'');
@@ -33281,6 +35706,8 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
         syncOperations,
         trgOperationImmutable,
         trgOperationNoDelete,
+        officeEntries,
+        ixOfficeEntriesState,
         syncAttachments,
         syncCursors,
         syncErrors,
@@ -33311,6 +35738,9 @@ abstract class _$DesktopDatabase extends GeneratedDatabase {
         customerVisits,
         returns,
         returnItems,
+        purchasePapers,
+        ixPurchasePapersSupplier,
+        purchasePaperItems,
         dailySettlements,
         uxSettlementTrip,
         settlementItems,
@@ -34296,6 +36726,9 @@ typedef $UsersCreateCompanionBuilder = UsersCompanion Function({
   Value<int?> lockedUntil,
   required int createdAt,
   required int updatedAt,
+  Value<String?> permissions,
+  Value<String> signsInFrom,
+  Value<int> entriesWait,
   Value<int> rowid,
 });
 typedef $UsersUpdateCompanionBuilder = UsersCompanion Function({
@@ -34309,6 +36742,9 @@ typedef $UsersUpdateCompanionBuilder = UsersCompanion Function({
   Value<int?> lockedUntil,
   Value<int> createdAt,
   Value<int> updatedAt,
+  Value<String?> permissions,
+  Value<String> signsInFrom,
+  Value<int> entriesWait,
   Value<int> rowid,
 });
 
@@ -34337,6 +36773,9 @@ class $UsersTableManager extends RootTableManager<
             Value<int?> lockedUntil = const Value.absent(),
             Value<int> createdAt = const Value.absent(),
             Value<int> updatedAt = const Value.absent(),
+            Value<String?> permissions = const Value.absent(),
+            Value<String> signsInFrom = const Value.absent(),
+            Value<int> entriesWait = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               UsersCompanion(
@@ -34350,6 +36789,9 @@ class $UsersTableManager extends RootTableManager<
             lockedUntil: lockedUntil,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            permissions: permissions,
+            signsInFrom: signsInFrom,
+            entriesWait: entriesWait,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -34363,6 +36805,9 @@ class $UsersTableManager extends RootTableManager<
             Value<int?> lockedUntil = const Value.absent(),
             required int createdAt,
             required int updatedAt,
+            Value<String?> permissions = const Value.absent(),
+            Value<String> signsInFrom = const Value.absent(),
+            Value<int> entriesWait = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               UsersCompanion.insert(
@@ -34376,6 +36821,9 @@ class $UsersTableManager extends RootTableManager<
             lockedUntil: lockedUntil,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            permissions: permissions,
+            signsInFrom: signsInFrom,
+            entriesWait: entriesWait,
             rowid: rowid,
           ),
         ));
@@ -34425,6 +36873,21 @@ class $UsersFilterComposer extends FilterComposer<_$DesktopDatabase, Users> {
 
   ColumnFilters<int> get updatedAt => $state.composableBuilder(
       column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get permissions => $state.composableBuilder(
+      column: $state.table.permissions,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get signsInFrom => $state.composableBuilder(
+      column: $state.table.signsInFrom,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get entriesWait => $state.composableBuilder(
+      column: $state.table.entriesWait,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -34664,6 +37127,21 @@ class $UsersOrderingComposer
 
   ColumnOrderings<int> get updatedAt => $state.composableBuilder(
       column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get permissions => $state.composableBuilder(
+      column: $state.table.permissions,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get signsInFrom => $state.composableBuilder(
+      column: $state.table.signsInFrom,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get entriesWait => $state.composableBuilder(
+      column: $state.table.entriesWait,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
@@ -35102,6 +37580,32 @@ class $UnitsFilterComposer extends FilterComposer<_$DesktopDatabase, Units> {
                 $state.db.salesInvoiceItems, joinBuilder, parentComposers)));
     return f(composer);
   }
+
+  ComposableFilter returnItemsRefs(
+      ComposableFilter Function($ReturnItemsFilterComposer f) f) {
+    final $ReturnItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.returnItems,
+        getReferencedColumn: (t) => t.unitId,
+        builder: (joinBuilder, parentComposers) => $ReturnItemsFilterComposer(
+            ComposerState($state.db, $state.db.returnItems, joinBuilder,
+                parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter purchasePaperItemsRefs(
+      ComposableFilter Function($PurchasePaperItemsFilterComposer f) f) {
+    final $PurchasePaperItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.purchasePaperItems,
+        getReferencedColumn: (t) => t.unitId,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePaperItemsFilterComposer(ComposerState($state.db,
+                $state.db.purchasePaperItems, joinBuilder, parentComposers)));
+    return f(composer);
+  }
 }
 
 class $UnitsOrderingComposer
@@ -35511,6 +38015,19 @@ class $ProductsFilterComposer
         builder: (joinBuilder, parentComposers) => $ReturnItemsFilterComposer(
             ComposerState($state.db, $state.db.returnItems, joinBuilder,
                 parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter purchasePaperItemsRefs(
+      ComposableFilter Function($PurchasePaperItemsFilterComposer f) f) {
+    final $PurchasePaperItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.purchasePaperItems,
+        getReferencedColumn: (t) => t.productId,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePaperItemsFilterComposer(ComposerState($state.db,
+                $state.db.purchasePaperItems, joinBuilder, parentComposers)));
     return f(composer);
   }
 
@@ -36543,6 +39060,32 @@ class $WarehousesFilterComposer
                 parentComposers)));
     return f(composer);
   }
+
+  ComposableFilter returnsRefs(
+      ComposableFilter Function($ReturnsFilterComposer f) f) {
+    final $ReturnsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.returns,
+        getReferencedColumn: (t) => t.warehouseId,
+        builder: (joinBuilder, parentComposers) => $ReturnsFilterComposer(
+            ComposerState(
+                $state.db, $state.db.returns, joinBuilder, parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter purchasePapersRefs(
+      ComposableFilter Function($PurchasePapersFilterComposer f) f) {
+    final $PurchasePapersFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.purchasePapers,
+        getReferencedColumn: (t) => t.warehouseId,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePapersFilterComposer(ComposerState($state.db,
+                $state.db.purchasePapers, joinBuilder, parentComposers)));
+    return f(composer);
+  }
 }
 
 class $WarehousesOrderingComposer
@@ -36848,6 +39391,19 @@ class $SuppliersFilterComposer
         builder: (joinBuilder, parentComposers) => $VouchersFilterComposer(
             ComposerState(
                 $state.db, $state.db.vouchers, joinBuilder, parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter purchasePapersRefs(
+      ComposableFilter Function($PurchasePapersFilterComposer f) f) {
+    final $PurchasePapersFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.purchasePapers,
+        getReferencedColumn: (t) => t.supplierId,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePapersFilterComposer(ComposerState($state.db,
+                $state.db.purchasePapers, joinBuilder, parentComposers)));
     return f(composer);
   }
 }
@@ -42434,6 +44990,292 @@ class $SyncOperationsOrderingComposer
   }
 }
 
+typedef $OfficeEntriesCreateCompanionBuilder = OfficeEntriesCompanion Function({
+  required String opId,
+  required String deviceId,
+  required String userId,
+  required int deviceSeq,
+  required String type,
+  required int schemaVersion,
+  required int deviceCreatedAt,
+  Value<int?> receivedAt,
+  required String payload,
+  required String payloadSha256,
+  Value<Uint8List?> signature,
+  required String state,
+  Value<String?> code,
+  Value<String?> reason,
+  Value<String?> about,
+  Value<int> rowid,
+});
+typedef $OfficeEntriesUpdateCompanionBuilder = OfficeEntriesCompanion Function({
+  Value<String> opId,
+  Value<String> deviceId,
+  Value<String> userId,
+  Value<int> deviceSeq,
+  Value<String> type,
+  Value<int> schemaVersion,
+  Value<int> deviceCreatedAt,
+  Value<int?> receivedAt,
+  Value<String> payload,
+  Value<String> payloadSha256,
+  Value<Uint8List?> signature,
+  Value<String> state,
+  Value<String?> code,
+  Value<String?> reason,
+  Value<String?> about,
+  Value<int> rowid,
+});
+
+class $OfficeEntriesTableManager extends RootTableManager<
+    _$DesktopDatabase,
+    OfficeEntries,
+    OfficeEntry,
+    $OfficeEntriesFilterComposer,
+    $OfficeEntriesOrderingComposer,
+    $OfficeEntriesCreateCompanionBuilder,
+    $OfficeEntriesUpdateCompanionBuilder> {
+  $OfficeEntriesTableManager(_$DesktopDatabase db, OfficeEntries table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $OfficeEntriesFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $OfficeEntriesOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> opId = const Value.absent(),
+            Value<String> deviceId = const Value.absent(),
+            Value<String> userId = const Value.absent(),
+            Value<int> deviceSeq = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<int> schemaVersion = const Value.absent(),
+            Value<int> deviceCreatedAt = const Value.absent(),
+            Value<int?> receivedAt = const Value.absent(),
+            Value<String> payload = const Value.absent(),
+            Value<String> payloadSha256 = const Value.absent(),
+            Value<Uint8List?> signature = const Value.absent(),
+            Value<String> state = const Value.absent(),
+            Value<String?> code = const Value.absent(),
+            Value<String?> reason = const Value.absent(),
+            Value<String?> about = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OfficeEntriesCompanion(
+            opId: opId,
+            deviceId: deviceId,
+            userId: userId,
+            deviceSeq: deviceSeq,
+            type: type,
+            schemaVersion: schemaVersion,
+            deviceCreatedAt: deviceCreatedAt,
+            receivedAt: receivedAt,
+            payload: payload,
+            payloadSha256: payloadSha256,
+            signature: signature,
+            state: state,
+            code: code,
+            reason: reason,
+            about: about,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String opId,
+            required String deviceId,
+            required String userId,
+            required int deviceSeq,
+            required String type,
+            required int schemaVersion,
+            required int deviceCreatedAt,
+            Value<int?> receivedAt = const Value.absent(),
+            required String payload,
+            required String payloadSha256,
+            Value<Uint8List?> signature = const Value.absent(),
+            required String state,
+            Value<String?> code = const Value.absent(),
+            Value<String?> reason = const Value.absent(),
+            Value<String?> about = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OfficeEntriesCompanion.insert(
+            opId: opId,
+            deviceId: deviceId,
+            userId: userId,
+            deviceSeq: deviceSeq,
+            type: type,
+            schemaVersion: schemaVersion,
+            deviceCreatedAt: deviceCreatedAt,
+            receivedAt: receivedAt,
+            payload: payload,
+            payloadSha256: payloadSha256,
+            signature: signature,
+            state: state,
+            code: code,
+            reason: reason,
+            about: about,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $OfficeEntriesFilterComposer
+    extends FilterComposer<_$DesktopDatabase, OfficeEntries> {
+  $OfficeEntriesFilterComposer(super.$state);
+  ColumnFilters<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get deviceId => $state.composableBuilder(
+      column: $state.table.deviceId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get userId => $state.composableBuilder(
+      column: $state.table.userId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get deviceSeq => $state.composableBuilder(
+      column: $state.table.deviceSeq,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get schemaVersion => $state.composableBuilder(
+      column: $state.table.schemaVersion,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get deviceCreatedAt => $state.composableBuilder(
+      column: $state.table.deviceCreatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get receivedAt => $state.composableBuilder(
+      column: $state.table.receivedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get payload => $state.composableBuilder(
+      column: $state.table.payload,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get payloadSha256 => $state.composableBuilder(
+      column: $state.table.payloadSha256,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<Uint8List> get signature => $state.composableBuilder(
+      column: $state.table.signature,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get state => $state.composableBuilder(
+      column: $state.table.state,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get code => $state.composableBuilder(
+      column: $state.table.code,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get about => $state.composableBuilder(
+      column: $state.table.about,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $OfficeEntriesOrderingComposer
+    extends OrderingComposer<_$DesktopDatabase, OfficeEntries> {
+  $OfficeEntriesOrderingComposer(super.$state);
+  ColumnOrderings<String> get opId => $state.composableBuilder(
+      column: $state.table.opId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get deviceId => $state.composableBuilder(
+      column: $state.table.deviceId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get userId => $state.composableBuilder(
+      column: $state.table.userId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get deviceSeq => $state.composableBuilder(
+      column: $state.table.deviceSeq,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get schemaVersion => $state.composableBuilder(
+      column: $state.table.schemaVersion,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get deviceCreatedAt => $state.composableBuilder(
+      column: $state.table.deviceCreatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get receivedAt => $state.composableBuilder(
+      column: $state.table.receivedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get payload => $state.composableBuilder(
+      column: $state.table.payload,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get payloadSha256 => $state.composableBuilder(
+      column: $state.table.payloadSha256,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<Uint8List> get signature => $state.composableBuilder(
+      column: $state.table.signature,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get state => $state.composableBuilder(
+      column: $state.table.state,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get code => $state.composableBuilder(
+      column: $state.table.code,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get reason => $state.composableBuilder(
+      column: $state.table.reason,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get about => $state.composableBuilder(
+      column: $state.table.about,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
 typedef $SyncAttachmentsCreateCompanionBuilder = SyncAttachmentsCompanion
     Function({
   required String id,
@@ -43371,6 +46213,7 @@ typedef $SalesInvoicesCreateCompanionBuilder = SalesInvoicesCompanion Function({
   Value<String?> reversesId,
   required int issuedAt,
   Value<int?> postedAt,
+  Value<String?> note,
   Value<int> rowid,
 });
 typedef $SalesInvoicesUpdateCompanionBuilder = SalesInvoicesCompanion Function({
@@ -43391,6 +46234,7 @@ typedef $SalesInvoicesUpdateCompanionBuilder = SalesInvoicesCompanion Function({
   Value<String?> reversesId,
   Value<int> issuedAt,
   Value<int?> postedAt,
+  Value<String?> note,
   Value<int> rowid,
 });
 
@@ -43428,6 +46272,7 @@ class $SalesInvoicesTableManager extends RootTableManager<
             Value<String?> reversesId = const Value.absent(),
             Value<int> issuedAt = const Value.absent(),
             Value<int?> postedAt = const Value.absent(),
+            Value<String?> note = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               SalesInvoicesCompanion(
@@ -43448,6 +46293,7 @@ class $SalesInvoicesTableManager extends RootTableManager<
             reversesId: reversesId,
             issuedAt: issuedAt,
             postedAt: postedAt,
+            note: note,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -43468,6 +46314,7 @@ class $SalesInvoicesTableManager extends RootTableManager<
             Value<String?> reversesId = const Value.absent(),
             required int issuedAt,
             Value<int?> postedAt = const Value.absent(),
+            Value<String?> note = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               SalesInvoicesCompanion.insert(
@@ -43488,6 +46335,7 @@ class $SalesInvoicesTableManager extends RootTableManager<
             reversesId: reversesId,
             issuedAt: issuedAt,
             postedAt: postedAt,
+            note: note,
             rowid: rowid,
           ),
         ));
@@ -43553,6 +46401,11 @@ class $SalesInvoicesFilterComposer
 
   ColumnFilters<int> get postedAt => $state.composableBuilder(
       column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -43716,6 +46569,11 @@ class $SalesInvoicesOrderingComposer
 
   ColumnOrderings<int> get postedAt => $state.composableBuilder(
       column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
@@ -46961,6 +49819,8 @@ typedef $ReturnsCreateCompanionBuilder = ReturnsCompanion Function({
   required int creditTotal,
   required int returnedAt,
   Value<int?> postedAt,
+  Value<String?> warehouseId,
+  Value<String?> note,
   Value<int> rowid,
 });
 typedef $ReturnsUpdateCompanionBuilder = ReturnsCompanion Function({
@@ -46975,6 +49835,8 @@ typedef $ReturnsUpdateCompanionBuilder = ReturnsCompanion Function({
   Value<int> creditTotal,
   Value<int> returnedAt,
   Value<int?> postedAt,
+  Value<String?> warehouseId,
+  Value<String?> note,
   Value<int> rowid,
 });
 
@@ -47004,6 +49866,8 @@ class $ReturnsTableManager extends RootTableManager<
             Value<int> creditTotal = const Value.absent(),
             Value<int> returnedAt = const Value.absent(),
             Value<int?> postedAt = const Value.absent(),
+            Value<String?> warehouseId = const Value.absent(),
+            Value<String?> note = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReturnsCompanion(
@@ -47018,6 +49882,8 @@ class $ReturnsTableManager extends RootTableManager<
             creditTotal: creditTotal,
             returnedAt: returnedAt,
             postedAt: postedAt,
+            warehouseId: warehouseId,
+            note: note,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -47032,6 +49898,8 @@ class $ReturnsTableManager extends RootTableManager<
             required int creditTotal,
             required int returnedAt,
             Value<int?> postedAt = const Value.absent(),
+            Value<String?> warehouseId = const Value.absent(),
+            Value<String?> note = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReturnsCompanion.insert(
@@ -47046,6 +49914,8 @@ class $ReturnsTableManager extends RootTableManager<
             creditTotal: creditTotal,
             returnedAt: returnedAt,
             postedAt: postedAt,
+            warehouseId: warehouseId,
+            note: note,
             rowid: rowid,
           ),
         ));
@@ -47081,6 +49951,11 @@ class $ReturnsFilterComposer
 
   ColumnFilters<int> get postedAt => $state.composableBuilder(
       column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -47144,6 +50019,18 @@ class $ReturnsFilterComposer
     return composer;
   }
 
+  $WarehousesFilterComposer get warehouseId {
+    final $WarehousesFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.warehouseId,
+        referencedTable: $state.db.warehouses,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $WarehousesFilterComposer(
+            ComposerState($state.db, $state.db.warehouses, joinBuilder,
+                parentComposers)));
+    return composer;
+  }
+
   ComposableFilter returnItemsRefs(
       ComposableFilter Function($ReturnItemsFilterComposer f) f) {
     final $ReturnItemsFilterComposer composer = $state.composerBuilder(
@@ -47188,6 +50075,11 @@ class $ReturnsOrderingComposer
 
   ColumnOrderings<int> get postedAt => $state.composableBuilder(
       column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
@@ -47250,6 +50142,18 @@ class $ReturnsOrderingComposer
                 $state.db, $state.db.trips, joinBuilder, parentComposers)));
     return composer;
   }
+
+  $WarehousesOrderingComposer get warehouseId {
+    final $WarehousesOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.warehouseId,
+        referencedTable: $state.db.warehouses,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $WarehousesOrderingComposer(
+            ComposerState($state.db, $state.db.warehouses, joinBuilder,
+                parentComposers)));
+    return composer;
+  }
 }
 
 typedef $ReturnItemsCreateCompanionBuilder = ReturnItemsCompanion Function({
@@ -47263,6 +50167,11 @@ typedef $ReturnItemsCreateCompanionBuilder = ReturnItemsCompanion Function({
   required String reason,
   required String declaredCondition,
   Value<String?> approvedCondition,
+  Value<int?> lineNo,
+  Value<String?> unitId,
+  Value<int?> unitFactor,
+  Value<int?> unitPrice,
+  Value<int?> discount,
   Value<int> rowid,
 });
 typedef $ReturnItemsUpdateCompanionBuilder = ReturnItemsCompanion Function({
@@ -47276,6 +50185,11 @@ typedef $ReturnItemsUpdateCompanionBuilder = ReturnItemsCompanion Function({
   Value<String> reason,
   Value<String> declaredCondition,
   Value<String?> approvedCondition,
+  Value<int?> lineNo,
+  Value<String?> unitId,
+  Value<int?> unitFactor,
+  Value<int?> unitPrice,
+  Value<int?> discount,
   Value<int> rowid,
 });
 
@@ -47306,6 +50220,11 @@ class $ReturnItemsTableManager extends RootTableManager<
             Value<String> reason = const Value.absent(),
             Value<String> declaredCondition = const Value.absent(),
             Value<String?> approvedCondition = const Value.absent(),
+            Value<int?> lineNo = const Value.absent(),
+            Value<String?> unitId = const Value.absent(),
+            Value<int?> unitFactor = const Value.absent(),
+            Value<int?> unitPrice = const Value.absent(),
+            Value<int?> discount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReturnItemsCompanion(
@@ -47319,6 +50238,11 @@ class $ReturnItemsTableManager extends RootTableManager<
             reason: reason,
             declaredCondition: declaredCondition,
             approvedCondition: approvedCondition,
+            lineNo: lineNo,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitPrice: unitPrice,
+            discount: discount,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -47332,6 +50256,11 @@ class $ReturnItemsTableManager extends RootTableManager<
             required String reason,
             required String declaredCondition,
             Value<String?> approvedCondition = const Value.absent(),
+            Value<int?> lineNo = const Value.absent(),
+            Value<String?> unitId = const Value.absent(),
+            Value<int?> unitFactor = const Value.absent(),
+            Value<int?> unitPrice = const Value.absent(),
+            Value<int?> discount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReturnItemsCompanion.insert(
@@ -47345,6 +50274,11 @@ class $ReturnItemsTableManager extends RootTableManager<
             reason: reason,
             declaredCondition: declaredCondition,
             approvedCondition: approvedCondition,
+            lineNo: lineNo,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitPrice: unitPrice,
+            discount: discount,
             rowid: rowid,
           ),
         ));
@@ -47380,6 +50314,26 @@ class $ReturnItemsFilterComposer
 
   ColumnFilters<String> get approvedCondition => $state.composableBuilder(
       column: $state.table.approvedCondition,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get unitPrice => $state.composableBuilder(
+      column: $state.table.unitPrice,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -47430,6 +50384,18 @@ class $ReturnItemsFilterComposer
                 $state.db, $state.db.batches, joinBuilder, parentComposers)));
     return composer;
   }
+
+  $UnitsFilterComposer get unitId {
+    final $UnitsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.unitId,
+        referencedTable: $state.db.units,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $UnitsFilterComposer(
+            ComposerState(
+                $state.db, $state.db.units, joinBuilder, parentComposers)));
+    return composer;
+  }
 }
 
 class $ReturnItemsOrderingComposer
@@ -47462,6 +50428,26 @@ class $ReturnItemsOrderingComposer
 
   ColumnOrderings<String> get approvedCondition => $state.composableBuilder(
       column: $state.table.approvedCondition,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get unitPrice => $state.composableBuilder(
+      column: $state.table.unitPrice,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
@@ -47510,6 +50496,566 @@ class $ReturnItemsOrderingComposer
         builder: (joinBuilder, parentComposers) => $BatchesOrderingComposer(
             ComposerState(
                 $state.db, $state.db.batches, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $UnitsOrderingComposer get unitId {
+    final $UnitsOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.unitId,
+        referencedTable: $state.db.units,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $UnitsOrderingComposer(
+            ComposerState(
+                $state.db, $state.db.units, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+typedef $PurchasePapersCreateCompanionBuilder = PurchasePapersCompanion
+    Function({
+  required String number,
+  required String kind,
+  required String supplierId,
+  required String warehouseId,
+  Value<String?> against,
+  required String status,
+  required int total,
+  Value<String?> note,
+  required int issuedAt,
+  required int postedAt,
+  Value<int> rowid,
+});
+typedef $PurchasePapersUpdateCompanionBuilder = PurchasePapersCompanion
+    Function({
+  Value<String> number,
+  Value<String> kind,
+  Value<String> supplierId,
+  Value<String> warehouseId,
+  Value<String?> against,
+  Value<String> status,
+  Value<int> total,
+  Value<String?> note,
+  Value<int> issuedAt,
+  Value<int> postedAt,
+  Value<int> rowid,
+});
+
+class $PurchasePapersTableManager extends RootTableManager<
+    _$DesktopDatabase,
+    PurchasePapers,
+    PurchasePaper,
+    $PurchasePapersFilterComposer,
+    $PurchasePapersOrderingComposer,
+    $PurchasePapersCreateCompanionBuilder,
+    $PurchasePapersUpdateCompanionBuilder> {
+  $PurchasePapersTableManager(_$DesktopDatabase db, PurchasePapers table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $PurchasePapersFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $PurchasePapersOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> number = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String> supplierId = const Value.absent(),
+            Value<String> warehouseId = const Value.absent(),
+            Value<String?> against = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<int> total = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<int> issuedAt = const Value.absent(),
+            Value<int> postedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasePapersCompanion(
+            number: number,
+            kind: kind,
+            supplierId: supplierId,
+            warehouseId: warehouseId,
+            against: against,
+            status: status,
+            total: total,
+            note: note,
+            issuedAt: issuedAt,
+            postedAt: postedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String number,
+            required String kind,
+            required String supplierId,
+            required String warehouseId,
+            Value<String?> against = const Value.absent(),
+            required String status,
+            required int total,
+            Value<String?> note = const Value.absent(),
+            required int issuedAt,
+            required int postedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasePapersCompanion.insert(
+            number: number,
+            kind: kind,
+            supplierId: supplierId,
+            warehouseId: warehouseId,
+            against: against,
+            status: status,
+            total: total,
+            note: note,
+            issuedAt: issuedAt,
+            postedAt: postedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $PurchasePapersFilterComposer
+    extends FilterComposer<_$DesktopDatabase, PurchasePapers> {
+  $PurchasePapersFilterComposer(super.$state);
+  ColumnFilters<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get against => $state.composableBuilder(
+      column: $state.table.against,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get issuedAt => $state.composableBuilder(
+      column: $state.table.issuedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get postedAt => $state.composableBuilder(
+      column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $SuppliersFilterComposer get supplierId {
+    final $SuppliersFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.supplierId,
+        referencedTable: $state.db.suppliers,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $SuppliersFilterComposer(
+            ComposerState(
+                $state.db, $state.db.suppliers, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $WarehousesFilterComposer get warehouseId {
+    final $WarehousesFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.warehouseId,
+        referencedTable: $state.db.warehouses,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $WarehousesFilterComposer(
+            ComposerState($state.db, $state.db.warehouses, joinBuilder,
+                parentComposers)));
+    return composer;
+  }
+
+  ComposableFilter purchasePaperItemsRefs(
+      ComposableFilter Function($PurchasePaperItemsFilterComposer f) f) {
+    final $PurchasePaperItemsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.number,
+        referencedTable: $state.db.purchasePaperItems,
+        getReferencedColumn: (t) => t.number,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePaperItemsFilterComposer(ComposerState($state.db,
+                $state.db.purchasePaperItems, joinBuilder, parentComposers)));
+    return f(composer);
+  }
+}
+
+class $PurchasePapersOrderingComposer
+    extends OrderingComposer<_$DesktopDatabase, PurchasePapers> {
+  $PurchasePapersOrderingComposer(super.$state);
+  ColumnOrderings<String> get number => $state.composableBuilder(
+      column: $state.table.number,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get kind => $state.composableBuilder(
+      column: $state.table.kind,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get against => $state.composableBuilder(
+      column: $state.table.against,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get issuedAt => $state.composableBuilder(
+      column: $state.table.issuedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get postedAt => $state.composableBuilder(
+      column: $state.table.postedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $SuppliersOrderingComposer get supplierId {
+    final $SuppliersOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.supplierId,
+        referencedTable: $state.db.suppliers,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $SuppliersOrderingComposer(
+            ComposerState(
+                $state.db, $state.db.suppliers, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $WarehousesOrderingComposer get warehouseId {
+    final $WarehousesOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.warehouseId,
+        referencedTable: $state.db.warehouses,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $WarehousesOrderingComposer(
+            ComposerState($state.db, $state.db.warehouses, joinBuilder,
+                parentComposers)));
+    return composer;
+  }
+}
+
+typedef $PurchasePaperItemsCreateCompanionBuilder = PurchasePaperItemsCompanion
+    Function({
+  required String id,
+  required String number,
+  required int lineNo,
+  required String productId,
+  required String unitId,
+  required int unitFactor,
+  required int unitQty,
+  required int price,
+  required int discount,
+  required int total,
+  required String condition,
+  Value<String?> batchNo,
+  Value<String?> expiryDate,
+  Value<int> rowid,
+});
+typedef $PurchasePaperItemsUpdateCompanionBuilder = PurchasePaperItemsCompanion
+    Function({
+  Value<String> id,
+  Value<String> number,
+  Value<int> lineNo,
+  Value<String> productId,
+  Value<String> unitId,
+  Value<int> unitFactor,
+  Value<int> unitQty,
+  Value<int> price,
+  Value<int> discount,
+  Value<int> total,
+  Value<String> condition,
+  Value<String?> batchNo,
+  Value<String?> expiryDate,
+  Value<int> rowid,
+});
+
+class $PurchasePaperItemsTableManager extends RootTableManager<
+    _$DesktopDatabase,
+    PurchasePaperItems,
+    PurchasePaperItem,
+    $PurchasePaperItemsFilterComposer,
+    $PurchasePaperItemsOrderingComposer,
+    $PurchasePaperItemsCreateCompanionBuilder,
+    $PurchasePaperItemsUpdateCompanionBuilder> {
+  $PurchasePaperItemsTableManager(
+      _$DesktopDatabase db, PurchasePaperItems table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $PurchasePaperItemsFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $PurchasePaperItemsOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> number = const Value.absent(),
+            Value<int> lineNo = const Value.absent(),
+            Value<String> productId = const Value.absent(),
+            Value<String> unitId = const Value.absent(),
+            Value<int> unitFactor = const Value.absent(),
+            Value<int> unitQty = const Value.absent(),
+            Value<int> price = const Value.absent(),
+            Value<int> discount = const Value.absent(),
+            Value<int> total = const Value.absent(),
+            Value<String> condition = const Value.absent(),
+            Value<String?> batchNo = const Value.absent(),
+            Value<String?> expiryDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasePaperItemsCompanion(
+            id: id,
+            number: number,
+            lineNo: lineNo,
+            productId: productId,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitQty: unitQty,
+            price: price,
+            discount: discount,
+            total: total,
+            condition: condition,
+            batchNo: batchNo,
+            expiryDate: expiryDate,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String number,
+            required int lineNo,
+            required String productId,
+            required String unitId,
+            required int unitFactor,
+            required int unitQty,
+            required int price,
+            required int discount,
+            required int total,
+            required String condition,
+            Value<String?> batchNo = const Value.absent(),
+            Value<String?> expiryDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasePaperItemsCompanion.insert(
+            id: id,
+            number: number,
+            lineNo: lineNo,
+            productId: productId,
+            unitId: unitId,
+            unitFactor: unitFactor,
+            unitQty: unitQty,
+            price: price,
+            discount: discount,
+            total: total,
+            condition: condition,
+            batchNo: batchNo,
+            expiryDate: expiryDate,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $PurchasePaperItemsFilterComposer
+    extends FilterComposer<_$DesktopDatabase, PurchasePaperItems> {
+  $PurchasePaperItemsFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get unitQty => $state.composableBuilder(
+      column: $state.table.unitQty,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get price => $state.composableBuilder(
+      column: $state.table.price,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get condition => $state.composableBuilder(
+      column: $state.table.condition,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get batchNo => $state.composableBuilder(
+      column: $state.table.batchNo,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get expiryDate => $state.composableBuilder(
+      column: $state.table.expiryDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $PurchasePapersFilterComposer get number {
+    final $PurchasePapersFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.number,
+        referencedTable: $state.db.purchasePapers,
+        getReferencedColumn: (t) => t.number,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePapersFilterComposer(ComposerState($state.db,
+                $state.db.purchasePapers, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $ProductsFilterComposer get productId {
+    final $ProductsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productId,
+        referencedTable: $state.db.products,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $ProductsFilterComposer(
+            ComposerState(
+                $state.db, $state.db.products, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $UnitsFilterComposer get unitId {
+    final $UnitsFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.unitId,
+        referencedTable: $state.db.units,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $UnitsFilterComposer(
+            ComposerState(
+                $state.db, $state.db.units, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $PurchasePaperItemsOrderingComposer
+    extends OrderingComposer<_$DesktopDatabase, PurchasePaperItems> {
+  $PurchasePaperItemsOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get lineNo => $state.composableBuilder(
+      column: $state.table.lineNo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get unitFactor => $state.composableBuilder(
+      column: $state.table.unitFactor,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get unitQty => $state.composableBuilder(
+      column: $state.table.unitQty,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get price => $state.composableBuilder(
+      column: $state.table.price,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get discount => $state.composableBuilder(
+      column: $state.table.discount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get total => $state.composableBuilder(
+      column: $state.table.total,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get condition => $state.composableBuilder(
+      column: $state.table.condition,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get batchNo => $state.composableBuilder(
+      column: $state.table.batchNo,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get expiryDate => $state.composableBuilder(
+      column: $state.table.expiryDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $PurchasePapersOrderingComposer get number {
+    final $PurchasePapersOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.number,
+        referencedTable: $state.db.purchasePapers,
+        getReferencedColumn: (t) => t.number,
+        builder: (joinBuilder, parentComposers) =>
+            $PurchasePapersOrderingComposer(ComposerState($state.db,
+                $state.db.purchasePapers, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $ProductsOrderingComposer get productId {
+    final $ProductsOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productId,
+        referencedTable: $state.db.products,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $ProductsOrderingComposer(
+            ComposerState(
+                $state.db, $state.db.products, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $UnitsOrderingComposer get unitId {
+    final $UnitsOrderingComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.unitId,
+        referencedTable: $state.db.units,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) => $UnitsOrderingComposer(
+            ComposerState(
+                $state.db, $state.db.units, joinBuilder, parentComposers)));
     return composer;
   }
 }
@@ -49651,6 +53197,8 @@ class $DesktopDatabaseManager {
       $SyncSessionsTableManager(_db, _db.syncSessions);
   $SyncOperationsTableManager get syncOperations =>
       $SyncOperationsTableManager(_db, _db.syncOperations);
+  $OfficeEntriesTableManager get officeEntries =>
+      $OfficeEntriesTableManager(_db, _db.officeEntries);
   $SyncAttachmentsTableManager get syncAttachments =>
       $SyncAttachmentsTableManager(_db, _db.syncAttachments);
   $SyncCursorsTableManager get syncCursors =>
@@ -49693,6 +53241,10 @@ class $DesktopDatabaseManager {
   $ReturnsTableManager get returns => $ReturnsTableManager(_db, _db.returns);
   $ReturnItemsTableManager get returnItems =>
       $ReturnItemsTableManager(_db, _db.returnItems);
+  $PurchasePapersTableManager get purchasePapers =>
+      $PurchasePapersTableManager(_db, _db.purchasePapers);
+  $PurchasePaperItemsTableManager get purchasePaperItems =>
+      $PurchasePaperItemsTableManager(_db, _db.purchasePaperItems);
   $DailySettlementsTableManager get dailySettlements =>
       $DailySettlementsTableManager(_db, _db.dailySettlements);
   $SettlementItemsTableManager get settlementItems =>

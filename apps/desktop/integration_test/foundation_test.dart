@@ -22,6 +22,8 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String key) async => values[key];
   @override
   Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
 }
 
 /// The real desktop screens on the real database and server, with temporary data.
@@ -152,22 +154,75 @@ void main() {
     await shot('pairing');
     await tap(find.text(s.close));
 
-    // A storekeeper, who then sees only their own pages.
+    // A seller, who then sees only their own pages.
+    Future<void> goTo(String place) => tap(find.descendant(of: find.byType(SideNav), matching: find.text(place)));
+    await goTo(s.navUsers);
+    await waitFor(find.text(s.everythingAllowed));
     await tap(find.text(s.addStaff));
     await type(s.displayName, 'سعاد');
     await type(s.username, 'store1');
     await type(s.password, 'test-password-3');
     await shot('add-staff');
+    // From the seller's usual, and a look at the warehouses too.
+    Finder level(Permission p, String text) =>
+        find.descendant(of: find.byKey(ValueKey(p)), matching: find.text(text));
+    await tester.ensureVisible(level(Permission.stockView, s.levelView));
+    await tap(level(Permission.stockView, s.levelView));
+    await shot('permissions');
+    // Profits bring the cost with them, and go with it.
+    final profits = find.byKey(const ValueKey(Permission.profitView)), costs = find.byKey(const ValueKey(Permission.costsView));
+    await tester.ensureVisible(profits);
+    await tap(profits);
+    expect(tester.widget<Switch>(costs).value, isTrue);
+    await tap(costs);
+    expect(tester.widget<Switch>(profits).value, isFalse);
     await tap(find.widgetWithText(FilledButton, s.save));
-    // Only the saved row can be suspended; the name is still in the open form.
-    await waitFor(find.widgetWithText(TextButton, s.suspend));
-    await shot('team');
-    await tap(find.widgetWithText(TextButton, s.newPassword).last);
+    await waitFor(find.text(s.changedAccess));
+    await shot('users');
+    await tap(find.byTooltip(s.more));
+    await tap(find.text(s.newPassword));
     await type(s.newPassword, 'test-password-4');
     await tap(find.widgetWithText(FilledButton, s.save));
     await waitFor(find.text(s.passwordChanged));
     final stored = await services.accounts.signIn('store1', 'test-password-4');
-    expect(stored.actor!.role, Role.storekeeper);
+    expect(stored.actor!.role, Role.seller);
+    expect(stored.actor!.permissions, {...Role.seller.permissions, Permission.stockView});
+
+    // Signed in as them: their pages, their buttons, and no others.
+    await tap(find.byTooltip(s.account));
+    await tap(find.text(s.signOut));
+    await waitFor(find.text(s.forgotLink));
+    await type(s.username, 'store1');
+    await type(s.password, 'test-password-4');
+    await tap(find.widgetWithText(FilledButton, s.signIn));
+    await waitFor(find.byType(SideNav));
+    await waitFor(find.text(s.todaySales));
+    await shot('seller-home');
+    Finder inNav(String place) => find.descendant(of: find.byType(SideNav), matching: find.text(place));
+    for (final place in [s.navSales, s.navParties, s.navProducts, s.navStock]) {
+      expect(inNav(place), findsOneWidget, reason: place);
+    }
+    await tap(inNav(s.navGroupSetup));
+    for (final place in [
+      s.navPurchases, s.navFinance, s.navValuation, s.navMovement, s.navReports, s.navUsers, s.navDevices, s.navBackup, s.navAudit //
+    ]) {
+      expect(inNav(place), findsNothing, reason: place);
+    }
+    expect(find.text(s.newPurchase), findsNothing);
+    expect(find.text(s.inventoryValue), findsNothing);
+    await goTo(s.navParties);
+    await waitFor(find.text(s.noCustomers));
+    expect(find.text(s.addCustomer), findsNothing);
+    expect(find.text(s.suppliers), findsNothing);
+
+    await tap(find.byTooltip(s.account));
+    await tap(find.text(s.signOut));
+    await waitFor(find.text(s.forgotLink));
+    await type(s.username, 'owner');
+    await type(s.password, 'test-password-1');
+    await tap(find.widgetWithText(FilledButton, s.signIn));
+    await waitFor(find.byType(SideNav));
+    await tap(find.text(s.navGroupSetup));
 
     await tap(find.byTooltip(s.account));
     await tap(find.text(s.changePassword));

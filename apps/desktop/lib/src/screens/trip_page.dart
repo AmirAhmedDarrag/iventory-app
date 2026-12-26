@@ -5,6 +5,7 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import '../phone.dart';
 import 'common.dart';
 import 'distribution_screen.dart' show tripForm;
 import 'office_invoice.dart';
@@ -50,6 +51,7 @@ class _TripPageState extends ConsumerState<TripPage> {
   var _failed = false;
 
   Distribution get _distribution => ref.services.distribution;
+  Entering get _entering => ref.services.entering;
 
   @override
   void initState() {
@@ -117,12 +119,12 @@ class _TripPageState extends ConsumerState<TripPage> {
     await _refresh();
   }
 
-  Future<void> _onScan(String orderId, String code) async {
+  Future<void> _onScan(String code) async {
     _scan.clear();
     // A scanner types the next code straight away.
     _scanFocus.requestFocus();
     if (code.trim().isEmpty) return;
-    await _do(() => _distribution.scan(ref.actor, orderId: orderId, barcode: code));
+    await _do(() => _entering.scan(ref.actor, tripId: widget.tripId, barcode: code));
   }
 
   /// A change that answers with nothing but the new state.
@@ -207,17 +209,17 @@ class _TripPageState extends ConsumerState<TripPage> {
               onPressed: () async {
                 if (await confirm(context,
                     title: s.cancelTrip, body: s.cancelTripConfirm, action: s.confirm)) {
-                  await _change(() => _distribution.cancelTrip(ref.actor, trip.id));
+                  await _change(() => _entering.cancelTrip(ref.actor, trip.id));
                 }
               },
               child: Text(s.cancelTrip)),
         if (status == TripStatus.inProgress)
           FilledButton(
-              onPressed: () => _change(() => _distribution.markReturned(ref.actor, trip.id)),
+              onPressed: () => _change(() => _entering.markReturned(ref.actor, trip.id)),
               child: Text(s.markReturned)),
         if (status == TripStatus.returned) ...[
           TextButton(
-              onPressed: () => _change(() => _distribution.closeTrip(ref.actor, trip.id)),
+              onPressed: () => _change(() => _entering.closeTrip(ref.actor, trip.id)),
               child: Text(s.closeTrip)),
           if (ref.may(Permission.financeManage))
             FilledButton(
@@ -231,7 +233,7 @@ class _TripPageState extends ConsumerState<TripPage> {
         ],
       ],
       child: SingleChildScrollView(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (status != TripStatus.cancelled) ...[_Stages(status), const SizedBox(height: Space.m)],
           if (_message != null) ...[
@@ -278,11 +280,12 @@ class _TripPageState extends ConsumerState<TripPage> {
                 child: TextField(
                   controller: _scan,
                   focusNode: _scanFocus,
-                  autofocus: true,
+                  // A phone would open its keyboard over the page.
+                  autofocus: !onPhone,
                   textDirection: TextDirection.ltr,
                   decoration:
                       InputDecoration(prefixIcon: const Icon(Icons.qr_code_scanner), labelText: s.scanBarcode),
-                  onSubmitted: (code) => _onScan(order.id, code),
+                  onSubmitted: (code) => _onScan(code),
                 ),
               ),
               LedgerTable<LoadLine>(
@@ -309,11 +312,11 @@ class _TripPageState extends ConsumerState<TripPage> {
                             IconButton(
                                 tooltip: s.setLoaded,
                                 icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _open(_LoadedDialog(orderId: order.id, line: l))),
+                                onPressed: () => _open(_LoadedDialog(tripId: trip.id, line: l))),
                             IconButton(
                                 tooltip: s.remove,
                                 icon: const Icon(Icons.close),
-                                onPressed: () => _change(() => _distribution.requestLoad(ref.actor,
+                                onPressed: () => _change(() => _entering.requestLoad(ref.actor,
                                     tripId: trip.id, productId: l.productId, quantity: 0))),
                           ]),
                       width: 108,
@@ -323,7 +326,7 @@ class _TripPageState extends ConsumerState<TripPage> {
               ),
               Padding(
                 padding: const EdgeInsets.all(Space.m),
-                child: Row(children: [
+                child: ToolRow(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${s.loadedOf}: ${code('$loaded / $requested')}', style: context.type.labelMedium),
@@ -337,17 +340,16 @@ class _TripPageState extends ConsumerState<TripPage> {
                   OutlinedButton(
                       onPressed: () => _change(() async {
                             for (final line in data.lines) {
-                              await _distribution.load(ref.actor,
-                                  orderId: order.id,
-                                  productId: line.productId,
-                                  quantity: line.requested - line.loaded);
+                              if (line.loaded == line.requested) continue;
+                              await _entering.setLoaded(ref.actor,
+                                  tripId: trip.id, productId: line.productId, quantity: line.requested);
                             }
                           }),
                       child: Text(s.loadAll)),
                   const SizedBox(width: Space.s),
                   FilledButton.icon(
                       onPressed: () => _open(_HandoverDialog(
-                          orderId: order.id, short: data.lines.any((l) => l.loaded < l.requested))),
+                          tripId: trip.id, short: data.lines.any((l) => l.loaded < l.requested))),
                       icon: const Icon(Icons.how_to_reg_outlined),
                       label: Text(s.handOver)),
                 ]),
@@ -417,7 +419,7 @@ class _Stages extends StatelessWidget {
           _ => s.tripClosed,
         };
     return ExcludeSemantics(
-      child: Row(children: [
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final (i, stage) in stages.indexed) ...[
           if (i > 0) const SizedBox(width: Space.xs),
           Expanded(
@@ -510,7 +512,7 @@ class _LoadDialogState extends ConsumerState<_LoadDialog> {
         if (_product == null || unit == null || quantity == null || quantity < 1) {
           throw const RecordException(RecordError.required);
         }
-        await ref.services.distribution.requestLoad(ref.actor,
+        await ref.services.entering.requestLoad(ref.actor,
             tripId: widget.tripId, productId: _product!, quantity: toBaseQuantity(quantity, unit.unit.factor));
       },
       children: [
@@ -544,8 +546,8 @@ class _LoadDialogState extends ConsumerState<_LoadDialog> {
 }
 
 class _LoadedDialog extends ConsumerStatefulWidget {
-  const _LoadedDialog({required this.orderId, required this.line});
-  final String orderId;
+  const _LoadedDialog({required this.tripId, required this.line});
+  final String tripId;
   final LoadLine line;
 
   @override
@@ -568,8 +570,8 @@ class _LoadedDialogState extends ConsumerState<_LoadedDialog> {
       title: '${s.setLoaded} · ${widget.line.productName}',
       onSave: () async {
         final value = whole(_quantity) ?? (throw const RecordException(RecordError.required));
-        await ref.services.distribution.load(ref.actor,
-            orderId: widget.orderId, productId: widget.line.productId, quantity: value - widget.line.loaded);
+        await ref.services.entering
+            .setLoaded(ref.actor, tripId: widget.tripId, productId: widget.line.productId, quantity: value);
       },
       children: [field(_quantity, s.quantityBase, number: true)],
     );
@@ -577,8 +579,8 @@ class _LoadedDialogState extends ConsumerState<_LoadedDialog> {
 }
 
 class _HandoverDialog extends ConsumerStatefulWidget {
-  const _HandoverDialog({required this.orderId, required this.short});
-  final String orderId;
+  const _HandoverDialog({required this.tripId, required this.short});
+  final String tripId;
   final bool short;
 
   @override
@@ -603,8 +605,8 @@ class _HandoverState extends ConsumerState<_HandoverDialog> {
     return FormDialog(
       title: s.handOver,
       saveLabel: s.confirm,
-      onSave: () => ref.services.distribution.handOver(ref.actor,
-          orderId: widget.orderId, confirmation: _how, note: _note.text, shortageNote: _shortage.text),
+      onSave: () => ref.services.entering.handOver(ref.actor,
+          tripId: widget.tripId, confirmation: _how, note: _note.text, shortageNote: _shortage.text),
       children: [
         Choice<Confirmation>(
             label: s.confirmationMethod,
@@ -645,7 +647,7 @@ class _TakeBackState extends ConsumerState<_TakeBackDialog> {
     return FormDialog(
       title: '${s.takeBack} · ${widget.row.productName}',
       saveLabel: s.confirm,
-      onSave: () => ref.services.distribution.takeBack(ref.actor,
+      onSave: () => ref.services.entering.takeBack(ref.actor,
           tripId: widget.tripId,
           productId: widget.row.productId,
           batchId: widget.row.batchId,

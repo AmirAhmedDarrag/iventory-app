@@ -21,7 +21,7 @@ class CustomersScreen extends ConsumerStatefulWidget {
 class _CustomersState extends ConsumerState<CustomersScreen> {
   var _search = '';
   var _archived = false;
-  var _suppliers = false;
+  late var _suppliers = !ref.may(Permission.customersView);
   var _version = 0;
 
   void _reload() => setState(() => _version++);
@@ -39,7 +39,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
         context,
         FormDialog(
           title: s.openingBalance,
-          onSave: () => ref.services.customers.changeOpeningBalance(ref.actor, customerId, amount(value) ?? 0),
+          onSave: () => ref.services.entering.customerOpening(ref.actor, customerId, amount(value) ?? 0),
           children: [field(value, s.openingBalance, number: true)],
         ));
     if (saved) _reload();
@@ -66,7 +66,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
             final typed = TextEditingController(text: owes ? text.substring(1) : text);
             final sum = amount(typed) ?? 0;
             typed.dispose();
-            return ref.services.inventory.setSupplierOpening(ref.actor, x.supplier.id, owes ? -sum : sum);
+            return ref.services.entering.supplierOpening(ref.actor, x.supplier.id, owes ? -sum : sum);
           },
           children: [field(value, s.openingBalance, number: true, helper: s.supplierOpeningHint)],
         ));
@@ -81,12 +81,12 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
       return;
     }
     if (!mounted) return;
-    if (await attempt(context, () => ref.services.customers.setStatus(ref.actor, customer.id, status))) _reload();
+    if (await attempt(context, () => ref.services.entering.setCustomerStatus(ref.actor, customer.id, status))) _reload();
   }
 
   Future<void> _remove(Customer customer) async {
     if (await removeItem(
-        context, customer.name, () => ref.services.customers.remove(ref.actor, customer.id))) {
+        context, customer.name, () => ref.services.entering.removeCustomer(ref.actor, customer.id))) {
       _reload();
     }
   }
@@ -96,7 +96,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
   }
 
   Future<void> _supplierAction(SupplierSummary x, String action) async {
-    final inventory = ref.services.inventory;
+    final inventory = ref.services.entering;
     final done = action == 'delete'
         ? removeItem(context, x.supplier.name, () => inventory.removeSupplier(ref.actor, x.supplier.id))
         : attempt(context, () => inventory.restoreSupplier(ref.actor, x.supplier.id));
@@ -169,7 +169,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final may = ref.may(Permission.customersManage);
-    final maySuppliers = ref.may(Permission.inventoryManage);
+    final maySuppliers = ref.may(Permission.purchasesManage);
     final finance = ref.may(Permission.financeManage);
     return DeskPage(
       title: s.navParties,
@@ -182,12 +182,14 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
         ] else if (may)
           FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: Text(s.addCustomer))
       ],
-      toolbar: Row(children: [
-        Segments<bool>(
-            value: _suppliers,
-            options: {false: s.navCustomers, true: s.suppliers},
-            onChanged: (v) => setState(() => _suppliers = v)),
-        const SizedBox(width: Space.sm),
+      toolbar: ToolRow(children: [
+        if (ref.may(Permission.customersView) && ref.may(Permission.purchasesView)) ...[
+          Segments<bool>(
+              value: _suppliers,
+              options: {false: s.navCustomers, true: s.suppliers},
+              onChanged: (v) => setState(() => _suppliers = v)),
+          const SizedBox(width: Space.sm),
+        ],
         Expanded(
             child: SearchField(
                 label: _suppliers ? s.searchSuppliers : s.searchCustomers,
@@ -200,7 +202,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
             onSelected: (value) => setState(() => _archived = value)),
       ]),
       child: Padding(
-        padding: pagePadding,
+        padding: pagePadding(context),
         child: _suppliers ? _supplierList(s, may: maySuppliers, finance: finance) : Loaded<List<CustomerSummary>>(
           key: ValueKey((_search, _archived, _version)),
           load: () => ref.services.customers.list(search: _search, includeArchived: _archived),
@@ -238,6 +240,7 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
                       child: Text(s.statement)),
                   width: 130,
                   flex: 0),
+              if (may || finance)
               Col(
                   '',
                   (context, c) => PopupMenuButton<String>(
@@ -356,7 +359,7 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
       title: _old == null ? s.addCustomer : s.editCustomer,
       onSave: () async {
         // Kept, so trying again after a refusal does not add them twice.
-        _saved = await ref.services.customers.save(
+        _saved = await ref.services.entering.saveCustomer(
           ref.actor,
           CustomerInput(
               name: _name.text,
@@ -367,7 +370,7 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
               representativeId: _representative,
               creditLimit: _old?.creditLimit ?? 0),
           id: _saved ?? _old?.id);
-        final inventory = ref.services.inventory;
+        final inventory = ref.services.entering;
         switch (_supplier) {
           case null:
             break;
@@ -397,7 +400,7 @@ class _CustomerDialogState extends ConsumerState<_CustomerDialog> {
           Align(
               alignment: AlignmentDirectional.centerStart,
               child: StatusBadge(label: s.alsoSupplier, tone: StatusTone.info))
-        else if (ref.may(Permission.inventoryManage))
+        else if (ref.may(Permission.purchasesManage))
           Choice<String>(
               label: s.asSupplierQuestion,
               value: _supplier,

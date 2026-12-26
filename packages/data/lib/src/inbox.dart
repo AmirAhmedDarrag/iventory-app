@@ -353,7 +353,8 @@ class Inbox {
         for (final row in await (db.select(db.syncAttachments)
               ..where((a) => a.opId.equals(opId) & a.status.equals('complete')))
             .get())
-          _file(row.id)
+          // A phone's copy says there are photos, which stay on the computer.
+          if (_file(row.id) case final file when file.existsSync()) file
       ];
 
   /// Null unless this device declared the attachment in an operation.

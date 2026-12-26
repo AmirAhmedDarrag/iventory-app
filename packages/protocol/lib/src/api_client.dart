@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 
@@ -37,9 +38,9 @@ class ApiClient {
   var _sawWrongCertificate = false;
 
   Future<String> pair(
-      {required String token, required DeviceKey key, required String platform, required String name}) async {
+      {required String token, required DeviceKey key, required String platform, required String name, bool office = false}) async {
     final publicKey = base64.encode(key.publicKey);
-    final reply = await _send('POST', '/pair', body: {
+    final reply = await _send('POST', office ? '/pair/office' : '/pair', body: {
       'token': token,
       'publicKey': publicKey,
       'platform': platform,
@@ -81,15 +82,54 @@ class ApiClient {
   Future<Map<String, Object?>> snapshot(String sessionToken) =>
       _send('GET', '/sync/snapshot', bearer: sessionToken);
 
+  /// What an office user may see of the desktop's records, or null [copy] when
+  /// it is still what [have] names.
+  Future<({String mark, DateTime takenAt, Map<String, Object?>? copy})> officeCopy(String sessionToken,
+      {String? have}) async {
+    // Reading a few years of work and sending it over a weak network takes a while.
+    final (headers, reply) = await _exchange('GET', '/sync/copy${have == null ? '' : '?have=$have'}',
+        bearer: sessionToken, wait: const Duration(minutes: 3));
+    final mark = headers.value(copyMarkHeader), at = int.tryParse(headers.value(copyTimeHeader) ?? '');
+    if (mark == null || at == null) throw const ApiException(ApiErrorCode.internal, 'bad response');
+    return (
+      mark: mark,
+      takenAt: DateTime.fromMillisecondsSinceEpoch(at),
+      copy: mark == have ? null : reply,
+    );
+  }
+
   /// One answer per operation, each given after the desktop stored it.
-  Future<List<OperationResult>> upload(String sessionToken, List<WireOperation> operations) async {
-    final reply = await _send('POST', '/sync/operations',
-        bearer: sessionToken, body: {'operations': [for (final op in operations) op.toJson()]});
+  Future<List<OperationResult>> upload(String sessionToken, List<WireOperation> operations) =>
+      _hand('/sync/operations', sessionToken, operations);
+
+  /// The same for what an office user entered: each is carried out before its answer.
+  Future<List<EntryResult>> enter(String sessionToken, List<WireOperation> entries) => _results(
+      '/sync/entries', sessionToken, {'operations': [for (final op in entries) op.toJson()]},
+      wait: const Duration(minutes: 1));
+
+  /// How entries handed in before stand now that somebody may have decided. One
+  /// the desktop does not have is left out.
+  Future<List<EntryResult>> entriesStanding(String sessionToken, List<String> opIds) =>
+      _results('/sync/entries/standing', sessionToken, {'opIds': opIds});
+
+  Future<List<OperationResult>> _hand(String path, String sessionToken, List<WireOperation> operations) async => [
+        for (final r in await _results(path, sessionToken, {'operations': [for (final op in operations) op.toJson()]}))
+          (opId: r.opId, result: r.result, code: r.code)
+      ];
+
+  Future<List<EntryResult>> _results(String path, String sessionToken, Map<String, Object?> body,
+      {Duration wait = const Duration(seconds: 20)}) async {
+    final (_, reply) = await _exchange('POST', path, bearer: sessionToken, body: body, wait: wait);
     final results = reply['results'];
     if (results is! List<Object?>) throw const ApiException(ApiErrorCode.internal, 'bad response');
     return [
       for (final r in results.cast<Map<String, Object?>>())
-        (opId: r['opId']! as String, result: r['result']! as String, code: r['code'] as String?)
+        (
+          opId: r['opId']! as String,
+          result: r['result']! as String,
+          code: r['code'] as String?,
+          reason: r['reason'] as String?
+        )
     ];
   }
 
@@ -110,7 +150,16 @@ class ApiClient {
   void close() => _http.close(force: true);
 
   Future<Map<String, Object?>> _send(String method, String path,
-      {Map<String, Object?>? body, List<int>? bytes, String? bearer}) async {
+          {Map<String, Object?>? body, List<int>? bytes, String? bearer}) async =>
+      (await _exchange(method, path, body: body, bytes: bytes, bearer: bearer)).$2;
+
+  static Future<Object?> _decodeAside(String text) => Isolate.run(() => jsonDecode(text));
+
+  Future<(HttpHeaders, Map<String, Object?>)> _exchange(String method, String path,
+      {Map<String, Object?>? body,
+      List<int>? bytes,
+      String? bearer,
+      Duration wait = const Duration(seconds: 20)}) async {
     _sawWrongCertificate = false;
     try {
       final uri = Uri.parse('https://${host.contains(':') ? '[$host]' : host}:$port$apiPrefix$path');
@@ -125,9 +174,10 @@ class ApiClient {
         request.headers.contentType = ContentType.binary;
         request.add(bytes);
       }
-      final response = await request.close().timeout(const Duration(seconds: 20));
-      final text = await utf8.decoder.bind(response).join().timeout(const Duration(seconds: 20));
-      final Object? json = jsonDecode(text);
+      final response = await request.close().timeout(wait);
+      final text = await utf8.decoder.bind(response).join().timeout(wait);
+      // A long answer is read away from the thread that draws.
+      final Object? json = text.length < 100000 ? jsonDecode(text) : await _decodeAside(text);
       if (json is! Map<String, Object?>) throw const ApiException(ApiErrorCode.internal, 'bad response');
       if (response.statusCode >= 400) {
         final error = json['error'];
@@ -136,7 +186,7 @@ class ApiClient {
         }
         throw ApiException(ApiErrorCode.internal, 'bad response', response.statusCode);
       }
-      return json;
+      return (response.headers, json);
     } on ApiException {
       rethrow;
     } on HandshakeException catch (e) {

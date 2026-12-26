@@ -44,11 +44,11 @@ class CustomerBook extends Repository {
         Repository.atLeast(input.creditLimit, 0, 'creditLimit');
         final existing =
             id == null ? null : await (db.select(db.customers)..where((c) => c.id.equals(id))).getSingle();
-        final customerId = id ?? newId();
+        final customerId = id ?? newId('customer');
         final code = Repository.optional(input.code);
         if (existing == null && code != null) {
           // Those belong to the sequence, which would run into them later.
-          if (RegExp(r'^CUS-\d+$', caseSensitive: false).hasMatch(code)) {
+          if (RegExp(r'^CUS-([a-z]\d+[a-z]?-)?\d+$', caseSensitive: false).hasMatch(code)) {
             throw const RecordException(RecordError.invalid, 'code');
           }
           final taken = await (db.select(db.customers)..where((c) => c.code.equals(code))).getSingleOrNull();

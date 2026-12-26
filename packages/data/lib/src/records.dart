@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'accounts.dart';
 import 'audit.dart';
 import 'desktop_database.dart';
+import 'running_entry.dart';
 
 enum RecordError { required, duplicate, invalid, inUse, notFound, insufficientStock }
 
@@ -37,11 +38,14 @@ abstract class Repository {
   final DateTime Function() clock;
 
   int get now => clock().toUtc().millisecondsSinceEpoch;
-  String newId() => const Uuid().v7();
+
+  /// [name] says what it is for, where an entry from a phone has to come by the
+  /// same id on the desktop.
+  String newId([String? name]) => (name == null ? null : RunningEntry.current?.id(name)) ?? const Uuid().v7();
 
   /// Checks the permission, then runs [body] and its audit entry atomically.
   Future<T> change<T>(Actor actor, Permission permission, Future<T> Function() body) async {
-    requirePermission(actor.role, permission);
+    requirePermission(actor.permissions, permission);
     if (!db.licensed) throw const LicenseBlocked();
     return db.transaction(body);
   }
@@ -72,13 +76,23 @@ abstract class Repository {
   /// Next number of a desktop document. Call inside the transaction that uses it,
   /// so a failed document does not leave a gap.
   Future<String> nextNumber(String sequence, String prefix) async {
+    final entry = RunningEntry.current, series = entry?.series;
+    if (entry?.given(sequence, prefix) case final given?) return given;
+    final number = series == null
+        ? '$prefix-${await _next(sequence)}'
+        : '$prefix-$series-${await _next('$sequence $series')}';
+    if (series != null) entry!.drew(sequence, number);
+    return number;
+  }
+
+  Future<String> _next(String sequence) async {
     final row = await db.customSelect(
       'INSERT INTO document_sequences (name, next_value) VALUES (?, 2) '
       'ON CONFLICT(name) DO UPDATE SET next_value = next_value + 1 '
       'RETURNING next_value - 1 AS n',
       variables: [Variable.withString(sequence)],
     ).getSingle();
-    return '$prefix-${row.read<int>('n').toString().padLeft(6, '0')}';
+    return row.read<int>('n').toString().padLeft(6, '0');
   }
 
   static String need(String? value, String field) {

@@ -95,6 +95,19 @@ The trip's settlement cannot be approved while its exceptions are open.
 - **Sold at the office.** An invoice to any customer, without a trip or representative, by someone who may manage finance. It is posted at once: goods leave the warehouse earliest expiry first, the paid part enters the cashbox or bank, the rest goes on the customer's account. The credit limit is enforced, not only warned about. Reversing it brings back goods, cash and account together.
 - **Heading.** The business name, a line under it and a logo are entered at first run and can be changed later by the owner. They head invoices, receipts and vouchers, on the desktop and, after a sync, on the phones. Invoices can also name the warehouse.
 
+### What phones of office users enter (implemented)
+- The administrator chooses for each user: entered on arrival, or after approval. Who may approve never waits. Transfers, goods set aside or written off and counts wait by their own rule and are not held twice.
+- An approved entry is made by the person who entered it, with their present permissions and the date they entered it. One that no longer fits (stock gone, record deleted) stays until it does, or is rejected with a reason.
+- Two people changing one record: different fields are both kept; the same field, to different ends, waits for someone to choose. A product's units and prices are one field.
+- A count is of the balance seen when it was opened. If the goods moved before it arrived, it waits for approval, and the difference is applied to the balance of that moment.
+
+### Returns at the office (implemented)
+- A customer's return is posted at once: the goods enter the chosen warehouse as sellable, damaged or expired, the customer is credited, and what is paid back leaves the cash box. A return to a supplier takes the goods out at the warehouse's average cost and lowers what is owed to them.
+- Either may name its original invoice. Then no more comes back than is left of it, only what was on it, and a sale's goods return at the cost they left at. Without one, the price is what was last agreed with them, and can be changed.
+- An invoice with a return against it is neither undone nor changed until the return is undone.
+- A discount on the whole invoice is shared out over its lines by their value; the last lines take the rounding.
+- A purchase that is changed keeps what was paid on it; the payment is corrected as a voucher.
+
 ### Entering data from Excel (implemented)
 - One example workbook, with a sheet for each kind of record: warehouses, suppliers, products, stock received, users, representatives, customers, routes, trips, loads, prepared invoices, sales, receipts, payments, stock movements and counts. Each person sees only the sheets their role may enter.
 - The whole file is checked first, with the same rules as the screens, and every problem is listed by sheet and row. It is entered completely or not at all, after a backup, and the audit log keeps the file's fingerprint.

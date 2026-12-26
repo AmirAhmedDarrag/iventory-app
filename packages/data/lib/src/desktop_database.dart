@@ -3,7 +3,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 part 'desktop_database.g.dart';
 
-const desktopSchemaVersion = 4;
+const desktopSchemaVersion = 7;
 
 @DriftDatabase(include: {'desktop.drift'})
 class DesktopDatabase extends _$DesktopDatabase {
@@ -54,18 +54,46 @@ CREATE TABLE collections_new (
             await m.createTable(vouchers);
             await m.createIndex(ixVouchersSupplier);
           }
+          if (from < 5) {
+            await m.addColumn(users, users.permissions);
+            await _seed();
+          }
+          if (from < 6) await m.addColumn(users, users.signsInFrom);
+          if (from < 7) {
+            await m.addColumn(salesInvoices, salesInvoices.note);
+            await m.addColumn(returns, returns.warehouseId);
+            await m.addColumn(returns, returns.note);
+            for (final column in [
+              returnItems.lineNo,
+              returnItems.unitId,
+              returnItems.unitFactor,
+              returnItems.unitPrice,
+              returnItems.discount,
+            ]) {
+              await m.addColumn(returnItems, column);
+            }
+            await m.createTable(purchasePapers);
+            await m.createIndex(ixPurchasePapersSupplier);
+            await m.createTable(purchasePaperItems);
+            await m.addColumn(users, users.entriesWait);
+            await m.createTable(officeEntries);
+            await m.createIndex(ixOfficeEntriesState);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
 
+  /// The roles and permissions this version knows, in place of those of an older one.
   Future<void> _seed() async {
+    await delete(rolePermissions).go();
     for (final p in Permission.values) {
-      await into(permissions).insert(PermissionsCompanion.insert(code: p.code, description: p.code));
+      await into(permissions)
+          .insertOnConflictUpdate(PermissionsCompanion.insert(code: p.code, description: p.code));
     }
     for (final role in Role.values) {
-      await into(roles).insert(RolesCompanion.insert(
+      await into(roles).insertOnConflictUpdate(RolesCompanion.insert(
         id: role.code, code: role.code, nameAr: role.nameAr, nameEn: role.nameEn, isSystem: const Value(1),
       ));
       for (final p in role.permissions) {

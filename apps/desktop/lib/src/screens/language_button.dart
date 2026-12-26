@@ -10,13 +10,13 @@ Future<void> switchLanguage(WidgetRef ref) async {
   final next = ref.read(localeProvider).languageCode == 'ar' ? 'en' : 'ar';
   final services = ref.read(servicesProvider).value;
   ref.read(localeProvider.notifier).set(Locale(next));
-  await services?.settings.write(AppSettings.localeKey, next);
+  await services?.setPreference(AppSettings.localeKey, next);
 }
 
 Future<void> setAppearance(WidgetRef ref, ThemeMode mode) async {
   final services = ref.read(servicesProvider).value;
   ref.read(themeModeProvider.notifier).set(mode);
-  await services?.settings.write(themeSettingKey, mode.name);
+  await services?.setPreference(themeSettingKey, mode.name);
 }
 
 /// For the screens before signing in; afterwards both are in the account menu.

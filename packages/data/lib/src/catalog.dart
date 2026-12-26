@@ -71,7 +71,7 @@ class Catalog extends Repository {
           await log(actor, 'unit.updated', 'unit', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('item');
         await db.into(db.units).insert(UnitsCompanion.insert(
             id: fresh,
             nameAr: Repository.need(nameAr, 'nameAr'),
@@ -103,7 +103,7 @@ class Catalog extends Repository {
           await log(actor, 'category.updated', 'category', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('item');
         await db.into(db.categories).insert(
             CategoriesCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
         await log(actor, 'category.created', 'category', fresh);
@@ -119,7 +119,7 @@ class Catalog extends Repository {
           await log(actor, 'brand.updated', 'brand', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('item');
         await db
             .into(db.brands)
             .insert(BrandsCompanion.insert(id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
@@ -176,7 +176,7 @@ class Catalog extends Repository {
         if (!changeUnits && existing != null && existing.baseUnitId != input.units.first.unitId) {
           throw const RecordException(RecordError.inUse, 'units');
         }
-        final productId = id ?? newId();
+        final productId = id ?? newId('product');
         final row = ProductsCompanion(
           id: Value(productId),
           sku: Value(sku),
@@ -196,7 +196,7 @@ class Catalog extends Repository {
         if (existing == null) {
           await db.into(db.products).insert(row);
           await db.into(db.batches).insert(BatchesCompanion.insert(
-              id: newId(), productId: productId, batchNo: defaultBatch, createdAt: now));
+              id: newId('batch'), productId: productId, batchNo: defaultBatch, createdAt: now));
         } else {
           await (db.update(db.products)..where((p) => p.id.equals(productId))).write(row);
         }
@@ -227,7 +227,7 @@ class Catalog extends Repository {
             await (db.select(db.productUnits)..where((u) => u.barcode.equals(barcode))).getSingleOrNull();
         if (other != null && other.id != old?.id) throw const RecordException(RecordError.duplicate, 'barcode');
       }
-      final unitRowId = old?.id ?? newId();
+      final unitRowId = old?.id ?? newId('unit ${input.unitId}');
       await db.into(db.productUnits).insertOnConflictUpdate(ProductUnitsCompanion.insert(
             id: unitRowId,
             productId: productId,
@@ -318,7 +318,14 @@ class Catalog extends Repository {
   }
 
   /// The number after the last one used as a code, to offer for a new product.
-  Future<String> nextSku() async {
+  /// On a phone, in its own [series]: what others add meanwhile is not known there.
+  Future<String> nextSku({String? series}) async {
+    if (series != null) {
+      final row = await db.customSelect(
+          "SELECT max(CAST(substr(sku, length(?1) + 2) AS INTEGER)) AS n FROM products WHERE sku LIKE ?1 || '-%'",
+          variables: [Variable.withString(series)]).getSingle();
+      return '$series-${((row.read<int?>('n') ?? 0) + 1).toString().padLeft(3, '0')}';
+    }
     final row = await db.customSelect(
         "SELECT max(CAST(sku AS INTEGER)) AS n FROM products WHERE sku NOT GLOB '*[^0-9]*' AND length(sku) BETWEEN 1 AND 9")
         .getSingle();
@@ -417,7 +424,7 @@ LEFT JOIN product_prices x ON x.product_unit_id = u.id AND x.kind = 'sale' AND x
       }
       return found.id;
     }
-    final id = newId();
+    final id = newId('batch');
     await db.into(db.batches).insert(BatchesCompanion.insert(
         id: id, productId: productId, batchNo: batchNo, expiryDate: Value(expiryDate), createdAt: now));
     return id;

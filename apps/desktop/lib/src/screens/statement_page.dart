@@ -23,6 +23,7 @@ String _entryText(Strings s, StatementEntry entry) => switch (entry) {
       StatementEntry.returned => s.returnWord,
       StatementEntry.paidOut => s.customerOut,
       StatementEntry.receipt => s.receiptOfGoods,
+      StatementEntry.sentBack => s.purchaseReturnWord,
       StatementEntry.supplierPaid => s.supplierOut,
       StatementEntry.supplierRefund => s.supplierIn,
       StatementEntry.other => s.accountAdjusted,
@@ -197,21 +198,20 @@ class _StatementState extends ConsumerState<StatementPage> {
         builder: (context, account, _) {
           final rows = _rows(account, detailed: _detailed);
           return Padding(
-            padding: pagePadding,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              FigureStrip(minWidth: 150, figures: [
+            padding: pagePadding(context),
+            child: LedgerTable<_Row>(
+                  head: FigureStrip(minWidth: 150, figures: [
                 Figure(label: s.previousBalance, value: balanceText(s, account.before)),
                 Figure(label: s.debitWord, value: money(account.debit)),
                 Figure(label: s.creditWord, value: money(account.credit)),
                 Figure(label: s.closingBalance, value: balanceText(s, account.balance)),
               ]),
-              const SizedBox(height: Space.m),
-              Expanded(
-                child: LedgerTable<_Row>(
                   key: ValueKey(_detailed),
                   rows: rows,
                   empty: EmptyState(icon: Icons.receipt_long_outlined, message: s.statementEmpty),
-                  totals: _totals(s, account, detailed: _detailed),
+                  part: (r) => r.line == null,
+                  // On a phone the figures above already say them.
+                  totals: context.narrow ? null : _totals(s, account, detailed: _detailed),
                   columns: [
                     for (final c in _columns(s, detailed: _detailed))
                       Col(
@@ -224,13 +224,12 @@ class _StatementState extends ConsumerState<StatementPage> {
                                   : r.line == null
                                       ? TextStyle(color: context.k.muted)
                                       : null),
+                          text: c.text,
                           width: c.width,
                           flex: c.flex,
                           numeric: c.figure),
                   ],
                 ),
-              ),
-            ]),
           );
         },
       ),

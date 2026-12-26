@@ -60,7 +60,7 @@ enum ExcelSheet {
     ExcelColumn('name', 'اسم المخزن', 'Warehouse name', required: true, width: 24),
     ExcelColumn('address', 'العنوان', 'Address', width: 30),
   ]),
-  suppliers('الموردون', 'Suppliers', 'من تشتري منهم.', 'Whom you buy from.', Permission.inventoryManage, [
+  suppliers('الموردون', 'Suppliers', 'من تشتري منهم.', 'Whom you buy from.', Permission.purchasesManage, [
     ExcelColumn('name', 'اسم المورد', 'Supplier name', required: true, width: 24),
     ExcelColumn('phone', 'الهاتف', 'Phone'),
   ]),
@@ -90,7 +90,7 @@ enum ExcelSheet {
     ExcelColumn('minimum', 'أقل سعر بيع', 'Minimum price', look: Look.money, width: 14),
   ]),
   stock('رصيد واستلام بضاعة', 'Stock received', 'رصيد أول المدة، أو بضاعة وصلت من مورد.',
-      'Opening stock, or goods that came from a supplier.', Permission.inventoryManage, [
+      'Opening stock, or goods that came from a supplier.', Permission.purchasesManage, [
     _warehouse,
     ExcelColumn('supplier', 'المورد', 'Supplier',
         hintAr: 'اتركه فارغًا لرصيد أول المدة. يُضاف المورد إن لم يكن مسجلًا.', hintEn: 'Empty for opening stock. Added when it is new.', width: 20),
@@ -109,6 +109,7 @@ enum ExcelSheet {
       ('manager', 'مدير', 'Manager'),
       ('accountant', 'محاسب', 'Accountant'),
       ('storekeeper', 'أمين مخزن', 'Storekeeper'),
+      ('seller', 'بائع', 'Seller'),
     ]),
   ]),
   representatives('المندوبون', 'Representatives', 'من يبيع بالهاتف عند العملاء.', 'Who sells from the phone.', Permission.usersManage, [
@@ -169,7 +170,7 @@ enum ExcelSheet {
     ExcelColumn('note', 'ملاحظة', 'Note', width: 24),
   ]),
   sales('فواتير البيع', 'Sales invoices', 'بيع من المكتب مباشرة بتاريخ اليوم. كل صنف في صف.', 'Sales from the office, dated today. One row an item.',
-      Permission.financeManage, [
+      Permission.salesManage, [
     ExcelColumn('ref', 'رقم الفاتورة عندك', 'Your invoice number', required: true, hintAr: 'كرره لكل أصناف الفاتورة. البرنامج يعطيها رقمًا رسميًا.', hintEn: 'The same for all its items. An official number is given.', width: 18),
     _warehouse,
     _customer,

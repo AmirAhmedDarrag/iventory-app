@@ -20,7 +20,8 @@ List<int> sessionMessage(
         required String fingerprint}) =>
     signingBytes(['khazanti-session-v1', deviceId, nonce, username, fingerprint]);
 
-/// Covers everything the desktop relies on about one field operation.
+/// Covers everything the desktop relies on about one operation. For an entry of
+/// an office user, [representativeId] is the user's id.
 List<int> operationMessage(
         {required String opId,
         required String deviceId,

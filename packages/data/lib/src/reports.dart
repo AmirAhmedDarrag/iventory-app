@@ -13,12 +13,15 @@ import 'desktop_database.dart';
 enum ReportType { text, number, money, date, time, code }
 
 class ReportColumn {
-  const ReportColumn(this.ar, this.en, [this.type = ReportType.text, this.sum = false]);
+  const ReportColumn(this.ar, this.en, [this.type = ReportType.text, this.sum = false, this.needs]);
   final String ar, en;
   final ReportType type;
 
   /// Whether adding the column up means something.
   final bool sum;
+
+  /// Left out for someone without it.
+  final Permission? needs;
 }
 
 class ReportData {
@@ -38,29 +41,31 @@ class ReportData {
 }
 
 enum ReportKind {
-  inventory('المخزون', 'Inventory', period: false),
-  movements('حركة المخزون', 'Inventory movements'),
-  purchases('المشتريات', 'Purchases'),
-  sales('المبيعات', 'Sales'),
-  profit('الأرباح', 'Profitability', permission: Permission.financeManage),
-  bestSellers('الأكثر مبيعًا', 'Best-selling products'),
-  slowMovers('بطيئة الحركة', 'Slow-moving products'),
-  expiring('قرب انتهاء الصلاحية', 'Expiring products', period: false),
-  customers('العملاء', 'Customers', period: false),
-  representatives('المندوبون', 'Representatives'),
-  collections('التحصيلات', 'Collections'),
-  returns('المرتجعات', 'Returns'),
-  expenses('المصروفات', 'Expenses'),
-  settlements('التسويات اليومية', 'Daily settlements'),
-  pending('في انتظار الموافقة', 'Pending approvals', period: false),
-  rejected('العمليات المرفوضة', 'Rejected operations'),
-  sync('نشاط المزامنة', 'Synchronisation activity');
+  inventory('المخزون', 'Inventory', Permission.stockView, period: false),
+  movements('حركة المخزون', 'Inventory movements', Permission.stockView),
+  purchases('المشتريات', 'Purchases', Permission.purchasesView),
+  sales('المبيعات', 'Sales', Permission.salesView),
+  profit('الأرباح', 'Profitability', Permission.profitView),
+  bestSellers('الأكثر مبيعًا', 'Best-selling products', Permission.salesView),
+  slowMovers('بطيئة الحركة', 'Slow-moving products', Permission.stockView),
+  expiring('قرب انتهاء الصلاحية', 'Expiring products', Permission.stockView, period: false),
+  customers('العملاء', 'Customers', Permission.customersView, period: false),
+  representatives('المندوبون', 'Representatives', Permission.salesView),
+  collections('التحصيلات', 'Collections', Permission.salesView),
+  returns('المرتجعات', 'Returns', Permission.salesView),
+  expenses('المصروفات', 'Expenses', Permission.financeManage),
+  settlements('التسويات اليومية', 'Daily settlements', Permission.financeManage),
+  pending('في انتظار الموافقة', 'Pending approvals', Permission.approvalsDecide, period: false),
+  rejected('العمليات المرفوضة', 'Rejected operations', Permission.approvalsDecide),
+  sync('نشاط المزامنة', 'Synchronisation activity', Permission.devicesManage);
 
-  const ReportKind(this.ar, this.en, {this.period = true, this.permission = Permission.reportsView});
+  const ReportKind(this.ar, this.en, this.permission, {this.period = true});
   final String ar, en;
 
   /// Whether the report is limited to a range of days.
   final bool period;
+
+  /// Seeing what it is about; a report shows nothing its reader could not see elsewhere.
   final Permission permission;
 }
 
@@ -86,6 +91,7 @@ const _words = <String, (String, String)>{
   'customer_return': ('مرتجع عميل', 'Customer return'),
   'reclassify': ('تغيير حالة', 'Reclassified'),
   'count_adjustment': ('تسوية جرد', 'Count adjustment'),
+  'supplier_return': ('مرتجع لمورد', 'Returned to supplier'),
   'write_off': ('إعدام', 'Write-off'),
   'reversal': ('عكس قيد', 'Reversal'),
   'sales_invoice': ('فاتورة بيع', 'Sales invoice'),
@@ -137,7 +143,7 @@ class Reports {
 
   /// [from] and [to] are whole days, both included; by default this month.
   Future<ReportData> run(Actor actor, ReportKind kind, {DateTime? from, DateTime? to}) async {
-    requirePermission(actor.role, kind.permission);
+    requirePermission(actor.permissions, kind.permission);
     final now = _clock();
     final first = from ?? DateTime(now.year, now.month);
     final last = to ?? now;
@@ -148,14 +154,21 @@ class Reports {
       if (sql.contains('?1')) Variable.withInt(start),
       if (sql.contains('?2')) Variable.withInt(end),
     ]).get();
-    return ReportData(kind, columns, [for (final row in rows) row.data.values.toList()]);
+    final shown = [
+      for (final (i, c) in columns.indexed)
+        if (c.needs == null || actor.may(c.needs!)) i
+    ];
+    return ReportData(kind, [for (final i in shown) columns[i]], [
+      for (final row in rows)
+        if (row.data.values.toList() case final cells) [for (final i in shown) cells[i]]
+    ]);
   }
 
   /// Sales, cost and profit per product: posted invoices less posted returns.
   /// Prices exclude tax, and cost is what the ledger recorded on each movement.
   static const _trade = '''
 WITH invoices AS (SELECT id, ifnull(op_id, number) AS goods FROM sales_invoices WHERE status = 'posted' AND issued_at >= ?1 AND issued_at < ?2),
-back AS (SELECT id, op_id FROM returns WHERE status = 'posted' AND returned_at >= ?1 AND returned_at < ?2),
+back AS (SELECT id, ifnull(op_id, id) AS goods FROM returns WHERE status = 'posted' AND returned_at >= ?1 AND returned_at < ?2),
 trade AS (
   SELECT i.product_id, i.base_qty AS qty, i.line_total - i.tax AS revenue, 0 AS cost_u
   FROM sales_invoice_items i WHERE i.invoice_id IN (SELECT id FROM invoices)
@@ -167,7 +180,7 @@ trade AS (
   FROM return_items x JOIN products p ON p.id = x.product_id WHERE x.return_id IN (SELECT id FROM back)
   UNION ALL
   SELECT m.product_id, 0, 0, -(m.qty * ifnull(m.unit_cost_u, 0)) FROM inventory_movements m
-  WHERE m.type = 'customer_return' AND m.source_id IN (SELECT op_id FROM back)
+  WHERE m.type = 'customer_return' AND m.source_id IN (SELECT goods FROM back)
 )''';
 
   (List<ReportColumn>, String) _definition(ReportKind kind) {
@@ -184,7 +197,8 @@ trade AS (
       case ReportKind.inventory:
         return (
           [col('المكان', 'Place'), col('الكود', 'SKU'), product, col('الحالة', 'State', c),
-            col('الكمية', 'Quantity', n, true), col('محجوز', 'Reserved', n, true), col('القيمة', 'Value', m, true)],
+            col('الكمية', 'Quantity', n, true), col('محجوز', 'Reserved', n, true),
+            const ReportColumn('القيمة', 'Value', m, true, Permission.costsView)],
           '''
 WITH flow AS (
   SELECT to_account_id AS account_id, product_id, qty * ifnull(unit_cost_u, 0) AS v FROM inventory_movements
@@ -205,14 +219,16 @@ ORDER BY c0, c2'''
           [date, col('الحركة', 'Movement', c), product, col('الكمية', 'Quantity', n), col('من', 'From'),
             col('إلى', 'To'), col('سجّلها', 'By')],
           '''
-SELECT m.posted_at AS c0, m.type AS c1, p.name_ar AS c2, m.qty AS c3, ${_place('f')} AS c4, ${_place('g')} AS c5,
+SELECT m.posted_at AS c0,
+  CASE WHEN m.source_type = 'purchase_return' AND g.kind = 'supplier' THEN 'supplier_return' ELSE m.type END AS c1, p.name_ar AS c2, m.qty AS c3, ${_place('f')} AS c4, ${_place('g')} AS c5,
   u.display_name AS c6
 FROM inventory_movements m JOIN products p ON p.id = m.product_id JOIN users u ON u.id = m.posted_by
 JOIN stock_accounts f ON f.id = m.from_account_id JOIN stock_accounts g ON g.id = m.to_account_id
 WHERE m.posted_at >= ?1 AND m.posted_at < ?2 ORDER BY m.posted_at, m.id'''
         );
       case ReportKind.purchases:
-        // Goods received from suppliers at their cost, unless taken back since.
+        // Goods received from suppliers at their cost, unless taken back since, less
+        // what was returned to them: below zero, at what they gave for it.
         return (
           [number, date, col('المورد', 'Supplier'), col('المخزن', 'Warehouse'), product,
             col('الكمية', 'Quantity', n, true), col('القيمة', 'Value', m, true)],
@@ -225,7 +241,12 @@ JOIN stock_accounts t ON t.id = m.to_account_id JOIN warehouses w ON w.id = t.wa
 WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.occurred_at >= ?1 AND m.occurred_at < ?2
   AND NOT EXISTS (SELECT 1 FROM inventory_movements x WHERE x.type = 'reversal' AND x.source_type = 'receipt'
                   AND x.source_id = m.source_id)
-ORDER BY m.occurred_at, m.id'''
+UNION ALL
+SELECT b.number, b.issued_at, s.name, w.name, p.name_ar, -i.unit_qty * i.unit_factor, -i.total
+FROM purchase_papers b JOIN purchase_paper_items i ON i.number = b.number JOIN products p ON p.id = i.product_id
+JOIN suppliers s ON s.id = b.supplier_id JOIN warehouses w ON w.id = b.warehouse_id
+WHERE b.kind = 'return' AND b.status = 'posted' AND b.issued_at >= ?1 AND b.issued_at < ?2
+ORDER BY c1, c0'''
         );
       case ReportKind.sales:
         return (

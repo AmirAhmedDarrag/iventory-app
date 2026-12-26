@@ -205,7 +205,7 @@ void main() {
 
   test('sheets one may not enter, strange sheets and rows left as examples are told', () async {
     final keeper = Actor(userId: owner.userId, role: Role.storekeeper, displayName: 'x');
-    expect(ExcelImport.sheetsFor(Role.storekeeper), isNot(contains(ExcelSheet.sales)));
+    expect(ExcelImport.sheetsFor(keeper), isNot(contains(ExcelSheet.sales)));
     final refused = await excel.check(keeper, file({
       ExcelSheet.suppliers: [
         {'name': 'مورد'}

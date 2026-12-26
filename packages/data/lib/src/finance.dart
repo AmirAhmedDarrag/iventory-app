@@ -48,7 +48,11 @@ class Finance extends Repository {
   // ---------------------------------------------------------------- Posting
   // Used inside another repository's transaction, which checked the permission.
 
+  /// Written only when it is not there, so that looking at the money changes
+  /// nothing: a phone's copy may only be read.
   Future<String> _box(String id, String kind, String name, [String? representativeId]) async {
+    final old = await (db.select(db.cashboxes)..where((c) => c.id.equals(id))).getSingleOrNull();
+    if (old != null) return id;
     await db.into(db.cashboxes).insert(
         CashboxesCompanion.insert(id: id, name: name, kind: kind, representativeId: Value(representativeId)),
         mode: InsertMode.insertOrIgnore);
@@ -144,7 +148,7 @@ class Finance extends Repository {
         if (method != 'cash' && bank == null) {
           throw const RecordException(RecordError.required, 'reference');
         }
-        final id = newId(), number = await nextNumber('receipt', 'RCV');
+        final id = newId('collection'), number = await nextNumber('receipt', 'RCV');
         await db.into(db.collections).insert(CollectionsCompanion.insert(
             id: id,
             number: number,
@@ -215,7 +219,7 @@ class Finance extends Repository {
           await log(actor, 'finance.category_updated', 'expense_category', old);
           return old;
         }
-        final fresh = newId();
+        final fresh = newId('item');
         await db.into(db.expenseCategories).insert(ExpenseCategoriesCompanion.insert(
             id: fresh, nameAr: Repository.need(name, 'name'), updatedAt: now));
         await log(actor, 'finance.category', 'expense_category', fresh);
@@ -254,7 +258,7 @@ class Finance extends Repository {
         Repository.atLeast(amount, 1, 'amount');
         final box = await mainBox();
         if (await balance(box) < amount) throw const RecordException(RecordError.invalid, 'balance');
-        final id = newId(), number = await nextNumber('payment', 'PAY');
+        final id = newId('expense'), number = await nextNumber('payment', 'PAY');
         await db.into(db.expenses).insert(ExpensesCompanion.insert(
             id: id,
             number: number,
@@ -298,7 +302,7 @@ class Finance extends Repository {
         final supplier = kind == VoucherKind.supplierIn || kind == VoucherKind.supplierOut;
         if (supplier) await asSupplier(actor, forId);
         if (kind == VoucherKind.customerOut) await asCustomer(actor, forId);
-        final id = newId();
+        final id = newId('voucher');
         final number =
             kind.incoming ? await nextNumber('receipt', 'RCV') : await nextNumber('payment', 'PAY');
         await db.into(db.vouchers).insert(VouchersCompanion.insert(
@@ -462,14 +466,24 @@ FROM sales_invoice_items i JOIN units n ON n.id = i.unit_id WHERE i.invoice_id =
 
   /// Cancels a posted invoice by writing the opposite entries: the customer's
   /// account and what was paid. The goods are not moved: taking them back is a return.
+  /// Refuses to undo an invoice that goods were returned against at the office:
+  /// the customer would be credited for them twice.
+  Future<void> notReturned(String invoiceId) async {
+    final back = await (db.select(db.returns)
+          ..where((r) => r.invoiceId.equals(invoiceId) & r.status.equals('posted') & r.representativeId.isNull()))
+        .get();
+    if (back.isNotEmpty) throw const RecordException(RecordError.inUse, 'returned');
+  }
+
   Future<void> reverseInvoice(Actor actor, String invoiceId, String reason) =>
-      change(actor, Permission.financeManage, () async {
+      change(actor, Permission.salesManage, () async {
         final why = Repository.need(reason, 'reason');
         final invoice =
             await (db.select(db.salesInvoices)..where((v) => v.id.equals(invoiceId))).getSingle();
         if (invoice.status != 'posted') throw const RecordException(RecordError.inUse, 'invoice');
         // One made out at the office is undone with its goods and its cash, by [OfficeInvoices].
         if (invoice.representativeId == null) throw const RecordException(RecordError.inUse, 'office');
+        await notReturned(invoiceId);
         // What the customer paid on it comes back out of the cash it went into.
         final paid = await (db.select(db.cashTransactions)
               ..where((t) => t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId) & t.amount.isBiggerThanValue(0)))

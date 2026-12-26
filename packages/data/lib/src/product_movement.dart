@@ -4,7 +4,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'inventory.dart';
 import 'statements.dart';
 
-enum ProductEntry { sale, returned, purchase, other }
+enum ProductEntry { sale, returned, purchase, sentBack, other }
 
 /// One paper that changed how much of a product is held, in the warehouses and
 /// with the representatives together. [party] is the customer or the supplier,
@@ -76,7 +76,8 @@ SELECT g.source_type, g.type, g.change, coalesce(v.issued_at, r.returned_at, g.a
   CASE g.source_type
     WHEN 'invoice' THEN CASE v.status WHEN 'rejected' THEN 0 ELSE (SELECT sum(i.line_total) FROM sales_invoice_items i WHERE i.invoice_id = v.id AND i.product_id = ?1) END
     WHEN 'return' THEN (SELECT sum(i.credit) FROM return_items i WHERE i.return_id = r.id AND i.product_id = ?1)
-    WHEN 'receipt' THEN g.cost END AS value
+    WHEN 'receipt' THEN g.cost
+    WHEN 'purchase_return' THEN (SELECT sum(i.total) FROM purchase_paper_items i WHERE i.number = g.source AND i.product_id = ?1) END AS value
 FROM g
 LEFT JOIN sales_invoices v ON g.source_type = 'invoice' AND v.id = g.source
 LEFT JOIN returns r ON g.source_type = 'return' AND r.id = g.source
@@ -103,6 +104,7 @@ ORDER BY 4, g.place''', variables: [Variable.withString(productId)]).get();
           'invoice' => ProductEntry.sale,
           'return' => ProductEntry.returned,
           'receipt' => ProductEntry.purchase,
+          'purchase_return' => ProductEntry.sentBack,
           _ => ProductEntry.other,
         },
         type: r.read<String>('type'),

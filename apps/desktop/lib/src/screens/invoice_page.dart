@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,111 +8,48 @@ import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import 'approvals_screen.dart' show askReason;
 import 'common.dart';
 import 'customers_screen.dart' show customerForm;
-import 'office_invoice.dart' show balanceText;
+import 'office_invoice.dart' show balanceText, printPaper;
+import 'paper_search.dart';
 import 'products_screen.dart' show productForm;
 import 'stock_screen.dart' show supplierForm;
+
+part 'invoice_grid.dart';
 
 /// Whom an invoice may be made out to. [balance] is what they owe; for a
 /// supplier what is owed to them counts below zero.
 typedef _Party = ({String id, String name, String detail, List<String> codes, int balance});
 
-/// One product on the invoice, as it stands in its fields.
-class _Row {
-  _Row(this.product, this.unitId0, {int quantity = 1, this.price0, int discount = 0, this.own = false})
-      : quantity = TextEditingController(text: '$quantity'),
-        price = TextEditingController(text: price0 == null ? '' : formatHundredths(price0)),
-        discount = TextEditingController(text: discount == 0 ? '' : formatHundredths(discount)) {
-    // The whole number is replaced by typing, without deleting it first.
-    for (final (node, text) in [(quantityFocus, this.quantity), (priceFocus, price), (discountFocus, this.discount)]) {
-      node.addListener(() {
-        if (node.hasFocus) text.selection = TextSelection(baseOffset: 0, extentOffset: text.text.length);
-      });
-    }
-  }
-
-  InvoiceProduct product;
-  final String unitId0;
-  late String unitId = unitId0;
-  final TextEditingController quantity, price, discount;
-  final batch = TextEditingController();
-  final quantityFocus = FocusNode(), priceFocus = FocusNode(), discountFocus = FocusNode();
-  String? expiry;
-
-  /// The price was typed, and no longer follows the price rules.
-  bool own;
-
-  /// What the field held at first; a received line that is not touched keeps its exact cost.
-  final int? price0;
-  ReceiptLine? original;
-
-  /// What one base unit cost, in 1/10000 piaster.
-  int? cost;
-
-  ProductUnitDetail get unit =>
-      product.units.where((u) => u.unit.id == unitId).firstOrNull ?? product.units.first;
-  String get id => product.product.id;
-  bool get expires => product.product.tracksExpiry == 1;
-
-  void dispose() {
-    for (final c in [quantity, price, discount, batch]) {
-      c.dispose();
-    }
-    for (final f in [quantityFocus, priceFocus, discountFocus]) {
-      f.dispose();
-    }
-  }
-}
-
-enum _Kind { sale, prepared, purchase }
-
 /// An invoice on a page of its own, over the whole window: whom it is for, then
-/// one product after another found by typing, then what it comes to.
+/// one product after another found by typing, then what it comes to. Sales,
+/// purchases and returns both ways are entered, found again, corrected and
+/// printed here.
 ///
-/// Answers the id of the sale, or the number of the receipt; null when left.
+/// Answers the id of the last paper that was saved or undone, or the trip of a
+/// prepared one; null when nothing was changed.
 class InvoicePage extends ConsumerStatefulWidget {
-  /// A sale from a warehouse, or the correction of [replaced].
-  const InvoicePage.sale({super.key, this.replaced, this.replacedLines = const [], this.paidIntoBank = false})
-      : _kind = _Kind.sale,
-        tripId = null,
+  /// A new one of this [kind], or on this [paper].
+  const InvoicePage({super.key, required PaperKind this.kind, this.paper, this.warehouseId})
+      : tripId = null,
         onRound = const [],
-        detail = null,
-        warehouseId = null,
-        number = null,
-        receipt = null;
+        detail = null;
 
   /// One made out for a customer of the trip [tripId], or the change of [detail].
   const InvoicePage.prepared({super.key, required String this.tripId, this.onRound = const [], this.detail})
-      : _kind = _Kind.prepared,
-        replaced = null,
-        replacedLines = const [],
-        paidIntoBank = false,
-        warehouseId = null,
-        number = null,
-        receipt = null;
+      : kind = null,
+        paper = null,
+        warehouseId = null;
 
-  /// Goods from a supplier, or the correction of the [receipt] with this [number].
-  const InvoicePage.purchase({super.key, this.warehouseId, this.number, this.receipt})
-      : _kind = _Kind.purchase,
-        tripId = null,
-        onRound = const [],
-        detail = null,
-        replaced = null,
-        replacedLines = const [],
-        paidIntoBank = false;
-
-  final _Kind _kind;
-  final InvoicePaper? replaced;
-  final List<SoldLine> replacedLines;
-  final bool paidIntoBank;
-  final String? tripId;
+  /// Null for one prepared for a trip.
+  final PaperKind? kind;
+  final PaperDetail? paper;
+  final String? warehouseId, tripId;
 
   /// The trip's customers, offered first.
   final List<Customer> onRound;
   final PreparedDetail? detail;
-  final String? warehouseId, number;
-  final ReceiptDetail? receipt;
 
   /// Over everything, the navigation too: what was typed cannot be lost by
   /// pressing another page.
@@ -122,49 +61,73 @@ class InvoicePage extends ConsumerStatefulWidget {
 }
 
 class _InvoicePageState extends ConsumerState<InvoicePage> {
-  final _partyFocus = FocusNode(), _productFocus = FocusNode();
+  final _partyFocus = FocusNode(), _productFocus = FocusNode(), _page = FocusNode();
   final _scroll = ScrollController();
-  late final _note = TextEditingController(text: widget.detail?.invoice.note);
-  late final _paid =
-      TextEditingController(text: widget.replaced == null ? '' : formatHundredths(widget.replaced!.paid));
-  final _reference = TextEditingController();
+  final _note = TextEditingController(), _paid = TextEditingController(), _reference = TextEditingController();
+  final _off = TextEditingController(), _sku = TextEditingController();
   final _rows = <_Row>[];
   List<InvoiceProduct> _products = const [];
   List<_Party> _parties = const [];
   Map<String, String> _warehouses = const {};
-  Map<String, int> _available = const {};
+  Map<Bucket, Map<String, int>> _available = const {};
   String? _party, _warehouse, _error;
   var _ready = false, _busy = false, _touched = false;
-  late var _terms = switch (widget.replaced) {
-    null => 'none',
-    final v when v.paid == 0 => 'none',
-    final v => v.paid == v.invoice.total ? 'full' : 'part',
-  };
-  late var _method = widget.paidIntoBank ? 'bank_transfer' : 'cash';
+
+  /// The paper on the page, once it has been saved or found. While [_editing]
+  /// its fields are open; otherwise it is only shown.
+  PaperDetail? _shown;
+  var _editing = false;
+
+  /// The original invoice of a return.
+  ({String id, String number})? _against;
+
+  /// The day it is entered for; null is now.
+  DateTime? _day;
+  var _full = false;
+  var _method = 'cash';
   late var _toLoad = widget.detail == null || widget.detail!.invoice.dispatchOrderId != null;
+  _Row? _current;
+  LastDeal? _last;
+  String? _done;
 
-  bool get _buying => widget._kind == _Kind.purchase;
-  bool get _selling => widget._kind == _Kind.sale;
+  /// Whether what is shown was saved just now.
+  var _fresh = false;
 
-  /// Paid here: on every sale, and on a new purchase by whoever keeps the cash.
-  bool get _pays => _selling || _buying && widget.number == null && ref.may(Permission.financeManage);
+  bool get _prepared => widget.kind == null;
+
+  /// A prepared invoice is laid out as a sale.
+  PaperKind get _kind => widget.kind ?? PaperKind.sale;
+  bool get _buying => _kind.buying;
+  bool get _returning => _kind.returning;
+  bool get _locked => _shown != null && !_editing;
+  bool get _mayEnter => _prepared || ref.may(_kind.manages);
+
+  /// Whether goods leave the warehouse with it.
+  bool get _takes => _kind == PaperKind.sale || _kind == PaperKind.purchaseReturn;
+
+  /// Paid here: with a customer always, and with a supplier on a new paper by
+  /// whoever keeps the cash; afterwards that is a voucher of its own.
+  bool get _pays => !_prepared && (!_buying || _shown == null && ref.may(Permission.financeManage));
 
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
     _load();
   }
 
   @override
   void dispose() {
-    for (final c in [_note, _paid, _reference]) {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    for (final c in [_note, _paid, _reference, _off, _sku]) {
       c.dispose();
     }
     for (final row in _rows) {
       row.dispose();
     }
-    _partyFocus.dispose();
-    _productFocus.dispose();
+    for (final f in [_partyFocus, _productFocus, _page]) {
+      f.dispose();
+    }
     _scroll.dispose();
     super.dispose();
   }
@@ -176,10 +139,6 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     final s = Strings.of(context);
     if (_buying) {
       final known = {for (final x in await services.inventory.supplierList()) x.supplier.id: x};
-      final old = widget.receipt;
-      final was = old == null
-          ? 0
-          : old.lines.fold<int>(0, (sum, l) => sum + divideRounded(l.line.quantity * l.line.unitCost, 10000));
       return [
         for (final x in await services.inventory.sellers())
           (
@@ -187,13 +146,11 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
             name: x.name,
             detail: [if (x.other) s.customerWord, code(known[x.id]?.supplier.phone ?? '')].join('  '),
             codes: [known[x.id]?.supplier.phone ?? ''],
-            // As it was before the receipt being corrected.
-            balance: -(known[x.id]?.balance ?? 0) + (x.id == old?.supplierId ? was : 0),
+            balance: -(known[x.id]?.balance ?? 0),
           )
       ];
     }
     final known = {for (final c in await services.customers.list()) c.customer.id: c};
-    final old = widget.replaced;
     final first = {for (final c in widget.onRound) c.id};
     final all = [
       for (final x in await services.customers.buyers())
@@ -206,85 +163,93 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
             code(known[x.id]?.customer.phone ?? ''),
           ].join('  '),
           codes: [known[x.id]?.customer.code ?? '', known[x.id]?.customer.phone ?? ''],
-          balance: (known[x.id]?.balance ?? 0) -
-              (old != null && x.id == old.customer.id ? old.invoice.total - old.paid : 0),
+          balance: known[x.id]?.balance ?? 0,
         )
     ];
     return [...all.where((p) => first.contains(p.id)), ...all.where((p) => !first.contains(p.id))];
   }
 
-  Future<void> _load() async {
+  Future<void> _loadChoices() async {
     final services = ref.services;
-    final warehouses = widget._kind == _Kind.prepared ? const <Warehouse>[] : await services.inventory.warehouses();
+    final warehouses = _prepared ? const <Warehouse>[] : await services.inventory.warehouses();
     final products = await services.catalog.forInvoices();
     if (!mounted) return;
     final parties = await _loadParties();
     if (!mounted) return;
-    final from = widget.replaced?.invoice.warehouseId ?? widget.receipt?.warehouseId ?? widget.warehouseId;
-    final byId = {for (final p in products) p.product.id: p};
-    final rows = <_Row>[
-      for (final l in widget.replacedLines)
-        if (byId[l.productId] case final p?)
-          _Row(p, l.line.productUnitId,
-              quantity: l.line.quantity, price0: l.line.price, discount: l.line.discount, own: true),
-      for (final i in widget.detail?.items ?? const <PreparedInvoiceItem>[])
-        if (byId[i.productId] case final p?)
-          _Row(p, i.productUnitId,
-              quantity: i.unitQty, price0: i.unitPrice, discount: i.discount, own: i.priceSource == 'override'),
-      for (final l in widget.receipt?.lines ?? const <({ReceiptLine line, String product, String unit})>[])
-        if (byId[l.line.productId] case final p?) _received(p, l.line),
-    ];
     setState(() {
       _products = products;
       _parties = parties;
       _warehouses = {for (final w in warehouses) w.id: w.name};
-      _warehouse = _warehouses.containsKey(from) ? from : _warehouses.keys.firstOrNull;
-      _party = widget.replaced?.customer.id ?? widget.detail?.customer.id ?? widget.receipt?.supplierId;
-      _rows.addAll(rows);
-      _ready = true;
+      if (!_warehouses.containsKey(_warehouse)) {
+        _warehouse = _warehouses.containsKey(widget.warehouseId) ? widget.warehouseId : _warehouses.keys.firstOrNull;
+      }
+      final byId = {for (final p in products) p.product.id: p};
+      for (final r in _rows) {
+        r.product = byId[r.id] ?? r.product;
+      }
     });
-    // What the units were may be gone, or archived with their product.
-    final lost = widget.replacedLines.length + (widget.detail?.items.length ?? 0) + (widget.receipt?.lines.length ?? 0);
-    if (lost > rows.length) setState(() => _error = Strings.of(context).errArchivedLines(lost - rows.length));
-    await _loadStock();
-    if (widget.detail != null) await _quoteAll();
-    if (mounted) (_party == null ? _partyFocus : _productFocus).requestFocus();
   }
 
-  /// A received line in the unit it reads best in: the base one, or a larger one
-  /// when only that gives the cost back to the piaster.
-  _Row _received(InvoiceProduct product, ReceiptLine line) {
-    var unit = product.units.first, cost = divideRounded(line.unitCost, 10000);
-    if (cost * 10000 != line.unitCost) {
-      for (final u in product.units.skip(1)) {
-        final factor = u.unit.factor, whole = divideRounded(line.unitCost * factor, 10000);
-        if (line.quantity % factor == 0 && divideRounded(whole * 10000, factor) == line.unitCost) {
-          (unit, cost) = (u, whole);
-          break;
-        }
-      }
+  Future<void> _load() async {
+    await _loadChoices();
+    if (!mounted) return;
+    final detail = widget.detail;
+    if (detail != null) {
+      final byId = {for (final p in _products) p.product.id: p};
+      _rows.addAll([
+        for (final i in detail.items)
+          if (byId[i.productId] case final p?)
+            _Row(p, i.productUnitId,
+                quantity: i.unitQty, price0: i.unitPrice, discount: i.discount, own: i.priceSource == 'override'),
+      ]);
+      _party = detail.customer.id;
+      _note.text = detail.invoice.note ?? '';
+      _lost(detail.items.length - _rows.length);
     }
-    return _Row(product, unit.unit.id, quantity: line.quantity ~/ unit.unit.factor, price0: cost, own: true)
-      ..original = line
-      ..batch.text = line.batchNo ?? ''
-      ..expiry = line.expiryDate;
+    setState(() {
+      _shown = widget.paper;
+      _ready = true;
+    });
+    await _loadStock();
+    if (detail != null) await _quoteAll();
+    if (!mounted) return;
+    if (_locked) return _page.requestFocus();
+    if (!_mayEnter) {
+      // Nothing can be entered here: only an earlier paper is of use.
+      await _search();
+      if (mounted && _shown == null) Navigator.pop(context, _done);
+      return;
+    }
+    _focusStart();
+  }
+
+  void _focusStart() => (_party == null ? _partyFocus : _productFocus).requestFocus();
+
+  /// Products may be gone, or archived with their units.
+  void _lost(int count) {
+    if (count > 0) _error = Strings.of(context).errArchivedLines(count);
   }
 
   Future<void> _loadStock() async {
     final inventory = ref.services.inventory;
     final trip = widget.tripId;
-    final warehouse = _warehouse ??
-        (trip == null ? null : (await ref.services.distribution.trips(id: trip)).single.trip.warehouseId);
+    final warehouse =
+        _warehouse ?? (trip == null ? null : (await ref.services.distribution.trips(id: trip)).single.trip.warehouseId);
     if (warehouse == null) return;
-    final available = await inventory.availableIn(warehouse);
-    // What the invoice being corrected took comes back first.
-    if (widget.replaced case final old? when old.invoice.warehouseId == warehouse) {
-      for (final i in old.items) {
-        available[i.item.productId] = (available[i.item.productId] ?? 0) + i.item.baseQty;
+    final available = {
+      for (final b in _returning && _buying ? returnConditions : const [Bucket.sellable])
+        b: await inventory.availableIn(warehouse, b)
+    };
+    // What the paper being corrected took comes back first.
+    if (_shown case final old? when _editing && _takes && old.warehouseId == warehouse) {
+      for (final l in old.lines) {
+        final there = available[l.condition];
+        if (there != null) there[l.productId] = (there[l.productId] ?? 0) + l.quantity * l.factor;
       }
     }
     final costs = <String, int?>{
-      for (final id in {for (final r in _rows) r.id}) id: await inventory.averageCost(warehouse, id)
+      if (_kind == PaperKind.sale)
+        for (final id in {for (final r in _rows) r.id}) id: await inventory.averageCost(warehouse, id)
     };
     if (!mounted) return;
     setState(() {
@@ -295,18 +260,219 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     });
   }
 
+  // ---------------------------------------------------------------- Which paper
+
+  void _clear() {
+    final old = [..._rows];
+    _rows.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final r in old) {
+        r.dispose();
+      }
+    });
+    for (final c in [_note, _paid, _reference, _off, _sku]) {
+      c.clear();
+    }
+    _party = null;
+    _against = null;
+    _day = null;
+    _full = false;
+    _method = 'cash';
+    _error = null;
+    _touched = false;
+    _editing = false;
+    _fresh = false;
+    _shown = null;
+    _current = null;
+    _last = null;
+  }
+
+  /// Asks before what was typed is lost.
+  Future<bool> _mayLeave() async {
+    if (_locked || !_touched || _rows.isEmpty) return true;
+    final s = Strings.of(context);
+    return confirm(context, title: s.leaveInvoice, body: s.leaveInvoiceBody, action: s.leaveWord, stay: s.stayWord);
+  }
+
+  Future<void> _new() async {
+    if (_busy || !_mayEnter || !await _mayLeave() || !mounted) return;
+    setState(_clear);
+    _partyFocus.requestFocus();
+    await _loadChoices();
+    await _loadStock();
+  }
+
+  Future<void> _show(String id) async {
+    final paper = await ref.services.officeInvoices.open(_kind, id);
+    if (!mounted) return;
+    setState(() {
+      _clear();
+      _shown = paper;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _page.requestFocus();
+  }
+
+  Future<void> _search() async {
+    if (_busy) return;
+    final id = await findPaper(context, _kind);
+    if (id == null || !mounted || !await _mayLeave()) return;
+    if (!mounted) return;
+    await attempt(context, () => _show(id));
+  }
+
+  /// Opens the fields of the paper that is shown.
+  Future<void> _edit() async {
+    final paper = _shown;
+    if (paper == null || !_locked || !paper.posted || !paper.office || !_mayEnter) return;
+    final byId = {for (final p in _products) p.product.id: p};
+    setState(() {
+      for (final l in paper.lines) {
+        if (byId[l.productId] case final p?) _rows.add(_Row.of(p, l));
+      }
+      _lost(paper.lines.length - _rows.length);
+      _editing = true;
+      _party = paper.partyId;
+      if (_warehouses.containsKey(paper.warehouseId)) _warehouse = paper.warehouseId;
+      _note.text = paper.note ?? '';
+      _full = paper.paid == paper.total && paper.total != 0;
+      _paid.text = paper.paid == 0 ? '' : formatHundredths(paper.paid);
+      _method = paper.bank ? 'bank_transfer' : 'cash';
+      if (paper.against case final id?) _against = (id: id, number: paper.againstNumber ?? '');
+    });
+    _productFocus.requestFocus();
+    await _loadStock();
+  }
+
+  Future<void> _delete() async {
+    final paper = _shown;
+    if (paper == null || !_locked || !paper.posted || !_mayEnter) return;
+    final s = Strings.of(context);
+    final entering = ref.services.entering, actor = ref.actor;
+    // A return a representative brought was approved with its trip.
+    if (_kind == PaperKind.saleReturn && !paper.office) return;
+    final undone = await askReason(
+        context,
+        '${s.deletePaper} ${code(paper.number)}',
+        (reason) => switch (_kind) {
+              PaperKind.sale => entering.undoSale(actor, paper.id, reason, office: paper.office),
+              PaperKind.saleReturn => entering.undoReturn(actor, paper.id, reason),
+              PaperKind.purchase => entering.undoPurchase(actor, paper.id, reason),
+              PaperKind.purchaseReturn => entering.undoSentBack(actor, paper.id, reason),
+            },
+        hint: switch (_kind) {
+          PaperKind.sale => paper.office ? s.undoOfficeSaleHint : null,
+          PaperKind.saleReturn => s.undoReturnHint,
+          PaperKind.purchase => s.cancelReceiptHint,
+          PaperKind.purchaseReturn => s.undoSentBackHint,
+        });
+    if (!undone || !mounted) return;
+    _done = paper.id;
+    await _show(paper.id);
+    await _loadChoices();
+    await _loadStock();
+  }
+
+  Future<void> _print() async {
+    if (_shown case final paper? when _locked) await printPaper(context, ref, paper);
+  }
+
+  Future<void> _refresh() async {
+    if (_busy) return;
+    await _loadChoices();
+    await _loadStock();
+    if (!_locked) await _quoteAll();
+  }
+
+  Future<void> _exit() async {
+    if (await _mayLeave() && mounted) Navigator.pop(context, _done);
+  }
+
+  /// Puts the items of another invoice on this one. On a return it is the
+  /// invoice they were sold or bought on, and only what is left of it.
+  Future<void> _take() async {
+    final s = Strings.of(context);
+    final party = _parties.where((p) => p.id == _party).firstOrNull;
+    final id = await findPaper(context, _kind.original, search: _returning ? party?.name ?? '' : '', posted: true);
+    if (id == null || !mounted) return;
+    await attempt(context, () async {
+      final office = ref.services.officeInvoices;
+      final paper = await office.open(_kind.original, id);
+      final lines = _returning ? await office.returnable(paper) : paper.lines;
+      if (!mounted) return;
+      if (lines.isEmpty) return say(context, s.nothingLeftToReturn);
+      final byId = {for (final p in _products) p.product.id: p};
+      final rows = [
+        for (final l in lines)
+          if (byId[l.productId] case final p?) _Row.of(p, l, copied: true)
+      ];
+      setState(() {
+        if (_returning) {
+          final old = [..._rows];
+          _rows.clear();
+          WidgetsBinding.instance.addPostFrameCallback((_) => [for (final r in old) r.dispose()]);
+          _party = paper.partyId;
+          _against = (id: paper.id, number: paper.number);
+          if (_warehouses.containsKey(paper.warehouseId)) _warehouse = paper.warehouseId;
+        }
+        _rows.addAll(rows);
+        _touched = true;
+        _error = null;
+        _lost(lines.length - rows.length);
+      });
+      await _loadStock();
+      if (mounted && rows.isNotEmpty) rows.first.quantityFocus.requestFocus();
+    });
+  }
+
   // ---------------------------------------------------------------- Lines
 
-  void _change() => setState(() => _touched = true);
+  void _change() => setState(() {
+        _touched = true;
+        // What stopped the saving is being put right.
+        _error = null;
+      });
 
-  /// Puts what the price rules give into the price field, unless one was typed.
+  void _focused(_Row row) {
+    if (_current == row) return;
+    setState(() {
+      _current = row;
+      _last = null;
+    });
+    final party = _party;
+    if (party == null) return;
+    ref.services.officeInvoices.lastDeal(buying: _buying, partyId: party, productId: row.id).then((deal) {
+      if (mounted && _current == row && _party == party) setState(() => _last = deal);
+    });
+  }
+
+  /// Puts what the product usually goes for into the price field, unless one was
+  /// typed: by the price rules on a sale, and otherwise what was last agreed with
+  /// them, less what was taken off it on a return.
   Future<void> _quote(_Row row) async {
-    if (_buying || row.own) return;
-    final unit = row.unit.unit.id;
-    final price = await ref.services.officeInvoices
-        .priceOf(unit, customerId: _party ?? '', quantity: int.tryParse(row.quantity.text.trim()) ?? 1);
-    if (!mounted || row.own || row.unit.unit.id != unit || !_rows.contains(row)) return;
-    setState(() => row.price.text = price == null ? '' : formatHundredths(price.amount));
+    if (row.own) return;
+    final unit = row.unit.unit;
+    final office = ref.services.officeInvoices, party = _party;
+    int? price;
+    if (_kind != PaperKind.sale && party != null) {
+      final deal = await office.lastDeal(buying: _buying, partyId: party, productId: row.id);
+      if (deal != null) {
+        final each = _returning ? deal.price * deal.quantity - deal.discount : deal.price * deal.quantity;
+        price = divideRounded(each * unit.factor, deal.quantity * deal.factor);
+      }
+    }
+    if (price == null && _buying) {
+      final cost = await ref.services.inventory.averageCost(_warehouse ?? '', row.id);
+      if (cost != null) price = divideRounded(cost * unit.factor, 10000);
+    }
+    if (price == null && !_buying) {
+      price = (await office.priceOf(unit.id, customerId: party ?? '', quantity: _count(row) ?? 1))?.amount;
+    }
+    if (!mounted || row.own || row.unit.unit.id != unit.id || !_rows.contains(row)) return;
+    setState(() {
+      row.price.text = price == null ? '' : formatHundredths(price);
+      row.follow();
+    });
   }
 
   Future<void> _quoteAll() async {
@@ -315,16 +481,17 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     }
   }
 
-  Future<void> _add(InvoiceProduct product, {String? unitId}) async {
+  Future<void> _add(InvoiceProduct product) async {
     final again = _rows.where((r) => r.id == product.product.id && !r.expires).firstOrNull;
     if (again != null) {
       again.quantity.text = '${(int.tryParse(again.quantity.text.trim()) ?? 0) + 1}';
+      again.follow();
       _change();
-      await _quote(again);
       again.quantityFocus.requestFocus();
+      await _quote(again);
       return;
     }
-    final row = _Row(product, unitId ?? product.units.first.unit.id);
+    final row = _Row(product, product.units.first.unit.id);
     setState(() {
       _rows.add(row);
       _touched = true;
@@ -335,21 +502,26 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
       row.quantityFocus.requestFocus();
     });
-    if (_buying && row.price.text.isEmpty) {
-      // Last time's cost is the likeliest one.
-      final cost = await ref.services.inventory.averageCost(_warehouse ?? '', row.id);
-      if (mounted && !row.own && cost != null && row.price.text.isEmpty) {
-        setState(() => row.price.text = formatHundredths(divideRounded(cost * row.unit.unit.factor, 10000)));
-      }
-      return;
-    }
     await _quote(row);
     await _loadStock();
+  }
+
+  /// The item's own number, or the barcode a reader typed.
+  void _addByNumber(String typed) {
+    final wanted = findKey(typed);
+    if (wanted.isEmpty) return;
+    final found = _products
+        .where((p) => findKey(p.product.sku) == wanted || p.units.any((u) => findKey(u.unit.barcode ?? '') == wanted))
+        .firstOrNull;
+    if (found == null) return setState(() => _error = '${Strings.of(context).noSuchItem}: $typed');
+    _sku.clear();
+    _add(found);
   }
 
   void _remove(_Row row) {
     setState(() {
       _rows.remove(row);
+      if (_current == row) _current = null;
       _touched = true;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => row.dispose());
@@ -361,20 +533,20 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     setState(() {
       row.unitId = unitId;
       _touched = true;
-      // A cost is for the unit; the same goods in a larger one cost more.
-      if (_buying) {
+      // The same goods in a larger unit cost more; a sale goes by the price rules.
+      if (_kind != PaperKind.sale) {
         final was = _try(row.price);
         if (was != null) row.price.text = formatHundredths(divideRounded(was * row.unit.unit.factor, before));
+        row.follow();
       } else {
         row.own = false;
       }
     });
-    await _quote(row);
+    if (_kind == PaperKind.sale) await _quote(row);
   }
 
   /// The product's own units, changed without leaving the invoice.
   Future<void> _editUnits(_Row row) async {
-    final factor = row.unit.unit.factor;
     if (await productForm(context, ref, product: row.product.product, unitsOnly: true) == null) return;
     final products = await ref.services.catalog.forInvoices();
     if (!mounted) return;
@@ -382,9 +554,11 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     setState(() {
       _products = products;
       for (final r in _rows) {
+        final factor = r.unit.unit.factor;
         r.product = byId[r.id] ?? r.product;
         if (r.product.units.every((u) => u.unit.id != r.unitId)) {
-          r.unitId = (r.product.units.where((u) => u.unit.factor == factor).firstOrNull ?? r.product.units.first).unit.id;
+          r.unitId =
+              (r.product.units.where((u) => u.unit.factor == factor).firstOrNull ?? r.product.units.first).unit.id;
         }
       }
     });
@@ -401,9 +575,8 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
   }
 
   Future<void> _newParty(String typed) async {
-    final id = await (_buying
-        ? supplierForm(context, ref, null, false, typed)
-        : customerForm(context, ref, typed: typed));
+    final id =
+        await (_buying ? supplierForm(context, ref, null, false, typed) : customerForm(context, ref, typed: typed));
     if (id == null || !mounted) return;
     final parties = await _loadParties();
     if (!mounted) return;
@@ -413,6 +586,8 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
 
   Future<void> _choose(String id) async {
     setState(() {
+      // The original invoice was somebody else's.
+      if (_party != id) _against = null;
       _party = id;
       _touched = true;
       _error = null;
@@ -424,25 +599,8 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
 
   // ---------------------------------------------------------------- Figures
 
-  static int? _try(TextEditingController field) {
-    try {
-      return amount(field);
-    } on FormatException {
-      return null;
-    }
-  }
-
-  static int? _count(_Row row) {
-    try {
-      final n = whole(row.quantity);
-      return n == null || n < 1 ? null : n;
-    } on FormatException {
-      return null;
-    }
-  }
-
-  LineAmounts? _amounts(_Row row) {
-    final quantity = _count(row), price = _try(row.price), discount = _try(row.discount) ?? 0;
+  LineAmounts? _amounts(_Row row, [int extra = 0]) {
+    final quantity = _count(row), price = _try(row.price), discount = (_try(row.discount) ?? 0) + extra;
     if (quantity == null || price == null || price < 0 || discount < 0 || discount > price * quantity) return null;
     return LineAmounts.of(
         unitPrice: price,
@@ -451,122 +609,209 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
         taxRateBp: _buying ? 0 : row.product.product.taxRateBp);
   }
 
-  int get _total => _rows.fold(0, (sum, r) => sum + (_amounts(r)?.total ?? 0));
+  /// The discount on the whole invoice, shared out by what each line comes to.
+  List<int> _shares() {
+    final off = max(_try(_off) ?? 0, 0);
+    final nets = [
+      for (final r in _rows)
+        if (_amounts(r) case final a?) a.gross - a.discount else 0
+    ];
+    final whole = nets.fold(0, (a, b) => a + b);
+    if (off == 0 || whole == 0) return List.filled(_rows.length, 0);
+    var left = min(off, whole), rest = whole;
+    return [
+      for (final net in nets)
+        () {
+          final share = rest == 0 ? 0 : divideRounded(left * net, rest);
+          left -= share;
+          rest -= net;
+          return share;
+        }()
+    ];
+  }
 
-  int get _paidNow => !_pays
-      ? 0
-      : switch (_terms) {
-          'full' => _total,
-          'part' => _try(_paid) ?? 0,
-          _ => 0,
-        };
+  ({int gross, int lines, int off, int tax, int net}) _figures() {
+    if (_shown case final p? when _locked) {
+      return (gross: p.subtotal, lines: p.discount, off: 0, tax: p.tax, net: p.total);
+    }
+    final shares = _shares();
+    var gross = 0, lines = 0, tax = 0, net = 0;
+    for (final (i, r) in _rows.indexed) {
+      final a = _amounts(r, shares[i]);
+      if (a == null) continue;
+      gross += a.gross;
+      lines += a.discount - shares[i];
+      tax += a.tax;
+      net += a.total;
+    }
+    return (gross: gross, lines: lines, off: shares.fold(0, (a, b) => a + b), tax: tax, net: net);
+  }
+
+  int _paidNow(int net) => _locked
+      ? _shown!.paid
+      : !_pays
+          ? 0
+          : _full
+              ? net
+              : _try(_paid) ?? 0;
+
+  /// What a paper adds to what the party owes.
+  int _effect(int net, int paid) => switch (_kind) {
+        PaperKind.sale => net - paid,
+        PaperKind.saleReturn => paid - net,
+        PaperKind.purchase => paid - net,
+        PaperKind.purchaseReturn => net - paid,
+      };
+
+  /// What they owed before this paper; the one being corrected does not count.
+  int _before() {
+    if (_shown case final p? when _locked) return p.before;
+    final balance = _parties.where((p) => p.id == _party).firstOrNull?.balance ?? 0;
+    final old = _shown;
+    if (old == null || old.partyId != _party) return balance;
+    // What was paid on a purchase is a voucher, and stays.
+    return balance - _effect(old.total, _buying ? 0 : old.paid);
+  }
 
   /// Whether the line brings in less than it cost, before tax.
-  bool _underCost(_Row row) {
-    final amounts = _buying ? null : _amounts(row), cost = row.cost;
+  bool _underCost(_Row row, int share) {
+    final amounts = _kind != PaperKind.sale ? null : _amounts(row, share), cost = row.cost;
     if (amounts == null || cost == null) return false;
     return (amounts.gross - amounts.discount) * 10000 < cost * _count(row)! * row.unit.unit.factor;
   }
 
+  int _stockOf(_Row row) =>
+      _available[_kind == PaperKind.purchaseReturn ? row.condition : Bucket.sellable]?[row.id] ?? 0;
+
   /// Pieces of the product asked for on every line together, past what there is.
   bool _tooMany(_Row row) =>
-      !_buying &&
+      _takes &&
       _available.isNotEmpty &&
-      _rows.where((r) => r.id == row.id).fold<int>(0, (sum, r) => sum + (_count(r) ?? 0) * r.unit.unit.factor) >
-          (_available[row.id] ?? 0);
+      _rows
+              .where((r) => r.id == row.id && (_kind == PaperKind.sale || r.condition == row.condition))
+              .fold<int>(0, (sum, r) => sum + (_count(r) ?? 0) * r.unit.unit.factor) >
+          _stockOf(row);
 
-  // ---------------------------------------------------------------- Posting
+  // ---------------------------------------------------------------- Saving
 
   Future<String> _post() async {
     final party = _party;
     if (party == null) throw const RecordException(RecordError.required, 'party');
     if (_rows.isEmpty) throw const RecordException(RecordError.required, 'lines');
-    final office = ref.services.officeInvoices, inventory = ref.services.inventory, actor = ref.actor;
-    final paid = !_pays
-        ? 0
-        : switch (_terms) {
-            'full' => null,
-            'part' => amount(_paid) ?? (throw const RecordException(RecordError.required, 'paid')),
-            _ => 0,
-          };
-    if (_buying) {
+    final entering = ref.services.entering, actor = ref.actor, old = _shown;
+    final off = amount(_off) ?? 0;
+    if (off < 0 || off > _figures().gross - _figures().lines)
+      throw const RecordException(RecordError.invalid, 'discount');
+    final shares = _shares();
+    if (_kind == PaperKind.sale) {
       final lines = [
-        for (final r in _rows)
-          if (_same(r)) r.original! else _typedLine(r)
+        for (final (i, r) in _rows.indexed)
+          OfficeLineInput(
+              productUnitId: r.unit.unit.id,
+              quantity: whole(r.quantity) ?? (throw const RecordException(RecordError.required, 'quantity')),
+              price: r.own ? amount(r.price) : null,
+              discount: (amount(r.discount) ?? 0) + shares[i])
       ];
-      return widget.number == null
-          ? office.buy(actor,
-              warehouseId: _warehouse!,
+      if (widget.tripId case final trip?) {
+        await entering.prepare(actor,
+            id: widget.detail?.invoice.id,
+            tripId: trip,
+            customerId: party,
+            note: _note.text,
+            addToLoad: _toLoad,
+            lines: lines);
+        return trip;
+      }
+      final warehouse = _need(_warehouse);
+      return old == null
+          ? entering.sell(actor,
+              warehouseId: warehouse,
+              customerId: party,
+              lines: lines,
+              method: _method,
+              reference: _reference.text,
+              note: _note.text,
+              paid: _paidInput(),
+              issuedAt: _at)
+          : entering.replaceSale(actor, old.id,
+              warehouseId: warehouse,
+              customerId: party,
+              lines: lines,
+              method: _method,
+              reference: _reference.text,
+              note: _note.text,
+              paid: _paidInput());
+    }
+    final lines = [for (final (i, r) in _rows.indexed) r.input(shares[i], expiring: _kind == PaperKind.purchase)];
+    final warehouse = _need(_warehouse), against = _against?.id, note = _note.text;
+    return switch (_kind) {
+      PaperKind.saleReturn => old == null
+          ? entering.takeReturn(actor,
+              warehouseId: warehouse,
+              customerId: party,
+              lines: lines,
+              paid: _paidInput(),
+              method: _method,
+              reference: _reference.text,
+              invoiceId: against,
+              note: note,
+              at: _at)
+          : entering.replaceReturn(actor, old.id,
+              warehouseId: warehouse,
+              customerId: party,
+              lines: lines,
+              paid: _paidInput(),
+              method: _method,
+              reference: _reference.text,
+              invoiceId: against,
+              note: note),
+      PaperKind.purchase => old == null
+          ? entering.purchase(actor,
+              warehouseId: warehouse,
               supplierId: party,
               lines: lines,
-              paid: paid,
+              paid: _paidInput(),
               method: _method,
-              reference: _reference.text)
-          : inventory.replaceReceipt(actor, widget.number!,
-              warehouseId: _warehouse!, supplierId: party, lines: lines);
-    }
-    final lines = [
-      for (final r in _rows)
-        OfficeLineInput(
-            productUnitId: r.unit.unit.id,
-            quantity: whole(r.quantity) ?? (throw const RecordException(RecordError.required, 'quantity')),
-            price: r.own ? amount(r.price) : null,
-            discount: amount(r.discount) ?? 0)
-    ];
-    if (widget.tripId case final trip?) {
-      await office.save(actor,
-          id: widget.detail?.invoice.id,
-          tripId: trip,
-          customerId: party,
-          note: _note.text,
-          addToLoad: _toLoad,
-          lines: lines);
-      return trip;
-    }
-    if (_warehouse == null) throw const RecordException(RecordError.required, 'warehouse');
-    return widget.replaced == null
-        ? office.sell(actor,
-            warehouseId: _warehouse!,
-            customerId: party,
-            lines: lines,
-            method: _method,
-            reference: _reference.text,
-            paid: paid)
-        : office.replace(actor, widget.replaced!.invoice.id,
-            warehouseId: _warehouse!,
-            customerId: party,
-            lines: lines,
-            method: _method,
-            reference: _reference.text,
-            paid: paid);
+              reference: _reference.text,
+              note: note,
+              at: _at)
+          : entering.replacePurchase(actor, old.id, warehouseId: warehouse, supplierId: party, lines: lines, note: note),
+      _ => old == null
+          ? entering.sendBack(actor,
+              warehouseId: warehouse,
+              supplierId: party,
+              lines: lines,
+              paid: _paidInput(),
+              method: _method,
+              reference: _reference.text,
+              receipt: against,
+              note: note,
+              at: _at)
+          : entering.replaceSentBack(actor, old.id,
+              warehouseId: warehouse, supplierId: party, lines: lines, receipt: against, note: note),
+    };
   }
 
-  /// Nothing on a received line was changed.
-  bool _same(_Row r) =>
-      r.original != null &&
-      r.unitId == r.unitId0 &&
-      _try(r.price) == r.price0 &&
-      (_count(r) ?? 0) * r.unit.unit.factor == r.original!.quantity &&
-      (r.original!.batchNo ?? '') == r.batch.text.trim() &&
-      r.original!.expiryDate == r.expiry;
+  static String _need(String? warehouse) =>
+      warehouse ?? (throw const RecordException(RecordError.required, 'warehouse'));
 
-  ReceiptLine _typedLine(_Row r) {
-    final quantity = whole(r.quantity), cost = amount(r.price), factor = r.unit.unit.factor;
-    if (quantity == null || cost == null) throw const RecordException(RecordError.required);
-    if (quantity < 1) throw const RecordException(RecordError.invalid, 'quantity');
-    if (r.expires && (r.batch.text.trim().isEmpty || r.expiry == null)) {
-      throw const RecordException(RecordError.required, 'expiry');
-    }
-    return ReceiptLine(
-        productId: r.id,
-        quantity: toBaseQuantity(quantity, factor),
-        unitCost: divideRounded(cost * 10000, factor),
-        batchNo: r.expires ? r.batch.text : null,
-        expiryDate: r.expires ? r.expiry : null);
+  /// Null for the whole of it.
+  int? _paidInput() => !_pays
+      ? 0
+      : _full
+          ? null
+          : amount(_paid) ?? 0;
+
+  /// Another day at this time of day; null is now.
+  int? get _at {
+    final day = _day, now = DateTime.now();
+    return day == null
+        ? null
+        : DateTime(day.year, day.month, day.day, now.hour, now.minute, now.second).millisecondsSinceEpoch;
   }
 
-  Future<void> _save() async {
-    if (_busy) return;
+  Future<void> _save({bool print = false}) async {
+    if (_busy || _locked || !_ready || !_mayEnter) return;
     final s = Strings.of(context);
     setState(() {
       _busy = true;
@@ -574,7 +819,18 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     });
     try {
       final done = await _post();
-      if (mounted) Navigator.pop(context, done);
+      if (!mounted) return;
+      if (_prepared) return Navigator.pop(context, done);
+      _done = done;
+      await _show(done);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _fresh = true;
+      });
+      await _loadChoices();
+      await _loadStock();
+      if (print) await _print();
     } catch (e, stack) {
       final message = switch (e) {
         RecordException(field: 'party') => _buying ? s.errChooseSupplier : s.errChooseCustomer,
@@ -593,58 +849,83 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     }
   }
 
-  Future<void> _leave() async {
-    final s = Strings.of(context);
-    if (await confirm(context, title: s.leaveInvoice, body: s.leaveInvoiceBody, action: s.leaveWord, stay: s.stayWord) &&
-        mounted) {
-      Navigator.pop(context);
-    }
-  }
-
   // ---------------------------------------------------------------- The page
 
-  String _title(Strings s) => switch (widget._kind) {
-        _Kind.sale => widget.replaced == null
-            ? s.newSaleInvoice
-            : '${s.editInvoice} ${code(widget.replaced!.invoice.number)}',
-        _Kind.prepared =>
-          widget.detail == null ? s.prepareInvoice : '${s.editInvoice} ${code(widget.detail!.invoice.number)}',
-        _Kind.purchase => widget.number == null ? s.newPurchaseInvoice : '${s.editReceipt} ${code(widget.number!)}',
-      };
+  /// The keys of the buttons work wherever the cursor is, and when it is
+  /// nowhere, as long as nothing is open over the page.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+    final held = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.enter && (held.isControlPressed || held.isMetaPressed)) {
+      _save();
+      return true;
+    }
+    final run = switch (event.logicalKey) {
+      LogicalKeyboardKey.f11 => _save,
+      LogicalKeyboardKey.f12 => () => _save(print: true),
+      _ when _prepared => null,
+      LogicalKeyboardKey.f2 => _edit,
+      LogicalKeyboardKey.f3 => _new,
+      LogicalKeyboardKey.f5 => _refresh,
+      LogicalKeyboardKey.f8 => _print,
+      LogicalKeyboardKey.f9 => _search,
+      _ => null,
+    };
+    run?.call();
+    return run != null;
+  }
+
+  String _title(Strings s) {
+    if (_prepared) {
+      return widget.detail == null ? s.prepareInvoice : '${s.editInvoice} ${code(widget.detail!.invoice.number)}';
+    }
+    if (_shown case final p?) return '${_editing ? '${s.editPaper} ' : ''}${paperWord(s, _kind)} ${code(p.number)}';
+    return switch (_kind) {
+      PaperKind.sale => s.newSaleInvoice,
+      PaperKind.saleReturn => s.newSaleReturn,
+      PaperKind.purchase => s.newPurchaseInvoice,
+      PaperKind.purchaseReturn => s.newPurchaseReturn,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final correcting = widget.replaced != null || widget.number != null;
     return PopScope(
-      canPop: !_touched || _rows.isEmpty,
+      canPop: false,
       onPopInvoked: (left) {
-        if (!left) _leave();
+        if (!left) _exit();
       },
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.enter, control: true): _save,
-          const SingleActivator(LogicalKeyboardKey.enter, meta: true): _save,
-        },
+      child: Focus(
+        focusNode: _page,
         child: Scaffold(
           body: SafeArea(
             child: DeskPage(
               title: _title(s),
-              note: correcting ? s.replaceHint : null,
+              badge: _shown == null || _editing
+                  ? null
+                  : _fresh
+                      ? StatusBadge(label: s.savedNow, tone: StatusTone.success)
+                      : paperStatus(s, _shown!.status),
+              note: _editing ? s.replaceHint : null,
               child: !_ready
                   ? const Waiting()
-                  : Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        _head(s),
-                        const SizedBox(height: Space.sm),
-                        Expanded(child: _lines(s)),
-                        _warnings(s),
-                        const SizedBox(height: Space.sm),
-                        _foot(s),
-                        const SizedBox(height: Space.m),
-                      ]),
-                    ),
+                  : context.narrow
+                      ? _phone(s)
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            _head(s),
+                            const SizedBox(height: Space.s),
+                            Expanded(child: _grid(s)),
+                            _warnings(s),
+                            const SizedBox(height: Space.s),
+                            _foot(s),
+                            const SizedBox(height: Space.s),
+                            _buttons(s),
+                            const SizedBox(height: Space.sm),
+                          ]),
+                        ),
             ),
           ),
         ),
@@ -652,16 +933,92 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     );
   }
 
-  Widget _head(Strings s) {
-    final party = _parties.where((p) => p.id == _party).firstOrNull;
-    final mayAdd = ref.may(_buying ? Permission.inventoryManage : Permission.customersManage);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
+  /// Everything scrolls but the total and the buttons.
+  Widget _phone(Strings s) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
-          flex: 3,
-          child: FindField<_Party>(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _head(s),
+              const SizedBox(height: Space.sm),
+              if (!_locked) ...[_productField(s), const SizedBox(height: Space.sm)],
+              if (_locked)
+                for (final l in _shown!.lines) _shownCard(s, l)
+              else if (_rows.isEmpty)
+                EmptyState(icon: Icons.playlist_add, message: s.invoiceEmpty)
+              else
+                for (var i = 0; i < _rows.length; i++) _card(s, i),
+              _warnings(s),
+              const SizedBox(height: Space.sm),
+              Panel(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  ..._terms(s),
+                  _sums(s),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        Material(
+          color: context.k.surface,
+          shape: Border(top: BorderSide(color: context.k.rule)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.sm),
+            child: Row(children: [
+              Expanded(child: Figure(label: s.netWord, value: money(_figures().net))),
+              for (final a in _actions(s))
+                if (a.run != null && a.phone && !a.main)
+                  IconButton(tooltip: a.label, onPressed: a.run, icon: Icon(a.icon)),
+              for (final a in _actions(s))
+                if (a.run != null && a.main) ...[
+                  const SizedBox(width: Space.s),
+                  FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                      onPressed: a.run,
+                      icon: Icon(a.icon),
+                      label: Text(a.label)),
+                ],
+            ]),
+          ),
+        ),
+      ]);
+
+  /// A fact of the paper that cannot be typed.
+  Widget _box(String label, String value) => InputDecorator(
+        decoration: InputDecoration(
+            labelText: label, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13)),
+        child: Text(value.isEmpty ? '—' : value, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+
+  String _dayText(int? at) =>
+      code((at == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(at)).toIso8601String().substring(0, 10));
+
+  Widget _head(Strings s) {
+    final shown = _shown;
+    final party = _parties.where((p) => p.id == _party).firstOrNull;
+    final mayAdd = ref.may(_buying ? Permission.purchasesManage : Permission.customersManage);
+    final partyWord = _buying ? s.supplier : s.customerWord;
+    final number =
+        _box(_returning ? s.returnNumber : s.paperNumber, shown == null ? s.numberOnSaving : code(shown.number));
+    final day = shown != null
+        ? _box(s.date, _dayText(shown.at))
+        : InkWell(
+            key: const ValueKey('day'),
+            onTap: () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                  context: context, firstDate: DateTime(now.year - 5), lastDate: now, initialDate: _day ?? now);
+              if (picked != null && mounted) {
+                setState(() => _day = DateUtils.isSameDay(picked, now) ? null : picked);
+              }
+            },
+            child: _box(s.date, _dayText(_day?.millisecondsSinceEpoch)));
+    final who = _locked
+        ? _box(partyWord, shown!.party)
+        : FindField<_Party>(
             key: const ValueKey('party'),
-            label: party != null ? (_buying ? s.supplier : s.customerWord) : (_buying ? s.findSupplier : s.findCustomer),
+            label: party != null ? partyWord : (_buying ? s.findSupplier : s.findCustomer),
             icon: Icons.person_search_outlined,
             text: party?.name ?? '',
             focusNode: _partyFocus,
@@ -672,37 +1029,133 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
             onPicked: (p) => _choose(p.id),
             addLabel: s.addNamed,
             onAdd: mayAdd ? _newParty : null,
-          ),
-        ),
-        if (_warehouses.length > 1) ...[
-          const SizedBox(width: Space.sm),
-          Expanded(
-            child: Choice<String>(
-                label: _buying ? s.warehouse : s.sellFrom,
+          );
+    final place = _locked
+        ? (shown!.warehouse == null ? null : _box(s.warehouse, shown.warehouse!))
+        : _warehouses.length < 2
+            ? null
+            : Choice<String>(
+                label: switch (_kind) {
+                  PaperKind.sale => s.sellFrom,
+                  PaperKind.saleReturn => s.returnTo,
+                  PaperKind.purchase => s.warehouse,
+                  PaperKind.purchaseReturn => s.returnFrom,
+                },
                 value: _warehouse,
                 options: _warehouses,
                 onChanged: (v) {
                   setState(() => _warehouse = v);
                   _loadStock();
-                }),
-          ),
+                });
+    final by = !_locked ? null : [shown!.representative, shown.trip].whereType<String>().join(' · ');
+    final terms = _locked
+        ? _box(
+            s.payment,
+            shown!.paid == 0
+                ? s.onAccountWord
+                : shown.paid == shown.total
+                    ? s.cash
+                    : s.paidPart)
+        : !_pays
+            ? null
+            : Segments<bool>(
+                value: _full,
+                options: {true: s.cash, false: s.onAccountWord},
+                onChanged: (v) => setState(() {
+                      _full = v;
+                      _touched = true;
+                    }));
+    final take = _locked || _prepared
+        ? null
+        : OutlinedButton.icon(
+            onPressed: _take,
+            icon: const Icon(Icons.playlist_add),
+            label: Text(_returning ? s.fromOriginal : s.fromAnother));
+    final against = (_locked ? shown!.againstNumber : _against?.number);
+    final link = !_returning
+        ? null
+        : against != null && against.isNotEmpty
+            ? _locked
+                ? Text(s.againstPaper(code(against)), style: context.type.titleSmall)
+                : InputChip(
+                    label: Text(s.againstPaper(code(against))),
+                    avatar: const Icon(Icons.link),
+                    onDeleted: () => setState(() {
+                          _against = null;
+                          _touched = true;
+                        }))
+            : Text(s.freeReturn, style: context.type.bodySmall);
+    if (context.narrow) {
+      const gap = SizedBox(height: Space.sm);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!_prepared) ...[
+          Row(children: [Expanded(child: number), const SizedBox(width: Space.s), Expanded(child: day)]),
+          gap,
+        ],
+        who,
+        if (place != null) ...[gap, place],
+        if (by != null && by.isNotEmpty) ...[gap, _box(s.representative, by)],
+        if (terms != null) ...[gap, Align(alignment: AlignmentDirectional.centerStart, child: terms)],
+        if (take != null || link != null) ...[
+          gap,
+          Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            if (take != null) take,
+            if (link != null) link,
+          ]),
+        ],
+      ]);
+    }
+    const gap = SizedBox(width: Space.s);
+    return Panel(
+      padding: const EdgeInsets.all(Space.sm),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          if (!_prepared) ...[
+            SizedBox(width: 148, child: number),
+            gap,
+            SizedBox(width: 128, child: day),
+            gap,
+          ],
+          Expanded(flex: 3, child: who),
+          if (place != null) ...[gap, SizedBox(width: 180, child: place)],
+          if (by != null && by.isNotEmpty) ...[gap, SizedBox(width: 180, child: _box(s.representative, by))],
+          if (terms != null) ...[gap, if (_locked) SizedBox(width: 130, child: terms) else terms],
+          // Seldom used on a sale, it leaves its room to the lines.
+          if (take != null && link == null) ...[
+            gap,
+            IconButton.outlined(tooltip: s.fromAnother, onPressed: _take, icon: const Icon(Icons.playlist_add)),
+          ],
+        ]),
+        if (link != null) ...[
+          const SizedBox(height: Space.s),
+          Row(children: [
+            if (take != null) ...[take, gap],
+            Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: link)),
+          ]),
         ],
       ]),
-      const SizedBox(height: Space.sm),
-      FindField<InvoiceProduct>(
+    );
+  }
+
+  Widget _productField(Strings s) => FindField<InvoiceProduct>(
         key: const ValueKey('product'),
         label: s.addProductByTyping,
         focusNode: _productFocus,
         items: _products,
         rank: (p, query) => findRank(query,
             name: p.product.nameAr,
-            codes: [p.product.sku, for (final u in p.units) if (u.unit.barcode != null) u.unit.barcode!],
+            codes: [
+              p.product.sku,
+              for (final u in p.units)
+                if (u.unit.barcode != null) u.unit.barcode!
+            ],
             more: p.product.nameEn ?? ''),
         tile: (p) {
           final unit = p.units.first;
+          final here = _available[Bucket.sellable]?[p.product.id] ?? 0;
           return (
             title: p.product.nameAr,
-            detail: '${code(p.product.sku)}  ·  ${s.available} ${_available[p.product.id] ?? 0} ${unit.kind.nameAr}',
+            detail: '${code(p.product.sku)}  ·  ${s.available} $here ${unit.kind.nameAr}',
             trailing: _buying || unit.salePrice == null ? '' : money(unit.salePrice!),
           );
         },
@@ -710,219 +1163,33 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
         onPicked: _add,
         addLabel: s.addNamed,
         onAdd: ref.may(Permission.catalogManage) ? _newProduct : null,
-      ),
-    ]);
-  }
+      );
 
-  static const _unitWidth = 152.0, _quantityWidth = 96.0, _priceWidth = 116.0, _totalWidth = 112.0, _endWidth = 48.0;
-
-  Widget _lines(Strings s) {
-    final k = context.k;
-    if (_rows.isEmpty) {
-      return Card(
-          child: EmptyState(icon: Icons.playlist_add, message: s.invoiceEmpty, hint: s.invoiceEmptyHint));
-    }
-    Widget head(String text, double width) => SizedBox(
-        width: width,
-        child: Text(text, textAlign: TextAlign.center, style: context.type.labelMedium));
-    const gap = SizedBox(width: Space.s);
-    return Card(
-      child: Column(children: [
-        Container(
-          color: k.sunken,
-          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.sm),
-          child: Row(children: [
-            Expanded(child: Text(s.product, style: context.type.labelMedium)),
-            gap,
-            head(s.unit, _unitWidth),
-            gap,
-            head(s.quantity, _quantityWidth),
-            gap,
-            head(_buying ? s.unitCost : s.price, _priceWidth),
-            if (!_buying) ...[gap, head(s.discountWord, _quantityWidth)],
-            gap,
-            head(s.total, _totalWidth),
-            const SizedBox(width: _endWidth),
-          ]),
-        ),
-        const Divider(),
-        Expanded(
-          child: Scrollbar(
-            controller: _scroll,
-            child: ListView.separated(
-              controller: _scroll,
-              itemCount: _rows.length,
-              separatorBuilder: (_, __) => const Divider(),
-              itemBuilder: (context, i) => _line(s, i),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _line(Strings s, int i) {
-    final row = _rows[i];
-    final k = context.k;
-    final amounts = _amounts(row), under = _underCost(row), short = _tooMany(row);
-    final units = row.product.units;
-    const gap = SizedBox(width: Space.s);
-
-    Widget cell(String name, TextEditingController text, FocusNode focus, double width,
-            {required VoidCallback changed, bool warn = false}) =>
-        SizedBox(
-          width: width,
-          child: Semantics(
-            label: name,
-            child: TextField(
-              key: ValueKey('$name-$i'),
-              controller: text,
-              focusNode: focus,
-              textAlign: TextAlign.center,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) {
-                changed();
-                _change();
-              },
-              // Enter goes straight on to the next product.
-              onEditingComplete: () {},
-              onSubmitted: (_) => _productFocus.requestFocus(),
-              decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 11),
-                  enabledBorder: !warn
-                      ? null
-                      : OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.input),
-                          borderSide: BorderSide(color: k.warn.ink, width: 1.5))),
-            ),
-          ),
-        );
-
-    final notes = [
-      if (short) Text(s.moreThanAvailable((_available[row.id] ?? 0) ~/ row.unit.unit.factor), style: TextStyle(color: k.bad.ink)),
-    ];
-    return Padding(
-      key: ObjectKey(row),
-      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(row.product.product.nameAr,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
-              DefaultTextStyle.merge(
-                style: context.type.labelSmall,
-                child: Wrap(spacing: Space.s, children: [Text(code(row.product.product.sku)), ...notes]),
-              ),
-            ]),
-          ),
-          gap,
-          SizedBox(
-            width: _unitWidth,
-            child: PopupMenuButton<String>(
-              key: ValueKey('unit-$i'),
-              tooltip: s.unit,
-              onSelected: (id) => id.isEmpty ? _editUnits(row) : _setUnit(row, id),
-              itemBuilder: (context) => [
-                for (final u in units)
-                  PopupMenuItem(
-                      value: u.unit.id,
-                      child: Row(children: [
-                        Expanded(
-                            child: Text(u.unit.factor == 1
-                                ? u.kind.nameAr
-                                : '${u.kind.nameAr} (${u.unit.factor} ${units.first.kind.nameAr})')),
-                        if (u.unit.id == row.unit.unit.id) Icon(Icons.check, color: k.action),
-                      ])),
-                if (ref.may(Permission.catalogManage)) ...[
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                      value: '',
-                      child: Row(children: [
-                        const Icon(Icons.edit_outlined),
-                        const SizedBox(width: Space.s),
-                        Expanded(child: Text(s.changeUnits)),
-                      ])),
-                ],
-              ],
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: Space.s, vertical: 9),
-                    suffixIcon: Icon(Icons.expand_more, size: IconSize.normal),
-                    suffixIconConstraints: BoxConstraints(minWidth: 28)),
-                child: Text(row.unit.kind.nameAr, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ),
-          ),
-          gap,
-          cell(s.quantity, row.quantity, row.quantityFocus, _quantityWidth, changed: () => _quote(row)),
-          gap,
-          cell(_buying ? s.unitCost : s.price, row.price, row.priceFocus, _priceWidth, warn: under, changed: () {
-            // Emptied, it follows the price rules again.
-            row.own = row.price.text.trim().isNotEmpty;
-          }),
-          if (!_buying) ...[
-            gap,
-            cell(s.discountWord, row.discount, row.discountFocus, _quantityWidth, changed: () {}),
-          ],
-          gap,
-          SizedBox(
-              width: _totalWidth,
-              child: Text(amounts == null ? '—' : money(amounts.total),
-                  textAlign: TextAlign.center, style: context.type.titleSmall)),
-          SizedBox(
-              width: _endWidth,
-              child: IconButton(
-                  tooltip: s.remove, onPressed: () => _remove(row), icon: const Icon(Icons.close))),
-        ]),
-        if (_buying && row.expires) ...[
-          const SizedBox(height: Space.s),
-          Row(children: [
-            SizedBox(width: 220, child: field(row.batch, s.batchNumber)),
-            const SizedBox(width: Space.s),
-            OutlinedButton.icon(
-                icon: const Icon(Icons.event),
-                label: Text(row.expiry == null ? s.expiryDate : code(row.expiry!)),
-                onPressed: () async {
-                  final today = DateTime.now();
-                  final date = await showDatePicker(
-                      context: context,
-                      firstDate: DateTime(today.year - 1),
-                      lastDate: DateTime(today.year + 20),
-                      initialDate: today);
-                  if (date != null && mounted) {
-                    row.expiry = date.toIso8601String().substring(0, 10);
-                    _change();
-                  }
-                }),
-          ]),
-        ],
-      ]),
-    );
-  }
-
-  /// Below cost is said, and nothing is stopped by it; an error is what stopped the posting.
+  /// Below cost is said, and nothing is stopped by it; an error is what stopped the saving.
   Widget _warnings(Strings s) {
-    final under = [for (final r in _rows) if (_underCost(r)) r];
+    final shares = _shares();
+    final under = [
+      for (final (i, r) in _rows.indexed)
+        if (_underCost(r, shares[i])) (r, _amounts(r, shares[i])!)
+    ];
     if (under.isEmpty && _error == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: Space.sm),
+      padding: const EdgeInsets.only(top: Space.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (under.isNotEmpty)
           NoticeBar(
               [
                 s.underCostTitle,
-                for (final r in under.take(3))
+                for (final (r, a) in under.take(3))
                   s.underCostLine(
                       r.product.product.nameAr,
-                      money(divideRounded(_amounts(r)!.gross - _amounts(r)!.discount, _count(r)!)),
-                      '${money(divideRounded(r.cost! * r.unit.unit.factor, 10000))} / ${r.unit.kind.nameAr}'),
+                      money(divideRounded(a.gross - a.discount, _count(r)!)),
+                      // The warning is for whoever sells; the cost only for whoever may know it.
+                      ref.may(Permission.costsView)
+                          ? '${money(divideRounded(r.cost! * r.unit.unit.factor, 10000))} / ${r.unit.kind.nameAr}'
+                          : null),
                 if (under.length > 3) '+${under.length - 3}',
-              ].join('\n'),
+              ].join(under.length == 1 ? ' — ' : '\n'),
               icon: Icons.warning_amber,
               tone: StatusTone.warning),
         if (under.isNotEmpty && _error != null) const SizedBox(height: Space.s),
@@ -931,77 +1198,204 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     );
   }
 
-  Widget _foot(Strings s) {
-    final party = _parties.where((p) => p.id == _party).firstOrNull;
-    final total = _total, before = party?.balance ?? 0;
-    // Theirs counts below zero, and so does what a purchase adds.
-    final due = _buying ? before - total + _paidNow : before + total - _paidNow;
-    final save = FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size(168, 52)),
-        onPressed: _busy ? null : _save,
-        icon: const Icon(Icons.check),
-        label: Text(_selling ? s.postInvoice : s.save));
-    return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_pays) ...[
-          Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Segments<String>(
-                value: _terms,
-                options: {'none': s.paidNothing, 'part': s.paidPart, 'full': s.paidInFull},
-                onChanged: (v) => setState(() {
-                      _terms = v;
-                      _touched = true;
-                    })),
-            if (_terms == 'part')
-              SizedBox(
-                  width: 140,
-                  child: TextField(
-                      controller: _paid,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => _change(),
-                      decoration: InputDecoration(labelText: s.paidWord))),
-            if (_terms != 'none') ...[
-              SizedBox(
-                  width: 170,
-                  child: Choice<String>(
-                      label: s.method,
-                      value: _method,
-                      options: {
-                        'cash': s.methodCash,
-                        'bank_transfer': s.methodBank,
-                        'wallet': s.wallet,
-                        'instapay': s.instapay
-                      },
-                      onChanged: (v) => setState(() => _method = v!))),
-              if (_method != 'cash')
-                SizedBox(width: 220, child: field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference)),
-            ],
-          ]),
-          const SizedBox(height: Space.sm),
-        ],
-        if (widget._kind == _Kind.prepared) ...[
-          Row(children: [
-            Expanded(child: field(_note, s.note)),
-            const SizedBox(width: Space.m),
-            Tooltip(
-              message: s.addGoodsToLoadHint,
-              child: FilterChip(
-                  label: Text(s.addGoodsToLoad),
-                  avatar: _toLoad ? const Icon(Icons.check) : null,
-                  selected: _toLoad,
-                  onSelected: (v) => setState(() => _toLoad = v)),
-            ),
-          ]),
-          const SizedBox(height: Space.sm),
-        ],
-        Row(children: [
-          Expanded(child: Figure(label: s.invoiceValue, value: money(total))),
-          Expanded(child: Figure(label: s.previousBalance, value: balanceText(s, before))),
-          Expanded(child: Figure(label: s.totalDue, value: balanceText(s, due))),
+  Widget _foot(Strings s) => Panel(
+        padding: const EdgeInsets.all(Space.sm),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ..._terms(s),
+            _accounts(s),
+          ])),
           const SizedBox(width: Space.m),
-          save,
+          SizedBox(width: 280, child: _sums(s)),
         ]),
-      ]),
-    );
+      );
+
+  /// Which box it is paid into or out of, how much, and what else is said.
+  List<Widget> _terms(Strings s) {
+    final methods = {
+      'cash': s.methodCash,
+      'bank_transfer': s.methodBank,
+      'wallet': s.wallet,
+      'instapay': s.instapay,
+    };
+    final paidWord = _returning ? s.refunded : s.paidByCustomer;
+    final figures = _figures();
+    final note = _locked
+        ? ((_shown!.note ?? '').isEmpty ? null : _box(s.note, _shown!.note!))
+        : TextField(
+            controller: _note,
+            onChanged: (_) => _touched = true,
+            decoration: InputDecoration(labelText: s.note, isDense: true));
+    final money0 = [
+      if (_locked && _shown!.paid != 0) ...[
+        _box(s.moneyBox, _shown!.bank ? s.methodBank : s.methodCash),
+        _box(paidWord, money(_shown!.paid)),
+      ] else if (!_locked && _pays) ...[
+        Choice<String>(
+            label: s.moneyBox, value: _method, options: methods, onChanged: (v) => setState(() => _method = v!)),
+        if (_full)
+          _box(paidWord, money(figures.net))
+        else
+          TextField(
+              key: const ValueKey('paid'),
+              controller: _paid,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => _change(),
+              decoration: InputDecoration(labelText: paidWord, isDense: true)),
+        if (_method != 'cash' && _paidNow(figures.net) != 0)
+          field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
+      ],
+    ];
+    final load = !_prepared
+        ? null
+        : Tooltip(
+            message: s.addGoodsToLoadHint,
+            child: FilterChip(
+                label: Text(s.addGoodsToLoad),
+                avatar: _toLoad ? const Icon(Icons.check) : null,
+                selected: _toLoad,
+                onSelected: (v) => setState(() => _toLoad = v)),
+          );
+    const down = SizedBox(height: Space.sm), over = SizedBox(width: Space.s);
+    if (context.narrow) {
+      return [
+        for (final w in money0) ...[w, down],
+        if (note != null) ...[note, down],
+        if (load != null) ...[load, down],
+      ];
+    }
+    return [
+      if (money0.isNotEmpty || note != null || load != null)
+        Row(children: [
+          for (final (i, w) in money0.indexed) ...[SizedBox(width: i == 2 ? 170 : 132, child: w), over],
+          if (note != null) Expanded(child: note),
+          if (load != null) ...[over, load],
+        ]),
+      const SizedBox(height: Space.s),
+    ];
+  }
+
+  /// The party's account with this paper, and what the line under the cursor
+  /// went for last time.
+  Widget _accounts(Strings s) {
+    final figures = _figures(), before = _before();
+    final last = _last;
+    Widget fact(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: context.type.labelSmall),
+          Text(value, style: context.type.titleSmall),
+        ]);
+    return Wrap(spacing: Space.l, runSpacing: Space.xs, children: [
+      if (!_prepared) ...[
+        fact(s.previousBalance, balanceText(s, before)),
+        fact(s.totalDue, balanceText(s, before + _effect(figures.net, _paidNow(figures.net)))),
+      ],
+      if (!_locked && _current != null && _party != null)
+        if (last == null)
+          fact(_current!.product.product.nameAr, s.noLastPrice)
+        else ...[
+          fact('${s.lastPrice} · ${_current!.product.product.nameAr}', '${money(last.price)} / ${last.unit}'),
+          fact(
+              s.lastDiscount,
+              last.discount == 0
+                  ? '—'
+                  : '${money(last.discount)} (${formatHundredths(divideRounded(last.discount * 10000, max(1, last.price * last.quantity)))}%)'),
+        ],
+    ]);
+  }
+
+  Widget _sums(Strings s) {
+    final f = _figures();
+    Widget row(String label, Widget value, {bool strong = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            Expanded(child: Text(label, style: strong ? context.type.titleMedium : context.type.bodyMedium)),
+            value,
+          ]),
+        );
+    Text sum(int value) => Text(money(value), style: context.type.bodyMedium);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      row(s.grossWord, sum(f.gross)),
+      row(s.linesDiscount, sum(f.lines)),
+      if (!_locked)
+        row(
+            s.paperDiscount,
+            SizedBox(
+              width: 104,
+              child: TextField(
+                key: const ValueKey('paper-discount'),
+                controller: _off,
+                textAlign: TextAlign.center,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => _change(),
+                decoration: const InputDecoration(
+                    isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: Space.s, vertical: 7)),
+              ),
+            )),
+      if (f.tax != 0) row(s.tax, sum(f.tax)),
+      const Divider(),
+      row(s.netWord, Text(money(f.net), style: context.type.titleLarge), strong: true),
+      if (context.narrow && !_prepared) ...[
+        const Divider(),
+        row(s.previousBalance, Text(balanceText(s, _before()))),
+        row(s.totalDue, Text(balanceText(s, _before() + _effect(f.net, _paidNow(f.net))))),
+      ],
+    ]);
+  }
+
+  /// What can be done, in the order of the buttons; [run] is null while it
+  /// cannot, [main] is what comes next.
+  List<({String label, String keyName, IconData icon, bool main, bool phone, VoidCallback? run})> _actions(Strings s) {
+    final p = _shown;
+    final open = !_locked, may = _mayEnter && !_busy;
+    ({String label, String keyName, IconData icon, bool main, bool phone, VoidCallback? run}) action(
+            String label, String keyName, IconData icon, bool can, VoidCallback run,
+            {bool main = false, bool phone = true}) =>
+        (label: label, keyName: keyName, icon: icon, main: main, phone: phone, run: can ? run : null);
+    if (_prepared) return [action(s.save, 'F11', Icons.check, !_busy, _save, main: true)];
+    final own = p != null && p.posted && p.office;
+    return [
+      action(s.refreshPrices, 'F5', Icons.refresh, open && !_busy, _refresh, phone: false),
+      action(s.newWord, 'F3', Icons.note_add_outlined, may, _new, main: _locked && may),
+      action(s.editPaper, 'F2', Icons.edit_outlined, !open && may && own, _edit),
+      action(s.deleteWord, '', Icons.delete_outline, !open && may && p!.posted && (p.office || _kind == PaperKind.sale),
+          _delete),
+      action(s.findWord, 'F9', Icons.search, !_busy, _search),
+      action(s.printWord, 'F8', Icons.print_outlined, !open, _print, main: _locked && !may),
+      action(s.saveAndPrint, 'F12', Icons.print, open && may, () => _save(print: true), phone: false),
+      action(s.savePaper, 'F11', Icons.save_outlined, open && may, _save, main: open),
+    ];
+  }
+
+  Widget _buttons(Strings s) {
+    // In a small window the words alone, so that they stay in one row.
+    final small = MediaQuery.sizeOf(context).width < Breakpoints.wide;
+    Widget label(IconData icon, String text, [String keyName = '']) => Row(mainAxisSize: MainAxisSize.min, children: [
+          if (!small) ...[Icon(icon, size: IconSize.normal), const SizedBox(width: Space.s)],
+          Text(text),
+          if (keyName.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Opacity(opacity: .7, child: Text(code(keyName), style: const TextStyle(fontSize: 11))),
+          ],
+        ]);
+    const size = Size(0, 44);
+    final padding = EdgeInsets.symmetric(horizontal: small ? Space.s : Space.sm);
+    return Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+      for (final a in _actions(s))
+        if (a.main)
+          FilledButton(
+              style: FilledButton.styleFrom(minimumSize: size, padding: padding),
+              onPressed: a.run,
+              child: label(a.icon, a.label, a.keyName))
+        else
+          OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: size, padding: padding),
+              onPressed: a.run,
+              child: label(a.icon, a.label, a.keyName)),
+      TextButton(
+          style: TextButton.styleFrom(minimumSize: size, padding: padding),
+          onPressed: _exit,
+          child: label(Icons.logout, s.exitWord)),
+    ]);
   }
 }

@@ -42,7 +42,8 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
   Future<_Data> _load() async {
     final services = ref.services;
     final actor = ref.actor;
-    final reports = ref.may(Permission.reportsView);
+    final sales = ref.may(Permission.salesView);
+    final reports = sales && ref.may(Permission.reportsView);
     final today = DateTime.now();
     int owed(Iterable<int> balances) => balances.fold(0, (sum, b) => b > 0 ? sum + b : sum);
     final s = Strings.of(context);
@@ -52,20 +53,20 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
       cash: !ref.may(Permission.financeManage)
           ? null
           : (await services.finance.boxes()).where((b) => b.kind == 'cashbox').fold<int>(0, (sum, b) => sum + b.balance),
-      owedToUs: !reports
+      owedToUs: !ref.may(Permission.customersView)
           ? null
           : owed([for (final c in await services.customers.list(includeArchived: true)) c.balance]),
-      owedByUs: !reports
+      owedByUs: !ref.may(Permission.purchasesView)
           ? null
           : owed([for (final x in await services.inventory.supplierList(includeArchived: true)) x.balance]),
-      notices: await services.notices.load(actor),
+      notices: await services.noticesFor(actor),
       trips: !ref.may(Permission.tripsManage)
           ? null
           : [
               for (final t in await services.distribution.trips())
                 if (TripStatus.parse(t.trip.status).isOpen) t
             ],
-      days: !reports
+      days: !sales
           ? null
           : await services.reports
               .salesByDay(actor, from: DateTime(today.year, today.month, today.day - 13), to: today),
@@ -81,7 +82,8 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
       title: s.navDashboard,
       note: plainDigits(MaterialLocalizations.of(context).formatFullDate(DateTime.now())),
       actions: [
-        IconButton(
+        // On a phone the bar above does it, from the computer.
+        if (ref.enters) IconButton(
             tooltip: s.reload, onPressed: () => setState(() => _round++), icon: const Icon(Icons.refresh))
       ],
       child: Loaded<_Data>(
@@ -89,10 +91,16 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
         load: _load,
         builder: (context, d, reload) {
           final f = d.figures;
+          final figures = [
+            if (d.cash case final cash?) Figure(label: s.cashNow, value: money(cash)),
+            if (d.owedToUs case final owed?) Figure(label: s.owedToUs, value: money(owed)),
+            if (d.owedByUs case final owed?) Figure(label: s.owedByUs, value: money(owed)),
+            if (ref.may(Permission.costsView)) Figure(label: s.inventoryValue, value: money(f.inventoryValue)),
+          ];
           final reports = TextButton(
               onPressed: () => ref.read(placeProvider.notifier).open(DeskPlace.reports), child: Text(s.navReports));
           return SingleChildScrollView(
-            padding: pagePadding,
+            padding: pagePadding(context),
             child: LayoutBuilder(builder: (context, box) {
               final wide = box.maxWidth >= 760;
               // Two panels on one line, or one under the other.
@@ -118,18 +126,17 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // Room for the label, which sits on the field's edge.
                 const SizedBox(height: Space.s),
-                FindAnything(items: d.found),
-                const SizedBox(height: Space.m),
+                if (d.found.isNotEmpty) ...[
+                  FindAnything(items: d.found),
+                  const SizedBox(height: Space.m),
+                ],
                 _Actions(d.found),
                 const SizedBox(height: Space.m),
-                pair(_Today(f), _Waiting(d.notices), flexA: 3, flexB: 2),
-                FigureStrip(minWidth: 160, figures: [
-                  if (d.cash case final cash?) Figure(label: s.cashNow, value: money(cash)),
-                  if (d.owedToUs case final owed?) Figure(label: s.owedToUs, value: money(owed)),
-                  if (d.owedByUs case final owed?) Figure(label: s.owedByUs, value: money(owed)),
-                  Figure(label: s.inventoryValue, value: money(f.inventoryValue)),
-                ]),
-                const SizedBox(height: Space.m),
+                pair(ref.may(Permission.salesView) ? _Today(f) : null, _Waiting(d.notices), flexA: 3, flexB: 2),
+                if (figures.isNotEmpty) ...[
+                  FigureStrip(minWidth: 160, figures: figures),
+                  const SizedBox(height: Space.m),
+                ],
                 pair(
                     d.days == null
                         ? null
@@ -158,7 +165,7 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
                             text: money,
                             empty: s.noSalesYet,
                             trailing: reports)),
-                pair(_LowStock(f.lowStock), _Expiring(f.expiring)),
+                if (ref.may(Permission.stockView)) pair(_LowStock(f.lowStock), _Expiring(f.expiring)),
               ]);
             }),
           );
@@ -180,8 +187,9 @@ class _Actions extends ConsumerWidget {
     final tiles = <(IconData, String, String?, VoidCallback)>[
       for (final a in QuickAction.values)
         if (ref.may(a.permission)) (a.icon, a.label(s), a.key.keyLabel, () => a.start(context, ref)),
-      (Icons.receipt_long_outlined, s.statementOf, null, () => findStatement(context, found)),
-      if (ref.may(Permission.reportsView))
+      if (found.any((f) => !f.product))
+        (Icons.receipt_long_outlined, s.statementOf, null, () => findStatement(context, found)),
+      if (DeskPlace.movement.openTo(ref.actor))
         (
           Icons.swap_vert,
           s.navMovement,
@@ -215,7 +223,7 @@ class _Actions extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: context.type.titleSmall!
                                 .copyWith(color: i == 0 && key != null ? k.onAction : k.text))),
-                    if (key != null)
+                    if (key != null && !context.narrow)
                       Text(key,
                           style: context.type.labelSmall!
                               .copyWith(color: i == 0 ? k.onAction : k.muted)),

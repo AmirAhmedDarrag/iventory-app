@@ -11,7 +11,6 @@ import 'other_screens.dart';
 import 'pages.dart';
 import 'ranking.dart';
 import 'sales_chart.dart';
-import 'stock_screen.dart';
 
 /// Papers listed under the figures; the report holds every one.
 const _shown = 50;
@@ -28,12 +27,13 @@ enum _Period {
       };
 }
 
-/// One receipt or invoice.
-typedef _Paper = ({String number, int at, String party, String place, String detail, int total});
+/// One invoice or return. [id] opens it.
+typedef _Paper = ({PaperKind kind, String id, String number, int at, String party, String place, String detail, int total});
 
 /// Everything on the page comes from the same rows, so no two parts disagree.
 typedef _Data = ({
   List<_Paper> papers,
+  List<_Paper> returned,
   List<({DateTime day, int total})> chart,
   int total,
   int today,
@@ -43,8 +43,8 @@ typedef _Data = ({
   /// Money collected from customers, or paid to suppliers.
   int moved,
 
-  /// Goods customers returned; null for purchases.
-  int? returns,
+  /// Goods customers returned, or that went back to suppliers.
+  int returns,
 });
 
 /// What was bought: goods received from suppliers, at cost.
@@ -73,7 +73,10 @@ class _Tracking extends ConsumerStatefulWidget {
 
 class _TrackingState extends ConsumerState<_Tracking> {
   var _period = _Period.month;
-  var _round = 0;
+  var _round = 0, _returns = false;
+
+  PaperKind get _sold => widget.sales ? PaperKind.sale : PaperKind.purchase;
+  PaperKind get _back => widget.sales ? PaperKind.saleReturn : PaperKind.purchaseReturn;
 
   void _reload() => setState(() => _round++);
 
@@ -84,7 +87,16 @@ class _TrackingState extends ConsumerState<_Tracking> {
     Future<ReportData> run(ReportKind kind) =>
         ref.services.reports.run(ref.actor, kind, from: from, to: now);
 
-    final report = await run(widget.sales ? ReportKind.sales : ReportKind.purchases);
+    final whole = await run(widget.sales ? ReportKind.sales : ReportKind.purchases);
+    // What went back to suppliers stands in the report below zero.
+    final report = ReportData(whole.kind, whole.columns, [for (final r in whole.rows) if ((r.last! as int) >= 0) r]);
+    final start = from.millisecondsSinceEpoch;
+    final returned = [
+      for (final p in await ref.services.officeInvoices.papers(_back, limit: 1000))
+        if (p.status == 'posted' && p.at >= start)
+          (kind: _back, id: p.id, number: p.number, at: p.at, party: p.party, place: p.by.isEmpty ? office : p.by,
+              detail: '', total: p.total)
+    ];
     final days = Reports.dailyTotals(report, from: from, to: now);
     final chart = _period == _Period.year
         ? [
@@ -100,6 +112,8 @@ class _TrackingState extends ConsumerState<_Tracking> {
       final number = r[0]! as String;
       if (widget.sales) {
         papers[number] = (
+          kind: _sold,
+          id: number,
           number: number,
           at: r[1]! as int,
           party: '${r[2]}',
@@ -111,6 +125,8 @@ class _TrackingState extends ConsumerState<_Tracking> {
         // One row for each product of a receipt.
         final before = papers[number];
         papers[number] = (
+          kind: _sold,
+          id: number,
           number: number,
           at: r[1]! as int,
           party: '${r[2]}',
@@ -122,6 +138,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
     }
     return (
       papers: papers.values.toList().reversed.toList(),
+      returned: returned,
       chart: chart,
       total: days.fold<int>(0, (sum, d) => sum + d.total),
       today: days.last.total,
@@ -132,22 +149,22 @@ class _TrackingState extends ConsumerState<_Tracking> {
       moved: widget.sales
           ? (await run(ReportKind.collections)).totals?.last ?? 0
           : await ref.services.finance.paidToSuppliers(from: from, to: now),
-      returns: !widget.sales ? null : (await run(ReportKind.returns)).totals?.last ?? 0,
+      returns: returned.fold<int>(0, (sum, p) => sum + p.total),
     );
   }
 
-  Future<void> _add() async {
-    if (await (widget.sales ? sellFromOffice(context, ref) : receiveGoods(context, ref)) && mounted) _reload();
+  Future<void> _add(PaperKind kind) async {
+    if (await openPaper(context, ref, kind) && mounted) _reload();
   }
 
   Future<void> _open(_Paper paper) async {
-    if (!widget.sales) {
-      if (await showReceipt(context, ref, paper.number) && mounted) _reload();
-      return;
+    var id = paper.id;
+    if (paper.kind == PaperKind.sale) {
+      final found = await ref.services.officeInvoices.papers(PaperKind.sale, search: paper.number);
+      id = found.firstWhere((v) => v.number == paper.number).id;
+      if (!mounted) return;
     }
-    final found = await ref.services.finance.invoiceList(search: paper.number);
-    final invoice = found.where((v) => v.invoice.number == paper.number).firstOrNull;
-    if (invoice != null && mounted) await printInvoice(context, ref, invoice.invoice.id);
+    if (await openPaper(context, ref, paper.kind, id: id) && mounted) _reload();
   }
 
   @override
@@ -159,13 +176,19 @@ class _TrackingState extends ConsumerState<_Tracking> {
       title: sales ? s.navSales : s.navPurchases,
       actions: [
         IconButton(tooltip: s.reload, onPressed: _reload, icon: const Icon(Icons.refresh)),
-        OutlinedButton.icon(
-            onPressed: () => ref.read(placeProvider.notifier).open(DeskPlace.reports),
-            icon: const Icon(Icons.query_stats),
-            label: Text(s.navReports)),
-        if (ref.may(sales ? Permission.financeManage : Permission.inventoryManage))
+        if (DeskPlace.reports.openTo(ref.actor))
+          OutlinedButton.icon(
+              onPressed: () => ref.read(placeProvider.notifier).open(DeskPlace.reports),
+              icon: const Icon(Icons.query_stats),
+              label: Text(s.navReports)),
+        if (ref.may(_back.manages))
+          OutlinedButton.icon(
+              onPressed: () => _add(_back),
+              icon: const Icon(Icons.assignment_return_outlined),
+              label: Text(s.returnWord)),
+        if (ref.may(_sold.manages))
           FilledButton.icon(
-              onPressed: _add,
+              onPressed: () => _add(_sold),
               icon: Icon(sales ? Icons.post_add : Icons.move_to_inbox_outlined),
               label: Text(sales ? s.newOfficeSale : s.newPurchase)),
       ],
@@ -180,7 +203,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
         key: ValueKey((_period, _round)),
         load: _load,
         builder: (context, d, _) {
-          final count = d.papers.length;
+          final count = d.papers.length, listed = _returns ? d.returned : d.papers;
           final parties = RankingPanel(
               title: sales ? s.topCustomers : s.topSuppliers, rows: d.parties, text: money, empty: empty);
           final products = RankingPanel(
@@ -189,7 +212,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
               text: sales ? (v) => '$v' : money,
               empty: empty);
           return SingleChildScrollView(
-            padding: pagePadding,
+            padding: pagePadding(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FigureStrip(minWidth: 150, figures: [
                 Figure(label: sales ? s.totalSales : s.totalPurchases, value: money(d.total)),
@@ -199,7 +222,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
                     label: sales ? s.averageInvoice : s.averageReceipt,
                     value: money(count == 0 ? 0 : divideRounded(d.total, count))),
                 Figure(label: sales ? s.collectionsWord : s.paidToSuppliers, value: money(d.moved)),
-                if (d.returns case final v?) Figure(label: s.returnedStock, value: money(v)),
+                Figure(label: s.returnedStock, value: money(d.returns)),
               ]),
               const SizedBox(height: Space.m),
               Panel(
@@ -225,28 +248,39 @@ class _TrackingState extends ConsumerState<_Tracking> {
                       ),
               ),
               const SizedBox(height: Space.m),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Segments<bool>(
+                    value: _returns,
+                    options: {false: s.invoicesWord, true: s.returnsWord},
+                    onChanged: (v) => setState(() => _returns = v)),
+              ),
+              const SizedBox(height: Space.s),
               LedgerTable<_Paper>(
+                key: ValueKey(_returns),
                 shrink: true,
-                rows: d.papers.take(_shown).toList(),
+                rows: listed.take(_shown).toList(),
                 onTap: _open,
                 empty: EmptyState(
                     icon: sales ? Icons.receipt_long_outlined : Icons.move_to_inbox_outlined,
-                    message: empty,
-                    hint: sales ? null : s.purchasesHint),
+                    message: _returns ? s.noPapers : empty,
+                    hint: sales || _returns ? null : s.purchasesHint),
                 columns: [
                   Col.text(s.number, (p) => code(p.number), width: 150, sortBy: (p) => p.number),
                   Col.text(s.date, (p) => formatTime(context, p.at), width: 160, muted: true, sortBy: (p) => p.at),
                   Col.text(sales ? s.customerWord : s.supplier, (p) => p.party,
                       width: 150, flex: 2, sortBy: (p) => p.party),
-                  Col.text(sales ? s.representative : s.warehouse, (p) => p.place, width: 130, muted: true),
-                  Col.text(sales ? s.payment : s.productsCount, (p) => p.detail, width: 90, muted: true),
+                  if (sales || !_returns)
+                    Col.text(sales ? s.representative : s.warehouse, (p) => p.place, width: 130, muted: true),
+                  if (!_returns)
+                    Col.text(sales ? s.payment : s.productsCount, (p) => p.detail, width: 90, muted: true),
                   Col.text(s.total, (p) => money(p.total), width: 110, numeric: true, sortBy: (p) => p.total),
                 ],
               ),
-              if (count > _shown)
+              if (listed.length > _shown)
                 Padding(
                     padding: const EdgeInsets.only(top: Space.s),
-                    child: Text(s.latestOf(_shown, count), style: context.type.bodySmall)),
+                    child: Text(s.latestOf(_shown, listed.length), style: context.type.bodySmall)),
             ]),
           );
         },

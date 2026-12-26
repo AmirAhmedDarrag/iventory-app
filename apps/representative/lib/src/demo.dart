@@ -144,19 +144,19 @@ class _Office implements ApiClient {
     final device = await _device;
     return ServerHello(
         userId: device.user.id,
-        representativeId: device.representative.id,
+        representativeId: device.representative!.id,
         serverEpoch: await AppSettings(_db).serverEpoch(),
         serverTime: DateTime.now().toUtc(),
         deviceStatus: device.device.status,
         representativeName: device.user.displayName,
-        representativeCode: device.representative.code,
+        representativeCode: device.representative!.code,
         deviceCode: device.device.deviceCode);
   }
 
   @override
   Future<Map<String, Object?>> snapshot(String sessionToken) async =>
       // As it would arrive over the network.
-      jsonDecode(jsonEncode(await FieldSnapshot(_db).forRepresentative((await _device).representative.id)))
+      jsonDecode(jsonEncode(await FieldSnapshot(_db).forRepresentative((await _device).representative!.id)))
           as Map<String, Object?>;
 
   @override
@@ -164,7 +164,7 @@ class _Office implements ApiClient {
     final device = await _device;
     final from = (
       deviceId: device.device.id,
-      representativeId: device.representative.id,
+      representativeId: device.representative!.id,
       userId: device.user.id,
     );
     final results = <OperationResult>[];
@@ -204,8 +204,20 @@ class _Office implements ApiClient {
 
   @override
   Future<String> pair(
-          {required String token, required DeviceKey key, required String platform, required String name}) =>
+          {required String token,
+          required DeviceKey key,
+          required String platform,
+          required String name,
+          bool office = false}) =>
       throw _missing;
+  @override
+  Future<({String mark, DateTime takenAt, Map<String, Object?>? copy})> officeCopy(String sessionToken,
+          {String? have}) =>
+      throw _missing;
+  @override
+  Future<List<EntryResult>> enter(String sessionToken, List<WireOperation> entries) => throw _missing;
+  @override
+  Future<List<EntryResult>> entriesStanding(String sessionToken, List<String> opIds) => throw _missing;
   @override
   Future<String> pairingStatus(String deviceId, String token) => throw _missing;
   @override

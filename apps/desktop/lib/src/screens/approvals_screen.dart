@@ -8,6 +8,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'entry_card.dart';
 import 'incoming_screen.dart';
 import 'other_screens.dart';
 import 'settlement_page.dart';
@@ -74,6 +75,7 @@ class _QueueState extends ConsumerState<_Queue> {
   String? _message;
 
   Approvals get _approvals => ref.services.approvals;
+  Entering get _entering => ref.services.entering;
   void _reload() => setState(() => _round++);
 
   Future<void> _run(Future<String?> Function() action) async {
@@ -184,16 +186,18 @@ class _QueueState extends ConsumerState<_Queue> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Loaded<(List<ApprovalItem>, List<_Count>, List<PendingAdjustment>)>(
+    return Loaded<(List<ApprovalItem>, List<_Count>, List<PendingAdjustment>, List<EntryToDecide>)>(
       key: ValueKey(_round),
       load: () async => (
         await _approvals.queue(),
         await _waitingCounts(),
         await ref.services.inventory.pendingAdjustments(),
+        await _entering.review.queue(),
       ),
       builder: (context, data, _) {
-        final waiting = data.$1.length + data.$2.length + data.$3.length;
+        final waiting = data.$1.length + data.$2.length + data.$3.length + data.$4.length;
         final cards = [
+          for (final entry in data.$4) _entryCard(s, entry),
           for (final count in data.$2) _countCard(context, s, count),
           for (final adjustment in data.$3) _adjustmentCard(context, s, adjustment),
           for (final item in data.$1) _card(context, s, item),
@@ -208,7 +212,7 @@ class _QueueState extends ConsumerState<_Queue> {
                       : waiting == 0
                           ? const SizedBox.shrink()
                           : Text('${s.tabPending}: $waiting', style: context.type.titleSmall)),
-              const SizedBox(width: Space.m),
+              if (ref.enters) ...[const SizedBox(width: Space.m),
               OutlinedButton.icon(
                   onPressed: () {
                     _message = null;
@@ -216,13 +220,14 @@ class _QueueState extends ConsumerState<_Queue> {
                   },
                   icon: const Icon(Icons.refresh),
                   label: Text(s.refreshData)),
+              ],
             ]),
           ),
           Expanded(
             child: waiting == 0
                 ? EmptyState(icon: Icons.task_alt, message: s.nothingPending, hint: s.nothingPendingHint)
                 : ListView.separated(
-                    padding: pagePadding,
+                    padding: pagePadding(context),
                     itemCount: cards.length,
                     separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
                     itemBuilder: (_, i) => cards[i]),
@@ -246,11 +251,25 @@ class _QueueState extends ConsumerState<_Queue> {
     ];
   }
 
+  Widget _entryCard(Strings s, EntryToDecide item) {
+    final id = item.entry.opId, name = EntryCard.nameOf(item);
+    return EntryCard(
+      item,
+      onApprove: () => _run(() async {
+        await _entering.approveEntry(ref.actor, id, force: item.conflicts.isNotEmpty, name: name);
+        return null;
+      }),
+      onReject: () => _decide(s.reject, (r) => _entering.rejectEntry(ref.actor, id, r, name: name)),
+    );
+  }
+
   Widget _countCard(BuildContext context, Strings s, _Count count) {
     final different = [for (final l in count.lines) if (l.item.countedQty != l.item.expectedQty) l];
-    return _ApprovalCard(
+    final moved = count.lines.any((l) => l.held != l.item.expectedQty);
+    return ApprovalCard(
       title: '${s.stockCountWord} · ${code(count.count.number)} · ${count.warehouse}',
       body: [
+        if (moved) ...[NoticeBar(s.goodsMoved, tone: StatusTone.warning), const SizedBox(height: Space.sm)],
         if (different.isNotEmpty)
           LedgerTable<CountLine>(shrink: true, framed: false, rows: different, columns: [
             Col.text(s.product, (l) => l.productName, width: 180, flex: 3),
@@ -263,18 +282,19 @@ class _QueueState extends ConsumerState<_Queue> {
                     tone: (l.item.countedQty ?? 0) < l.item.expectedQty ? StatusTone.danger : StatusTone.warning),
                 width: 100,
                 numeric: true),
+            if (moved) Col.text(s.balanceNow, (l) => '${l.held}', width: 100, numeric: true),
           ]),
       ],
       actions: [
         FilledButton(
             onPressed: () => _run(() async {
-                  await ref.services.inventory.approveCount(ref.actor, count.count.id);
+                  await _entering.approveCount(ref.actor, count.count.id);
                   return null;
                 }),
             child: Text(s.approve)),
         OutlinedButton(
             onPressed: () =>
-                _decide(s.reject, (r) => ref.services.inventory.rejectCount(ref.actor, count.count.id, r)),
+                _decide(s.reject, (r) => _entering.rejectCount(ref.actor, count.count.id, r)),
             child: Text(s.reject)),
       ],
     );
@@ -286,7 +306,7 @@ class _QueueState extends ConsumerState<_Queue> {
       'write_off' => s.writeOff,
       _ => s.setAside,
     };
-    return _ApprovalCard(
+    return ApprovalCard(
       title: '$what · ${code(a.number)}',
       subtitle: [a.warehouse, if (a.target != null) '${s.toWarehouse} ${a.target}'].join(' · '),
       body: [
@@ -299,13 +319,13 @@ class _QueueState extends ConsumerState<_Queue> {
       actions: [
         FilledButton(
             onPressed: () => _run(() async {
-                  await ref.services.inventory.approveAdjustment(ref.actor, a.id);
+                  await _entering.approveAdjustment(ref.actor, a.id);
                   return null;
                 }),
             child: Text(s.approve)),
         OutlinedButton(
             onPressed: () =>
-                _decide(s.reject, (r) => ref.services.inventory.rejectAdjustment(ref.actor, a.id, r)),
+                _decide(s.reject, (r) => _entering.rejectAdjustment(ref.actor, a.id, r)),
             child: Text(s.reject)),
       ],
     );
@@ -316,7 +336,7 @@ class _QueueState extends ConsumerState<_Queue> {
     final total = operationAmount(item.incoming.payload);
     final reviewable = op.state == 'received' || op.state == 'under_review';
     final held = op.state == 'flagged' || op.state == 'clarification';
-    return _ApprovalCard(
+    return ApprovalCard(
       key: ValueKey(op.opId),
       title: operationTitle(s, item.incoming),
       subtitle: '${formatTime(context, op.deviceCreatedAt)} · ${code(item.incoming.deviceCode)}',
@@ -327,7 +347,11 @@ class _QueueState extends ConsumerState<_Queue> {
       ],
       body: [
         ..._details(s, item),
-        if (item.incoming.attachments > 0)
+        if (item.incoming.attachments > 0 && !ref.enters)
+          Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Text(s.photosOnComputer, style: context.type.bodySmall))
+        else if (item.incoming.attachments > 0)
           Padding(
             padding: const EdgeInsets.only(top: Space.s),
             child: FutureBuilder<List<File>>(
@@ -364,32 +388,32 @@ class _QueueState extends ConsumerState<_Queue> {
         else if (reviewable && op.type != 'settlement')
           FilledButton(
               onPressed: () => _run(() async {
-                    await _approvals.approve(ref.actor, op.opId, conditions: _conditions);
+                    await _entering.approve(ref.actor, op.opId, conditions: _conditions);
                     return null;
                   }),
               child: Text(s.approve)),
         if (op.state == 'conflict')
           FilledButton(
               onPressed: () => _run(() async =>
-                  await _approvals.retryConflict(ref.actor, op.opId) == null ? null : s.warnConflict),
+                  await _entering.retryConflict(ref.actor, op.opId) == null ? null : s.warnConflict),
               child: Text(s.retryRecord)),
         if (held)
           FilledButton(
               onPressed: () => _run(() async {
-                    await _approvals.release(ref.actor, op.opId);
+                    await _entering.release(ref.actor, op.opId);
                     return null;
                   }),
               child: Text(s.backToReview)),
         OutlinedButton(
-            onPressed: () => _decide(s.reject, (r) => _approvals.reject(ref.actor, op.opId, r)),
+            onPressed: () => _decide(s.reject, (r) => _entering.reject(ref.actor, op.opId, r)),
             child: Text(s.reject)),
         if (reviewable) ...[
           TextButton(
               onPressed: () =>
-                  _decide(s.askClarification, (r) => _approvals.hold(ref.actor, op.opId, flag: false, reason: r)),
+                  _decide(s.askClarification, (r) => _entering.hold(ref.actor, op.opId, flag: false, reason: r)),
               child: Text(s.askClarification)),
           TextButton(
-              onPressed: () => _decide(s.flagIt, (r) => _approvals.hold(ref.actor, op.opId, flag: true, reason: r)),
+              onPressed: () => _decide(s.flagIt, (r) => _entering.hold(ref.actor, op.opId, flag: true, reason: r)),
               child: Text(s.flagIt)),
         ],
       ],
@@ -398,8 +422,8 @@ class _QueueState extends ConsumerState<_Queue> {
 }
 
 /// One thing to decide: what it is, its amount, what is unusual, then the answers.
-class _ApprovalCard extends StatelessWidget {
-  const _ApprovalCard(
+class ApprovalCard extends StatelessWidget {
+  const ApprovalCard(
       {super.key,
       required this.title,
       this.subtitle,
@@ -438,7 +462,7 @@ class _ApprovalCard extends StatelessWidget {
               ...body,
             ]),
           ),
-          ColoredBox(
+          if (actions.isNotEmpty) ColoredBox(
             color: context.k.sunken,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
@@ -460,13 +484,13 @@ class _Exceptions extends ConsumerWidget {
       builder: (context, items, reload) => items.isEmpty
           ? EmptyState(icon: Icons.task_alt, message: s.noExceptions)
           : ListView.separated(
-              padding: pagePadding,
+              padding: pagePadding(context),
               itemCount: items.length + 1,
               separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
               itemBuilder: (context, i) {
                 if (i == 0) return NoticeBar(s.rejectedInvoiceGoods, tone: StatusTone.warning);
                 final item = items[i - 1];
-                return _ApprovalCard(
+                return ApprovalCard(
                   title: '${s.invoiceWord} ${code(item.invoice.number)}',
                   subtitle: '${item.customer} · ${item.representative}',
                   amount: item.invoice.total,
@@ -480,7 +504,7 @@ class _Exceptions extends ConsumerWidget {
                       OutlinedButton(
                           onPressed: () async {
                             if (await askReason(context, label,
-                                (r) => ref.services.approvals.resolveException(ref.actor, item.invoice.id, how, r))) {
+                                (r) => ref.services.entering.resolveException(ref.actor, item.invoice.id, how, r))) {
                               reload();
                             }
                           },

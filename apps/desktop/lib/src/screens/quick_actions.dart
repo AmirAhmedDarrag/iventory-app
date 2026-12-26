@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:khazanti_data/khazanti_data.dart' show PaperKind;
 import 'package:khazanti_design_system/khazanti_design_system.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'finance_screen.dart' show MoneyKind, moneyForm;
-import 'office_invoice.dart' show sellFromOffice;
+import 'office_invoice.dart' show openPaper;
 import 'pages.dart';
 import 'product_pages.dart' show MovementScreen;
 import 'statement_page.dart';
-import 'stock_screen.dart' show receiveGoods;
 
 /// What is entered all day, one press away from every page.
 enum QuickAction {
-  sale(Icons.post_add, LogicalKeyboardKey.f2, Permission.financeManage),
-  purchase(Icons.move_to_inbox_outlined, LogicalKeyboardKey.f3, Permission.inventoryManage),
+  sale(Icons.post_add, LogicalKeyboardKey.f2, Permission.salesManage),
+  purchase(Icons.move_to_inbox_outlined, LogicalKeyboardKey.f3, Permission.purchasesManage),
+  saleReturn(Icons.assignment_return_outlined, LogicalKeyboardKey.f9, Permission.salesManage),
+  purchaseReturn(Icons.outbox_outlined, LogicalKeyboardKey.f11, Permission.purchasesManage),
   customerIn(Icons.south_west, LogicalKeyboardKey.f4, Permission.financeManage),
   supplierOut(Icons.north_east, LogicalKeyboardKey.f6, Permission.financeManage),
   generalIn(Icons.add_card, LogicalKeyboardKey.f7, Permission.financeManage),
@@ -30,6 +32,8 @@ enum QuickAction {
   String label(Strings s) => switch (this) {
         sale => s.newOfficeSale,
         purchase => s.newPurchase,
+        saleReturn => s.saleReturnWord,
+        purchaseReturn => s.purchaseReturnWord,
         customerIn => s.customerIn,
         supplierOut => s.supplierOut,
         generalIn => s.receiptVoucher,
@@ -37,8 +41,10 @@ enum QuickAction {
       };
 
   Future<bool> run(BuildContext context, WidgetRef ref) => switch (this) {
-        sale => sellFromOffice(context, ref),
-        purchase => receiveGoods(context, ref),
+        sale => openPaper(context, ref, PaperKind.sale),
+        purchase => openPaper(context, ref, PaperKind.purchase),
+        saleReturn => openPaper(context, ref, PaperKind.saleReturn),
+        purchaseReturn => openPaper(context, ref, PaperKind.purchaseReturn),
         customerIn => moneyForm(context, ref, MoneyKind.customerIn),
         supplierOut => moneyForm(context, ref, MoneyKind.supplierOut),
         generalIn => moneyForm(context, ref, MoneyKind.generalIn),
@@ -105,8 +111,9 @@ typedef Found = ({String id, String name, String kind, String? phone, List<Strin
 
 Future<List<Found>> loadFound(WidgetRef ref, Strings s) async {
   final services = ref.services;
-  final mayMove = ref.may(Permission.reportsView);
+  final mayMove = DeskPlace.movement.openTo(ref.actor);
   return [
+    if (ref.may(Permission.customersView))
     for (final c in await services.customers.list())
       (
         id: c.customer.id,
@@ -118,6 +125,7 @@ Future<List<Found>> loadFound(WidgetRef ref, Strings s) async {
         supplier: false,
         product: false
       ),
+    if (ref.may(Permission.purchasesView))
     for (final x in await services.inventory.supplierList())
       (
         id: x.supplier.id,
@@ -183,7 +191,7 @@ Future<void> findStatement(BuildContext context, List<Found> items) async {
   final s = Strings.of(context);
   final found = await showDialog<Found>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => AppDialog(
             title: Text(s.statementOf),
             content: SizedBox(
                 width: 420,

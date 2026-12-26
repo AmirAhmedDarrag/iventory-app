@@ -1,6 +1,4 @@
-import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:khazanti_data/khazanti_data.dart';
@@ -10,6 +8,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import '../state.dart';
 import 'common.dart';
+import 'pages.dart';
 import 'sales_chart.dart';
 
 /// Rows drawn on screen; exports always hold everything.
@@ -40,7 +39,8 @@ class ReportsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportsState extends ConsumerState<ReportsScreen> {
-  var _kind = ReportKind.inventory;
+  late final _kinds = reportsFor(ref.actor);
+  late var _kind = _kinds.first;
   late DateTime _to = DateTime.now();
   late DateTime _from = DateTime(_to.year, _to.month);
   ReportData? _report;
@@ -95,19 +95,16 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
   Future<void> _export(String extension, Future<List<int>> Function(ReportData, bool arabic) build) async {
     final s = Strings.of(context);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    final messenger = ScaffoldMessenger.of(context);
     final report = _report;
     if (report == null) return;
-    final place =
-        await getSaveLocation(suggestedName: '${report.kind.name}-${_day(_to.millisecondsSinceEpoch)}.$extension');
-    if (place == null) return;
     setState(() => _busy = true);
     try {
-      await File(place.path).writeAsBytes(await build(report, arabic), flush: true);
-      messenger.showSnackBar(SnackBar(content: Text(s.saved)));
+      final bytes = await build(report, arabic);
+      if (!mounted) return;
+      await saveFile(context, '${report.kind.name}-${_day(_to.millisecondsSinceEpoch)}.$extension', bytes);
     } catch (error, stack) {
       FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
-      messenger.showSnackBar(SnackBar(content: Text(s.unexpectedError)));
+      if (mounted) say(context, s.unexpectedError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -144,7 +141,6 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final arabic = isArabic(context);
-    final role = ref.watch(sessionProvider)?.role;
     final report = _report;
     final totals = report?.totals;
     final now = DateTime.now();
@@ -154,36 +150,7 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
       (s.thisMonth, DateTime(now.year, now.month)),
       (s.thisYear, DateTime(now.year)),
     ];
-    return DeskPage(
-      key: const ValueKey('reports-page'),
-      title: s.navReports,
-      actions: [
-        OutlinedButton.icon(
-            onPressed: _busy || report == null ? null : () => _export('pdf', _pdf),
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(s.exportPdf)),
-        FilledButton.icon(
-            onPressed: _busy || report == null
-                ? null
-                : () => _export('xlsx', (r, ar) async => reportXlsx(r, arabic: ar)),
-            icon: const Icon(Icons.table_view_outlined),
-            label: Text(s.exportExcel)),
-      ],
-      child: Padding(
-        padding: pagePadding,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            width: 190,
-            child: ListView(children: [
-              for (final kind in ReportKind.values)
-                if (role != null && role.permissions.contains(kind.permission))
-                  _ReportName(
-                      name: arabic ? kind.ar : kind.en, selected: kind == _kind, onTap: () => _choose(kind)),
-            ]),
-          ),
-          const SizedBox(width: Space.m),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_kind.period) ...[
                 Wrap(spacing: Space.s, runSpacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   OutlinedButton.icon(
@@ -230,9 +197,47 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                 Padding(
                     padding: const EdgeInsets.only(top: Space.s),
                     child: Text('${s.moreInExport} (${report.rows.length})', style: context.type.bodySmall)),
-            ]),
-          ),
-        ]),
+            ]);
+    return DeskPage(
+      key: const ValueKey('reports-page'),
+      title: s.navReports,
+      actions: [
+        OutlinedButton.icon(
+            onPressed: _busy || report == null ? null : () => _export('pdf', _pdf),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(s.exportPdf)),
+        FilledButton.icon(
+            onPressed: _busy || report == null
+                ? null
+                : () => _export('xlsx', (r, ar) async => reportXlsx(r, arabic: ar)),
+            icon: const Icon(Icons.table_view_outlined),
+            label: Text(s.exportExcel)),
+      ],
+      child: Padding(
+        padding: pagePadding(context),
+        child: context.narrow
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: Space.s),
+                Choice<ReportKind>(
+                    label: s.navReports,
+                    value: _kind,
+                    options: {for (final kind in _kinds) kind: arabic ? kind.ar : kind.en},
+                    onChanged: (kind) => _choose(kind!)),
+                const SizedBox(height: Space.sm),
+                Expanded(child: body),
+              ])
+            : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(
+                  width: 190,
+                  child: ListView(children: [
+                    for (final kind in _kinds)
+                      _ReportName(
+                          name: arabic ? kind.ar : kind.en, selected: kind == _kind, onTap: () => _choose(kind)),
+                  ]),
+                ),
+                const SizedBox(width: Space.m),
+                Expanded(child: body),
+              ]),
       ),
     );
   }

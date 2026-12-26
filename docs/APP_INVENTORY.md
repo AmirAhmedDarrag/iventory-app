@@ -8,6 +8,7 @@ What exists, where it is, and how far it was checked in the redesign of December
 | Part | What it is |
 |---|---|
 | `apps/desktop` | Windows and macOS, the office and warehouse (Riverpod) |
+| `apps/desktop` on Android | the whole program for office users, paired with the desktop, works offline; a trial build signed with a debug key; see [the plan](ANDROID_PLAN.md) |
 | `apps/representative` | Android and iOS, the field, works offline |
 | `apps/license_admin` | Android and iOS, the product owner only, Arabic |
 | `packages/domain` | roles, money, units, invoice arithmetic |
@@ -19,7 +20,7 @@ What exists, where it is, and how far it was checked in the redesign of December
 There is no cloud service, analytics, advertising or push messaging. Data stays on the customer's computers and phones.
 
 ## Desktop
-Pages open by role: owner all; manager all but users and settings; accountant approvals, finance, customers, reports; storekeeper products, stock, distribution, reports.
+Pages open by each user's own permissions, chosen by the owner on "Users and permissions"; a role (seller, storekeeper, accountant, manager) only fills them in to start with. The owner opens all; users and settings are the owner's alone. Changes and reports are refused by the data layer; what a page only shows is held back by the page.
 
 | Place | What can be done | Checks |
 |---|---|---|
@@ -50,7 +51,7 @@ Pages open by role: owner all; manager all but users and settings; accountant ap
 | Products | units, prices, barcode, batches, edit, delete, archive and restore; categories, brands and units | R S U |
 | Customers and suppliers | two lists; one shop may be both; statement, opening balance, block, edit, delete, archive and restore | R S U |
 | Reports | seventeen, with range, Excel and PDF | R S U |
-| Team and phones | representatives, selling terms, pairing, suspend and revoke, office staff, new passwords | R S U |
+| Team and phones | representatives, selling terms, pairing, suspend and revoke | R S U |
 | Backup | make, choose folder, restore | R S U |
 | Audit log | search, integrity check | R S U |
 | Licence | request, import, state | R S U |

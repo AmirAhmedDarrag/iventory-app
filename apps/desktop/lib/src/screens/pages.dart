@@ -4,6 +4,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
+import '../phone.dart';
 import '../state.dart';
 
 enum PageGroup { work, field, setup }
@@ -11,34 +12,62 @@ enum PageGroup { work, field, setup }
 /// Every place in the side navigation, in order: what is used all day first.
 enum DeskPlace {
   dashboard(PageGroup.work, Icons.space_dashboard_outlined),
-  sales(PageGroup.work, Icons.point_of_sale_outlined, Permission.reportsView),
-  purchases(PageGroup.work, Icons.shopping_cart_outlined, Permission.reportsView),
-  finance(PageGroup.work, Icons.account_balance_wallet_outlined, Permission.financeManage),
+  sales(PageGroup.work, Icons.point_of_sale_outlined),
+  purchases(PageGroup.work, Icons.shopping_cart_outlined),
+  finance(PageGroup.work, Icons.account_balance_wallet_outlined),
   customers(PageGroup.work, Icons.storefront_outlined),
   products(PageGroup.work, Icons.inventory_2_outlined),
   stock(PageGroup.work, Icons.warehouse_outlined),
-  movement(PageGroup.work, Icons.swap_vert, Permission.reportsView),
-  valuation(PageGroup.work, Icons.price_check, Permission.reportsView),
-  reports(PageGroup.work, Icons.query_stats, Permission.reportsView),
-  distribution(PageGroup.field, Icons.local_shipping_outlined, Permission.tripsManage),
-  approvals(PageGroup.field, Icons.fact_check_outlined, Permission.approvalsDecide),
+  movement(PageGroup.work, Icons.swap_vert),
+  valuation(PageGroup.work, Icons.price_check),
+  reports(PageGroup.work, Icons.query_stats),
+  distribution(PageGroup.field, Icons.local_shipping_outlined),
+  approvals(PageGroup.field, Icons.fact_check_outlined),
+  users(PageGroup.setup, Icons.manage_accounts_outlined),
   excel(PageGroup.setup, Icons.table_view_outlined),
-  devices(PageGroup.setup, Icons.smartphone, Permission.devicesManage),
-  backup(PageGroup.setup, Icons.save_outlined, Permission.backupRun),
-  audit(PageGroup.setup, Icons.history, Permission.auditView),
+  devices(PageGroup.setup, Icons.smartphone),
+  backup(PageGroup.setup, Icons.save_outlined),
+  audit(PageGroup.setup, Icons.history),
   license(PageGroup.setup, Icons.verified_outlined);
 
-  const DeskPlace(this.group, this.icon, [this.permission]);
+  const DeskPlace(this.group, this.icon);
   final PageGroup group;
   final IconData icon;
-
-  /// Who may open it; null is everyone.
-  final Permission? permission;
 
   /// Shown a step in, under the place before it.
   bool get under => this == movement || this == valuation;
 
-  bool openTo(Role role) => permission == null || role.permissions.contains(permission);
+  /// Whether this person may open it.
+  bool openTo(Actor actor) => switch (this) {
+        // The main copy of the data, its licence and its workbooks are the computer's.
+        excel || backup || license when onPhone => false,
+        dashboard || license => true,
+        sales => actor.may(Permission.salesView),
+        purchases => actor.may(Permission.purchasesView),
+        finance => actor.may(Permission.financeManage),
+        customers => actor.may(Permission.customersView) || actor.may(Permission.purchasesView),
+        products => actor.may(Permission.productsView),
+        stock => actor.may(Permission.stockView),
+        // Who took a product, on which invoices and for how much.
+        movement => actor.may(Permission.reportsView) && actor.may(Permission.salesView),
+        valuation => actor.may(Permission.costsView),
+        reports => reportsFor(actor).isNotEmpty,
+        distribution => actor.may(Permission.tripsManage),
+        approvals => actor.may(Permission.approvalsDecide),
+        users => actor.may(Permission.usersManage),
+        excel => ExcelImport.sheetsFor(actor).isNotEmpty,
+        devices => actor.may(Permission.devicesManage),
+        backup => actor.may(Permission.backupRun),
+        audit => actor.may(Permission.auditView),
+      };
+
+  /// Short enough to stand under an icon.
+  String phoneLabel(Strings s) => switch (this) {
+        finance => s.treasuryShort,
+        users => s.usersShort,
+        customers => s.partiesShort,
+        _ => label(s),
+      };
 
   String label(Strings s) => switch (this) {
         dashboard => s.navDashboard,
@@ -53,6 +82,7 @@ enum DeskPlace {
         products => s.navProducts,
         customers => s.navParties,
         reports => s.navReports,
+        users => s.navUsers,
         excel => s.navExcel,
         devices => s.navDevices,
         backup => s.navBackup,
@@ -60,6 +90,13 @@ enum DeskPlace {
         license => s.navLicense,
       };
 }
+
+/// The reports this person may read: those of what they may see anyway.
+List<ReportKind> reportsFor(Actor actor) => [
+      if (actor.may(Permission.reportsView))
+        for (final kind in ReportKind.values)
+          if (actor.may(kind.permission)) kind
+    ];
 
 /// Which place is open. Signing in again starts from the dashboard.
 class OpenPlace extends Notifier<DeskPlace> {

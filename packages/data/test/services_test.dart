@@ -62,7 +62,7 @@ void main() {
     Future<Set<String>> schema() async => {
           for (final row in await db
               .customSelect("SELECT type || name || replace(replace(ifnull(sql, ''), ' ', ''), char(10), '') AS x "
-                  "FROM sqlite_master WHERE (name LIKE '%prepared%' OR name LIKE '%voucher%') AND name NOT LIKE 'sqlite%'")
+                  "FROM sqlite_master WHERE (name LIKE '%prepared%' OR name LIKE '%voucher%' OR name LIKE '%purchase_paper%' OR name LIKE '%office_entries%') AND name NOT LIKE 'sqlite%'")
               .get())
             row.read<String>('x')
         };
@@ -70,10 +70,23 @@ void main() {
     final fresh = await schema();
     await db.customStatement("INSERT INTO suppliers(id,name,updated_at) VALUES ('s','مورد قديم',0)");
     for (final sql in [
+      'DROP TABLE purchase_paper_items',
+      'DROP TABLE office_entries',
+      'DROP TABLE purchase_papers',
+      'ALTER TABLE sales_invoices DROP COLUMN note',
+      'ALTER TABLE returns DROP COLUMN note',
+      'ALTER TABLE returns DROP COLUMN warehouse_id',
+      for (final column in ['line_no', 'unit_id', 'unit_factor', 'unit_price', 'discount'])
+        'ALTER TABLE return_items DROP COLUMN $column',
       'DROP TABLE vouchers',
       'ALTER TABLE suppliers DROP COLUMN opening_balance',
       'DROP TABLE prepared_invoice_items',
       'DROP TABLE prepared_invoices',
+      'ALTER TABLE users DROP COLUMN permissions',
+      'ALTER TABLE users DROP COLUMN signs_in_from',
+      'ALTER TABLE users DROP COLUMN entries_wait',
+      "DELETE FROM role_permissions WHERE permission_code IN ('sales.view','costs.view')",
+      "DELETE FROM permissions WHERE code IN ('sales.view','costs.view')",
       'PRAGMA user_version = 1',
     ]) {
       await db.customStatement(sql);
@@ -92,6 +105,8 @@ void main() {
     expect(await schema(), fresh);
     final old = await db.select(db.suppliers).getSingle();
     expect((old.name, old.openingBalance), ('مورد قديم', 0));
+    expect((await db.select(db.permissions).get()).map((p) => p.code).toSet(),
+        {for (final p in Permission.values) p.code});
     expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
   });
 
@@ -127,6 +142,40 @@ void main() {
         accounts.createRepresentative(boss,
             username: 'omar', displayName: 'Omar', password: 'password-1', code: 'R1'),
         throwsA(isA<AccountException>().having((e) => e.error, 'error', AccountError.codeTaken)));
+  });
+
+  test('each user may do what the owner chose for them, and nothing else', () async {
+    final boss = await owner();
+    final id = await accounts.createUser(boss,
+        username: 'sara',
+        displayName: 'Sara',
+        password: 'password-1',
+        role: Role.seller,
+        chosen: {Permission.salesManage, Permission.usersManage});
+    Future<Actor> sara() async => (await accounts.signIn('sara', 'password-1')).actor!;
+    // The owner's own is never handed on, and what a sale needs comes with it.
+    expect((await sara()).permissions, {Permission.salesView, Permission.salesManage});
+    final inventory = Inventory(db, audit, Catalog(db, audit));
+    await expectLater(inventory.saveSupplier(await sara(), name: 'x'), throwsA(isA<AccessDenied>()));
+    await expectLater(accounts.setAccess(await sara(), id, role: Role.manager), throwsA(isA<AccessDenied>()));
+
+    await accounts.setAccess(boss, id, role: Role.storekeeper, chosen: {Permission.purchasesManage});
+    expect((await sara()).role, Role.storekeeper);
+    await inventory.saveSupplier(await sara(), name: 'x');
+
+    // None at all is a choice too; the role's own is kept as no choice.
+    await accounts.setAccess(boss, id, role: Role.seller, chosen: const {});
+    expect((await sara()).permissions, isEmpty);
+    await accounts.setAccess(boss, id, role: Role.seller, chosen: Role.seller.permissions);
+    expect((await accounts.officeUsers()).firstWhere((u) => u.id == id).permissions, isNull);
+
+    Matcher refused = throwsA(isA<AccountException>());
+    await expectLater(accounts.setAccess(boss, boss.userId, role: Role.seller), refused);
+    await expectLater(accounts.setAccess(boss, id, role: Role.owner), refused);
+    await expectLater(
+        accounts.createUser(boss, username: 'o2', displayName: 'x', password: 'password-1', role: Role.owner), refused);
+    expect(boss.permissions, Permission.values.toSet());
+    expect((await db.select(db.auditLogs).get()).where((a) => a.action == 'user.access_changed'), hasLength(3));
   });
 
   test('the owner adds staff, suspends them and gives a lost password back', () async {
@@ -172,7 +221,7 @@ void main() {
     await registry.suspend(boss, device.id);
     await registry.revoke(boss, device.id);
     await expectLater(registry.confirm(boss, device.id), throwsStateError);
-    expect((await registry.all()).single.representative.code, 'R1');
+    expect((await registry.all()).single.representative!.code, 'R1');
   });
 
   test('tampering with the audit log is detected', () async {

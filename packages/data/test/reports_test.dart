@@ -60,6 +60,14 @@ void main() {
     await expectLater(reports.run(as(Role.storekeeper), ReportKind.profit), throwsA(isA<AccessDenied>()));
     await reports.run(as(Role.accountant), ReportKind.profit);
     await reports.run(as(Role.storekeeper), ReportKind.inventory);
+    // What stock is worth is what it cost: someone who may only count it is not told.
+    final counter = Actor(
+        userId: owner.userId, displayName: 'x', role: Role.seller, chosen: const {Permission.stockView});
+    final full = await reports.run(owner, ReportKind.inventory), short = await reports.run(counter, ReportKind.inventory);
+    expect(full.columns.last.en, 'Value');
+    expect(short.columns.last.en, 'Reserved');
+    expect(short.rows.map((r) => r.length).toSet(), {short.columns.length});
+    await expectLater(reports.run(counter, ReportKind.sales), throwsA(isA<AccessDenied>()));
   });
 
   test('notices follow their causes and the reader\'s job', () async {

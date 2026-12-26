@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'desktop_database.dart';
+import 'running_entry.dart' show entriesToDecide;
 
 typedef LowStock = ({String productName, int quantity, int minimum});
 typedef ExpiringStock = ({String productName, String batchNo, String expiryDate, int quantity});
@@ -99,7 +100,8 @@ GROUP BY x.id HAVING qty > 0 ORDER BY x.expiry_date''', variables: [Variable.wit
           "('sales_invoice','collection','customer_return','expense','customer_request','settlement') "
           "AND state IN ('received','under_review','clarification','flagged','conflict')) "
           "+ (SELECT count(*) FROM stock_counts WHERE status = 'counted') "
-          "+ (SELECT count(*) FROM stock_adjustments WHERE status = 'pending') AS n"),
+          "+ (SELECT count(*) FROM stock_adjustments WHERE status = 'pending') "
+          '+ (SELECT count(*) FROM office_entries WHERE $entriesToDecide) AS n'),
       activeTrips: await _number(
           "SELECT count(*) AS n FROM trips WHERE status IN ('loading','in_progress','returned','settling')"),
       lowStock: [

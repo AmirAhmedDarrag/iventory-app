@@ -12,12 +12,15 @@ import 'package:khazanti_server/khazanti_server.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'discovery.dart';
 import 'fingerprint.dart';
+import 'phone_link.dart';
 
 /// Where the database key and recovery passphrase are kept.
 abstract interface class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+  Future<void> delete(String key);
 }
 
 class KeychainStore implements SecretStore {
@@ -29,15 +32,19 @@ class KeychainStore implements SecretStore {
   Future<String?> read(String key) => _storage.read(key: key);
   @override
   Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
 }
 
 const databaseKeyName = 'khazanti.desktop.database_key';
 const databaseFileName = 'khazanti.db';
 const recoveryPassphraseName = 'khazanti.desktop.recovery_passphrase';
 
+typedef Arrival = ({String name, int accepted, int held, int refused, DateTime at});
+
 /// Everything the desktop needs, opened once at startup.
 class Services {
-  Services._(this.database, this.secrets, this.dataDirectory, this.databaseKey)
+  Services._(this.database, this.secrets, this.dataDirectory, this.databaseKey, {PhoneLink Function(Entering)? link})
       : audit = AuditTrail(database),
         settings = AppSettings(database) {
     accounts = Accounts(database, audit);
@@ -57,12 +64,26 @@ class Services {
         accounts: accounts, catalog: catalog, customers: customers, officeInvoices: officeInvoices);
     approvals = Approvals(database, audit, inbox: inbox, inventory: inventory, finance: finance);
     settlements = Settlements(database, audit, inventory: inventory, finance: finance);
+    entering = Entering(
+        catalog: catalog,
+        customers: customers,
+        office: officeInvoices,
+        approvals: approvals,
+        settlements: settlements);
+    this.link = link?.call(entering);
   }
 
   final DesktopDatabase database;
   final SecretStore secrets;
   final Directory dataDirectory;
   final String databaseKey;
+
+  /// On a phone, its tie to the desktop.
+  late final PhoneLink? link;
+
+  /// On a phone: what the computer alone does is only looked at there. What may
+  /// be entered goes through [entering].
+  bool get viewOnly => link != null;
   final AuditTrail audit;
   final AppSettings settings;
   late final Accounts accounts;
@@ -77,6 +98,9 @@ class Services {
   late final Distribution distribution;
   late final OfficeInvoices officeInvoices;
   late final ExcelImport excelImport;
+
+  /// All that is entered here or on a phone, and what is decided of it.
+  late final Entering entering;
   late final Inbox inbox;
   late final Finance finance;
   late final Approvals approvals;
@@ -88,6 +112,9 @@ class Services {
   final license = ValueNotifier<LicenseStatus>(const LicenseStatus(LicenseState.unlicensed));
   Timer? _licenseTimer;
   LocalServer? server;
+
+  /// What an office user's phone handed in last.
+  final arrived = ValueNotifier<Arrival?>(null);
   String? serverError;
   BonsoirBroadcast? _broadcast;
 
@@ -103,8 +130,7 @@ class Services {
       if (file.existsSync()) {
         throw const DatabaseOpenException('The key for this database is missing from the system keychain.');
       }
-      final random = Random.secure();
-      key = List.generate(32, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      key = _newKey();
       await store.write(databaseKeyName, key);
     }
     final passphrase = await store.read(recoveryPassphraseName);
@@ -124,6 +150,67 @@ class Services {
     if (passphrase != null) await services._dailyBackup(passphrase);
     return services;
   }
+
+  static String _newKey() {
+    final random = Random.secure();
+    return List.generate(32, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  static const _copyKeyName = 'khazanti.office.database_key';
+
+  /// The program on a phone: a copy of what its user may see on the desktop, to
+  /// be read. It has no licence, no server and no backups of its own.
+  static Future<Services> openCopy(
+      {Directory? directory, SecretStore? secrets, Future<List<Endpoint>> Function() discover = discoverDesktops}) async {
+    final folder = directory ?? Directory(p.join((await getApplicationSupportDirectory()).path, 'office'));
+    final store = secrets ?? KeychainStore();
+    final file = File(p.join(folder.path, databaseFileName));
+    Future<DesktopDatabase> open(String key) =>
+        // What was entered under an older version must still be sent, so the
+        // copy is brought up to date and not thrown away.
+        openDesktopDatabase(file, key, beforeMigration: () async {});
+
+    var key = await store.read(_copyKeyName);
+    DesktopDatabase? database;
+    if (key != null && file.existsSync()) {
+      try {
+        database = await open(key);
+      } catch (error, stack) {
+        FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+      }
+    }
+    final empty = database == null;
+    if (database == null) {
+      // Not there yet, or not to be opened: the desktop has the original.
+      if (folder.existsSync()) folder.deleteSync(recursive: true);
+      folder.createSync(recursive: true);
+      key = _newKey();
+      await store.write(_copyKeyName, key);
+      database = await open(key);
+    }
+    // What is taken away from someone is not left lying in the file.
+    await database.customStatement('PRAGMA secure_delete = ON');
+    await OfficeCopy.readOnly(database);
+    late final PhoneLink link;
+    final services = Services._(database, store, folder, key!,
+        link: (entering) => link = PhoneLink(database!, store, entering, discover: discover));
+    await link.load();
+    if (empty && link.stage != LinkStage.unpaired) await link.forgetCopy();
+    services.licensing = Licensing(database, services.audit,
+        secrets: (read: store.read, write: store.write), trustedKeys: const {}, fingerprint: computerFingerprint);
+    services.license.value = const LicenseStatus(LicenseState.valid);
+    return services;
+  }
+
+  /// Language and appearance. On a phone they belong to it and not to its copy.
+  Future<String?> preference(String name) =>
+      link == null ? settings.read(name) : secrets.read('khazanti.office.$name');
+  Future<void> setPreference(String name, String value) =>
+      link == null ? settings.write(name, value) : secrets.write('khazanti.office.$name', value);
+
+  /// What waits for this person; a copy is not what has to be backed up.
+  Future<List<Notice>> noticesFor(Actor actor) async =>
+      [for (final n in await notices.load(actor)) if (!viewOnly || n.kind != NoticeKind.noBackup) n];
 
   Directory get attachmentsDirectory => Directory(p.join(dataDirectory.path, 'attachments'));
   File get databaseFile => File(p.join(dataDirectory.path, databaseFileName));
@@ -165,7 +252,9 @@ class Services {
   }
 
   /// Checked at startup, every hour and after an import.
-  Future<void> refreshLicense() async => license.value = await licensing.enforce();
+  Future<void> refreshLicense() async {
+    if (!viewOnly) license.value = await licensing.enforce();
+  }
 
   Future<Directory> backupDirectory() async => Directory(
       await settings.read(AppSettings.backupDirectoryKey) ?? p.join(dataDirectory.path, 'backups'));
@@ -187,6 +276,8 @@ class Services {
   }
 
   Future<void> startServer({Object? address, int port = defaultPort, bool advertise = true}) async {
+    void report(Object error, StackTrace stack) =>
+        FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
     try {
       final created = LocalServer(
         certificate: await ServerCertificate.loadOrCreate(settings),
@@ -195,10 +286,12 @@ class Services {
         settings: settings,
         audit: audit,
         snapshots: FieldSnapshot(database),
+        copies: OfficeCopy(database),
+        entries: EntryDesk(database, audit, entering, onError: report),
         inbox: inbox,
-        onError: (error, stack) =>
-            FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack)),
-      );
+        onError: report,
+      )..onEntries = (name, {required accepted, required held, required refused}) =>
+          arrived.value = (name: name, accepted: accepted, held: held, refused: refused, at: DateTime.now());
       await created.start(address: address, port: port);
       server = created;
       serverError = null;
@@ -240,6 +333,7 @@ class Services {
     if (_closed) return;
     _closed = true;
     _licenseTimer?.cancel();
+    link?.dispose();
     await _broadcast?.stop();
     await server?.stop();
     await database.close();

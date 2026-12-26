@@ -48,6 +48,7 @@ void main() {
         settings: settings,
         audit: audit,
         snapshots: FieldSnapshot(central),
+        copies: OfficeCopy(central),
         inbox: inbox,
         requestsPerMinute: 1000);
     await server.start(address: InternetAddress.loopbackIPv4, port: port);
@@ -103,7 +104,7 @@ void main() {
         database: db, secrets: secrets, discover: () async => [], hasher: hasher, retryDelays: const []);
     open.add((phone, db, secrets));
     await phone.pair(server.createPairingOffer(boss, rep, ['127.0.0.1']), platform: 'android', deviceName: 'P$n');
-    final device = (await devices.all()).firstWhere((d) => d.representative.id == rep);
+    final device = (await devices.all()).firstWhere((d) => d.representative?.id == rep);
     await devices.confirm(boss, device.device.id);
     await phone.checkApproval();
     await phone.signIn('rep$n', 'password-$n');
