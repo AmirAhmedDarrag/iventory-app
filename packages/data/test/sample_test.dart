@@ -3,6 +3,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:test/test.dart';
 
 void main() {
+  useBundledSqlite();
   test('the sample office has a fortnight of work and staff who can sign in', () async {
     final db = memoryDesktop();
     addTearDown(db.close);

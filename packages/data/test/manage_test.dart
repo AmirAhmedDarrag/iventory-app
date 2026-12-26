@@ -56,7 +56,15 @@ void main() {
       tearDown(() async {
         expect(await inventory.mismatchedBalances(), 0);
         await db.close();
-        folder.deleteSync(recursive: true);
+        // The background isolate may still hold the file for a moment on Windows.
+        for (var tries = 0; folder.existsSync(); tries++) {
+          try {
+            folder.deleteSync(recursive: true);
+          } on FileSystemException {
+            if (tries == 50) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+        }
       });
 
       Matcher fails(RecordError error) => throwsA(isA<RecordException>().having((e) => e.error, 'error', error));
