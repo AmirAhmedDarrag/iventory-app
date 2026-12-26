@@ -91,11 +91,13 @@ jobs:
 
       # GitHub's screen is 1024 x 768, where the side menu shows icons only.
       - name: Larger screen
+        if: ${{ !cancelled() }}
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           Get-DisplayResolution
 
       - name: Desktop screens
+        if: ${{ !cancelled() }}
         working-directory: apps/desktop
         run: |
           $failed = @()

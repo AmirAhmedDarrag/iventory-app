@@ -63,14 +63,22 @@ class _Network {
     void pass(Socket from, Socket to) {
       to.done.ignore();
       from.listen((bytes) {
-        if (dead) return;
+        // Broken off already: what still arrives is lost.
+        if (dead || !_open.contains(from)) return;
         if (left case final n?) {
           left = n - bytes.length;
           if (left! <= 0) {
             if (n > 0) to.add(bytes.sublist(0, n));
             left = null;
             down = true;
-            to.flush().whenComplete(cut).ignore();
+            // These alone: another connection may have been made before they are gone.
+            final broken = [..._open];
+            _open.clear();
+            to.flush().whenComplete(() {
+              for (final s in broken) {
+                s.destroy();
+              }
+            }).ignore();
             return;
           }
         }
