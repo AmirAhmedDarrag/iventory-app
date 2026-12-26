@@ -57,7 +57,7 @@ WITH m AS (
   -- A sale from the office is written under its number, one from a phone under the operation that brought it.
   SELECT CASE WHEN v.id IS NOT NULL THEN 'invoice' WHEN r.id IS NOT NULL THEN 'return' ELSE x.source_type END AS source_type,
     coalesce(v.id, r.id, x.source_id) AS source,
-    x.type, x.occurred_at, ifnull(x.unit_cost_u, 0) AS cost_u,
+    x.rowid AS place, x.type, x.occurred_at, ifnull(x.unit_cost_u, 0) AS cost_u,
     x.qty * ((t.kind IN ('warehouse','representative')) - (f.kind IN ('warehouse','representative'))) AS change,
     coalesce(f.supplier_id, t.supplier_id) AS supplier_id
   FROM inventory_movements x
@@ -67,7 +67,7 @@ WITH m AS (
   LEFT JOIN returns r ON x.source_type = 'operation' AND r.op_id = x.source_id
   WHERE x.product_id = ?1 AND (t.kind IN ('warehouse','representative')) <> (f.kind IN ('warehouse','representative'))),
 g AS (
-  SELECT source_type, source, min(type) AS type, min(occurred_at) AS at, sum(change) AS change,
+  SELECT source_type, source, min(place) AS place, min(type) AS type, min(occurred_at) AS at, sum(change) AS change,
     CAST(round(sum(change * cost_u) / 10000.0) AS INTEGER) AS cost, max(supplier_id) AS supplier_id
   FROM m GROUP BY source_type, source HAVING sum(change) <> 0)
 SELECT g.source_type, g.type, g.change, coalesce(v.issued_at, r.returned_at, g.at) AS at,
@@ -84,7 +84,8 @@ LEFT JOIN customers c ON c.id = coalesce(v.customer_id, r.customer_id)
 LEFT JOIN suppliers s ON s.id = g.supplier_id
 LEFT JOIN representatives p ON p.id = coalesce(v.representative_id, r.representative_id)
 LEFT JOIN users u ON u.id = p.user_id
-ORDER BY 4, g.change < 0, number''', variables: [Variable.withString(productId)]).get();
+-- What happened at the same moment stays as it was recorded.
+ORDER BY 4, g.place''', variables: [Variable.withString(productId)]).get();
     final start = from == null ? null : dayStart(from), end = to == null ? null : dayStart(to, 1);
     var before = 0, balance = 0;
     final lines = <ProductLine>[];

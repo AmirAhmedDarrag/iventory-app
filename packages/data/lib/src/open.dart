@@ -23,6 +23,8 @@ void unlockDatabase(Database db, String key) {
     throw const DatabaseOpenException('This build of SQLite has no encryption support.');
   }
   db.execute('PRAGMA key = ${sqlText(key)}');
+  // A copy that is just closing may still hold the file, on Windows above all.
+  db.execute('PRAGMA busy_timeout = 5000');
   // The first read is what actually tests the key.
   db.select('SELECT count(*) FROM sqlite_master');
 }
@@ -41,7 +43,6 @@ QueryExecutor _executor(File file, String key) => NativeDatabase.createInBackgro
       unlockDatabase(db, key);
       db.execute('PRAGMA journal_mode = WAL');
       db.execute('PRAGMA synchronous = FULL');
-      db.execute('PRAGMA busy_timeout = 5000');
     });
 
 /// Opens the central database. [beforeMigration] must produce a verified backup;

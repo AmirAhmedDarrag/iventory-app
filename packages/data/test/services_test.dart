@@ -1,12 +1,26 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:khazanti_data/khazanti_data.dart';
+import 'package:khazanti_data/src/sqlite_library.dart' show openSqlite;
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
+
+/// Keeps a database to itself for a moment, as a copy that is closing does.
+void _hold((String, SendPort) at) {
+  final held = openSqlite(at.$1);
+  unlockDatabase(held, 'k');
+  held.execute('PRAGMA user_version = 7');
+  held.execute('BEGIN EXCLUSIVE');
+  at.$2.send(null);
+  sleep(const Duration(milliseconds: 600));
+  held.execute('COMMIT');
+  held.dispose();
+}
 
 void main() {
   useBundledSqlite();
@@ -189,6 +203,14 @@ void main() {
     expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
     expect(await AppSettings(db).serverEpoch(), isNot(epoch));
     expect(directory.listSync().map((e) => e.path), contains(contains('.replaced-')));
+  });
+
+  test('a database still held by a closing copy is waited for', () async {
+    final path = p.join(directory.path, 'held.db');
+    final ready = ReceivePort();
+    await Isolate.spawn(_hold, (path, ready.sendPort));
+    await ready.first;
+    expect(schemaVersionOf(File(path), 'k'), 7);
   });
 
   test('a database from a newer version is refused', () async {

@@ -41,7 +41,7 @@
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 96, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+`flutter analyze` clean · tests: data 97, domain 8, license_format 5, design_system 4, server 9, phone 27, licensing end to end 19 · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
 
 ### Not done or not verified
 - The unreleased desktop work was tried on sample data on macOS only: not on the owner's data, and not on Windows. The representative app cannot be built on the `windows7` branch, so its one changed line was not tested.

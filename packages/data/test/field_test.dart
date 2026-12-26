@@ -262,6 +262,8 @@ void main() {
       for (final item in await approvals.queue()) {
         await approvals.approve(owner, item.incoming.operation.opId);
       }
+      // Both within the same millisecond, as a fast computer does it.
+      await central.customStatement('UPDATE returns SET returned_at = (SELECT max(issued_at) FROM sales_invoices)');
       final moves = (await inventory.productMovement(tea))
           .lines
           .where((l) => l.entry == ProductEntry.sale || l.entry == ProductEntry.returned);
