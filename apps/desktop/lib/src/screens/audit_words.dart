@@ -45,6 +45,7 @@ const _words = <String, (String, String)>{
   'stock.write_off': ('إعدام بضاعة', 'Stock written off'),
   'stock.adjustment_requested': ('طلب تعديل مخزون', 'Stock change requested'),
   'stock.adjustment_rejected': ('رفض تعديل مخزون', 'Stock change rejected'),
+  'stock.corrected': ('تعديل كمية صنف', 'Quantity corrected'),
   'count.opened': ('بدء جرد', 'Count started'),
   'count.submitted': ('تسليم جرد للاعتماد', 'Count submitted'),
   'count.posted': ('ترحيل جرد', 'Count posted'),

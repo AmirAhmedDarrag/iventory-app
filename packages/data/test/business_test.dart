@@ -170,6 +170,58 @@ void main() {
     await expectLater(inventory.postCount(owner, count, counted), fails(RecordError.inUse));
   });
 
+  test('the quantity of one product is put right by itself', () async {
+    final a = await product('A1'), b = await product('B1');
+    await receive(a, 60, 100);
+    await receive(b, 10, 100);
+    Future<void> correct(Actor who, String id, int quantity, {String? warehouse, int? seen}) =>
+        inventory.correctQuantity(who,
+            warehouseId: warehouse ?? main_, productId: id, quantity: quantity, seen: seen);
+    // Down, up, away, and where there was none; nothing else moves.
+    await correct(owner, a, 6);
+    expect([await held(main_, a), await held(main_, b)], [6, 10]);
+    await correct(owner, a, 45);
+    expect(await held(main_, a), 45);
+    await correct(owner, a, 7, warehouse: side);
+    expect([await held(main_, a), await held(side, a)], [45, 7]);
+    await correct(owner, b, 0);
+    expect(await held(main_, b), 0);
+    final rows = await inventory.quantitiesOf(b);
+    expect([for (final r in rows) (r.warehouseId, r.quantity)], unorderedEquals([(main_, 0), (side, 0)]));
+    await expectLater(correct(owner, a, -1), fails(RecordError.invalid));
+    await correct(owner, a, 45); // The same again records nothing.
+    expect(await inventory.counts(), hasLength(4));
+
+    // What is held for a load stays.
+    await inventory.reserve(owner, warehouseId: main_, productId: a, quantity: 40, sourceId: 'load');
+    await expectLater(correct(owner, a, 39), fails(RecordError.insufficientStock));
+    await correct(owner, a, 40);
+
+    // Someone who may not approve asks for it, and until then no other count opens.
+    final storekeeper = Actor(userId: owner.userId, displayName: 'S', role: Role.storekeeper);
+    await correct(storekeeper, a, 9, warehouse: side);
+    expect(await held(side, a), 7);
+    await expectLater(correct(owner, a, 8, warehouse: side), fails(RecordError.inUse));
+    final waiting = (await inventory.counts()).singleWhere((c) => c.status == 'counted');
+    expect((await inventory.countLines(waiting.id)).single.item.countedQty, 9);
+    await inventory.approveCount(owner, waiting.id);
+    expect(await held(side, a), 9);
+
+    // Entered on a phone that saw less than there is now: somebody has to look.
+    await correct(owner, a, 5, warehouse: side, seen: 8);
+    expect(await held(side, a), 9);
+
+    // Goods with a date come in with one, and are then corrected by batch.
+    final milk = await product('M1', expiry: true);
+    expect(await inventory.quantitiesOf(milk), isEmpty);
+    await expectLater(correct(owner, milk, 5), fails(RecordError.required));
+    await receive(milk, 5, 100, batch: 'L1', expiry: '2027-01-01');
+    final batch = (await inventory.quantitiesOf(milk)).single;
+    await inventory.correctQuantity(owner,
+        warehouseId: main_, productId: milk, batchId: batch.batchId, quantity: 3);
+    expect(await held(main_, milk), 3);
+  });
+
   test('permissions are enforced below the screens', () async {
     await expectLater(inventory.saveWarehouse(accountant, code: 'x', name: 'x'), throwsA(isA<AccessDenied>()));
     final storekeeper = Actor(userId: owner.userId, displayName: 'S', role: Role.storekeeper);

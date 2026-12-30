@@ -7,6 +7,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'excel_screen.dart';
+import 'lists.dart';
 import 'manage_dialog.dart';
 import 'pages.dart';
 import 'product_pages.dart';
@@ -26,7 +27,11 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
   void _reload() => setState(() => _version++);
 
   Future<void> _edit([Product? product]) async {
-    if (await productForm(context, ref, product: product) != null) _reload();
+    if (await productForm(context, ref, product: product, stockChanged: _reload) != null) _reload();
+  }
+
+  Future<void> _quantity(Product product) async {
+    if (await quantityForm(context, ref, id: product.id, name: product.nameAr)) _reload();
   }
 
   Future<void> _remove(Product product) async {
@@ -60,6 +65,14 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
       title: s.navProducts,
       actions: [
         const ExcelButton({ExcelSheet.products}),
+        OutlinedButton.icon(
+            onPressed: () async {
+              // All of them, whatever is searched for.
+              final products = await ref.services.catalog.list(includeArchived: _archived);
+              if (context.mounted) await printProducts(context, ref, products, title: s.productsList);
+            },
+            icon: const Icon(Icons.print_outlined),
+            label: Text(s.printList)),
         if (may)
           OutlinedButton.icon(
               onPressed: () async {
@@ -133,10 +146,13 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
                               onSelected: (action) => switch (action) {
                                     'edit' => _edit(r.product),
                                     'delete' => _remove(r.product),
+                                    'quantity' => _quantity(r.product),
                                     _ => _archive(r.product),
                                   },
                               itemBuilder: (context) => [
                                     PopupMenuItem(value: 'edit', child: Text(s.editWord)),
+                                    if (ref.may(Permission.inventoryManage))
+                                      PopupMenuItem(value: 'quantity', child: Text(s.correctQuantity)),
                                     PopupMenuItem(
                                         value: 'archive',
                                         child: Text(r.product.status == 'archived' ? s.restoreItem : s.archive)),
@@ -158,7 +174,7 @@ class _ProductsState extends ConsumerState<ProductsScreen> {
 /// searched for: its code when a number, else its name. Answers the id, or null
 /// when given up.
 Future<String?> productForm(BuildContext context, WidgetRef ref,
-    {Product? product, String? typed, bool unitsOnly = false}) async {
+    {Product? product, String? typed, bool unitsOnly = false, VoidCallback? stockChanged}) async {
   final catalog = ref.services.catalog;
   final units = product == null ? const <ProductUnitDetail>[] : await catalog.unitsOf(product.id);
   final next = product == null ? await catalog.nextSku(series: ref.services.link?.series) : null;
@@ -167,8 +183,91 @@ Future<String?> productForm(BuildContext context, WidgetRef ref,
   await showForm(
       context,
       _ProductDialog(
-          product: product, units: units, typed: typed, next: next, unitsOnly: unitsOnly, saved: (v) => id = v));
+          product: product,
+          units: units,
+          typed: typed,
+          next: next,
+          unitsOnly: unitsOnly,
+          stockChanged: stockChanged,
+          saved: (v) => id = v));
   return id;
+}
+
+/// Puts right how much of a product each warehouse holds.
+Future<bool> quantityForm(BuildContext context, WidgetRef ref, {required String id, required String name}) async {
+  final s = Strings.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final held = await ref.services.inventory.quantitiesOf(id);
+  if (!context.mounted) return false;
+  final done = await showForm(context, _QuantityDialog(id: id, name: name, held: held));
+  if (done && !ref.may(Permission.approvalsDecide)) {
+    messenger.showSnackBar(SnackBar(content: Text(s.sentForApproval)));
+  }
+  return done;
+}
+
+class _QuantityDialog extends ConsumerStatefulWidget {
+  const _QuantityDialog({required this.id, required this.name, required this.held});
+  final String id, name;
+  final List<HeldQuantity> held;
+
+  @override
+  ConsumerState<_QuantityDialog> createState() => _QuantityState();
+}
+
+class _QuantityState extends ConsumerState<_QuantityDialog> {
+  late final _fields = [for (final h in widget.held) TextEditingController(text: '${h.quantity}')];
+
+  /// Kept up to date, so trying again after a refusal does not repeat what went in.
+  late final _seen = [for (final h in widget.held) h.quantity];
+
+  @override
+  void dispose() {
+    for (final c in _fields) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final typed = [
+      for (final c in _fields) whole(c) ?? (throw const RecordException(RecordError.required, 'counted'))
+    ];
+    for (final (i, h) in widget.held.indexed) {
+      if (typed[i] == _seen[i]) continue;
+      await ref.services.entering.correctQuantity(ref.actor,
+          warehouseId: h.warehouseId,
+          productId: widget.id,
+          batchId: h.batchId,
+          quantity: typed[i],
+          seen: _seen[i]);
+      _seen[i] = typed[i];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FormDialog(
+      title: '${s.correctQuantity} · ${widget.name}',
+      onSave: _save,
+      children: [
+        Text(s.correctQuantityHint, style: TextStyle(color: context.k.muted)),
+        if (widget.held.isEmpty) Text(s.noStock),
+        for (final (i, h) in widget.held.indexed)
+          field(
+              _fields[i],
+              [
+                h.warehouse,
+                if (h.batchNo != null && h.batchNo != Catalog.defaultBatch) code(h.batchNo!),
+                if (h.expiryDate != null) code(h.expiryDate!),
+              ].join(' · '),
+              number: true,
+              autofocus: i == 0,
+              helper: h.reserved == 0 ? null : '${s.reserved}: ${h.reserved}'),
+      ],
+    );
+  }
 }
 
 class _UnitRow {
@@ -189,7 +288,16 @@ class _UnitRow {
 
 class _ProductDialog extends ConsumerStatefulWidget {
   const _ProductDialog(
-      {this.product, required this.units, this.typed, this.next, this.unitsOnly = false, required this.saved});
+      {this.product,
+      required this.units,
+      this.typed,
+      this.next,
+      this.unitsOnly = false,
+      required this.saved,
+      this.stockChanged});
+
+  /// The quantity is put right on its own, whether the rest is saved or not.
+  final VoidCallback? stockChanged;
   final String? typed, next;
   final bool unitsOnly;
   final ValueChanged<String> saved;
@@ -228,10 +336,19 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
   Map<String, String> _categories = {};
   Map<String, String> _brands = {};
 
+  /// What all warehouses hold of it.
+  int? _held;
+
   @override
   void initState() {
     super.initState();
     _loadChoices();
+    if (widget.product != null && ref.may(Permission.inventoryManage)) _loadHeld();
+  }
+
+  Future<void> _loadHeld() async {
+    final rows = await ref.services.inventory.quantitiesOf(widget.product!.id);
+    if (mounted) setState(() => _held = rows.fold<int>(0, (sum, h) => sum + h.quantity));
   }
 
   @override
@@ -362,6 +479,19 @@ class _ProductDialogState extends ConsumerState<_ProductDialog> {
           const SizedBox(width: Space.s),
           Expanded(flex: 2, child: field(_minStock, s.minStock, number: true)),
         ]),
+        if (widget.product case final old? when ref.may(Permission.inventoryManage))
+          Row(children: [
+            Expanded(child: Text(_held == null ? s.quantity : '${s.quantity}: $_held')),
+            OutlinedButton.icon(
+                onPressed: () async {
+                  if (await quantityForm(context, ref, id: old.id, name: old.nameAr) && mounted) {
+                    widget.stockChanged?.call();
+                    await _loadHeld();
+                  }
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(s.correctQuantity)),
+          ]),
         SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(s.tracksExpiry),

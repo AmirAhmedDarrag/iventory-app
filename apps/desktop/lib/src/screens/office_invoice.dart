@@ -10,6 +10,7 @@ import 'common.dart';
 import 'invoice_page.dart';
 import 'paper_head.dart';
 import 'paper_search.dart';
+import 'parked.dart';
 
 /// A balance in words: what the customer owes, or what is theirs.
 String balanceText(Strings s, int balance) => balance == 0
@@ -73,9 +74,11 @@ Future<List<int>> officeInvoicesPdf(Strings s, List<PreparedDetail> invoices,
       ],
     );
 
-/// An invoice or a return as it is printed, by whomever it was made.
+/// An invoice or a return as it is printed, by whomever it was made. [brief] says
+/// what goods and how many, and what they come to, without the price of each or
+/// the account.
 Future<List<int>> officePaperPdf(Strings s, PaperDetail v,
-    {required Letterhead head, required bool arabic, void Function(Uint8List png)? onPage}) {
+    {required Letterhead head, required bool arabic, bool brief = false, void Function(Uint8List png)? onPage}) {
   final title = paperTitle(s, v), buying = v.kind.buying, returning = v.kind.returning;
   final after = v.before +
       switch (v.kind) {
@@ -105,9 +108,12 @@ Future<List<int>> officePaperPdf(Strings s, PaperDetail v,
         if ((v.againstNumber ?? '').isNotEmpty) (s.invoiceWord, code(v.againstNumber!)),
         if (v.representative != null) (s.representative, v.representative!),
         if (v.trip != null) (s.tripWord, code(v.trip!)),
-        if (v.paid != 0) (returning ? s.refunded : s.paidWord, money(v.paid)),
+        if (v.paid != 0 && !brief) (returning ? s.refunded : s.paidWord, money(v.paid)),
       ],
-      columns: ['#', s.product, s.unit, s.quantity, s.price, s.discountWord, s.tax, s.total],
+      columns: [
+        '#', s.product, s.unit, s.quantity, //
+        if (!brief) ...[s.price, s.discountWord, s.tax, s.total],
+      ],
       rows: [
         for (final (i, l) in v.lines.indexed)
           [
@@ -115,17 +121,21 @@ Future<List<int>> officePaperPdf(Strings s, PaperDetail v,
             l.product,
             l.unit,
             '${l.quantity}',
-            money(l.price),
-            l.discount == 0 ? '–' : money(l.discount),
-            l.tax == 0 ? '–' : money(l.tax),
-            money(l.total),
+            if (!brief) ...[
+              money(l.price),
+              l.discount == 0 ? '–' : money(l.discount),
+              l.tax == 0 ? '–' : money(l.tax),
+              money(l.total),
+            ],
           ]
       ],
       // These three and nothing else; what was paid on the spot is said above.
       totals: [
         (returning ? s.returnValue : s.invoiceValue, money(v.total)),
-        (s.previousBalance, balanceText(s, v.before)),
-        (s.totalDue, balanceText(s, after)),
+        if (!brief) ...[
+          (s.previousBalance, balanceText(s, v.before)),
+          (s.totalDue, balanceText(s, after)),
+        ],
       ],
       customerTitle: buying ? s.supplierDetails : s.customerDetails,
       detailsTitle: s.invoiceDetails,
@@ -142,12 +152,12 @@ Future<List<int>> officePaperPdf(Strings s, PaperDetail v,
 String paperTitle(Strings s, PaperDetail v) => v.kind == PaperKind.sale ? s.invoiceWord : paperWord(s, v.kind);
 
 /// Shows the paper first, with its buttons: WhatsApp, save, print.
-Future<void> printPaper(BuildContext context, WidgetRef ref, PaperDetail paper) => attempt(context, () async {
+Future<void> printPaper(BuildContext context, WidgetRef ref, PaperDetail paper, {bool brief = false}) => attempt(context, () async {
       final s = Strings.of(context);
       final arabic = isArabic(context);
       final head = await letterheadOf(ref, warehouse: paper.warehouse);
       final pages = <Uint8List>[];
-      final bytes = await officePaperPdf(s, paper, head: head, arabic: arabic, onPage: pages.add);
+      final bytes = await officePaperPdf(s, paper, head: head, arabic: arabic, brief: brief, onPage: pages.add);
       if (!context.mounted) return;
       await showPaperPreview(context,
           name: '${paper.number}.pdf',
@@ -158,8 +168,9 @@ Future<void> printPaper(BuildContext context, WidgetRef ref, PaperDetail paper) 
     });
 
 /// Opens the page of invoices of this [kind]: for a new one, or on the one with
-/// this [id]. Answers whether anything was changed there.
-Future<bool> openPaper(BuildContext context, WidgetRef ref, PaperKind kind, {String? id, String? warehouseId}) async {
+/// this [id], or on what was [parked]. Answers whether anything was changed there.
+Future<bool> openPaper(BuildContext context, WidgetRef ref, PaperKind kind,
+    {String? id, String? warehouseId, ParkedPaper? parked}) async {
   if (!ref.may(kind.views) && !ref.may(kind.manages)) return false;
   if ((await ref.services.inventory.warehouses()).isEmpty) {
     if (context.mounted) say(context, Strings.of(context).noWarehouses);
@@ -172,7 +183,8 @@ Future<bool> openPaper(BuildContext context, WidgetRef ref, PaperKind kind, {Str
     final paper = id == null ? null : await ref.services.officeInvoices.open(kind, id);
     if (!context.mounted) return;
     noMessage(context);
-    changed = await InvoicePage(kind: kind, paper: paper, warehouseId: warehouseId).open(context) != null;
+    if (parked != null) ref.read(parkedProvider.notifier).remove(parked);
+    changed = await InvoicePage(kind: kind, paper: paper, warehouseId: warehouseId, parked: parked).open(context) != null;
   });
   return changed;
 }

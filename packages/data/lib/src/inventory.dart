@@ -86,6 +86,17 @@ const StockPlace lossPlace =
 const StockPlace adjustmentPlace =
     (kind: 'adjustment', bucket: null, warehouseId: null, representativeId: null, customerId: null, supplierId: null);
 
+/// One batch of a product in one warehouse; no batch when it has none there.
+typedef HeldQuantity = ({
+  String warehouseId,
+  String warehouse,
+  String? batchId,
+  String? batchNo,
+  String? expiryDate,
+  int quantity,
+  int reserved,
+});
+
 typedef PendingAdjustment = ({
   String id,
   String number,
@@ -1037,6 +1048,88 @@ WHERE m.type = 'receive' AND m.source_type = 'receipt' AND m.source_id = ? ORDER
           await log(actor, 'count.submitted', 'stock_count', countId);
         }
       });
+
+  /// Puts right how much of one product a warehouse holds: a count of that alone.
+  /// Without [batchId] it is the stock kept without a batch, there or not yet.
+  /// [seen] is what was there when it was entered, if not now. Like a count, it
+  /// waits for whoever may approve, and so does one from a phone whose goods
+  /// have moved since.
+  Future<void> correctQuantity(Actor actor,
+          {required String warehouseId,
+          required String productId,
+          String? batchId,
+          required int quantity,
+          int? seen,
+          String? reason}) =>
+      change(actor, Permission.inventoryManage, () async {
+        Repository.atLeast(quantity, 0, 'counted');
+        // The count that is open would put the same difference right again.
+        final open = await (db.select(db.stockCounts)
+              ..where((c) => c.warehouseId.equals(warehouseId) & c.status.isIn(const ['open', 'counted'])))
+            .get();
+        if (open.isNotEmpty) throw const RecordException(RecordError.inUse, 'count');
+        final product = await (db.select(db.products)..where((p) => p.id.equals(productId))).getSingle();
+        final String batch;
+        if (batchId != null) {
+          // A batch is of one product.
+          batch = (await (db.select(db.batches)..where((b) => b.id.equals(batchId) & b.productId.equals(productId)))
+                  .getSingle())
+              .id;
+        } else {
+          // Goods that expire come in with their date, on a purchase.
+          if (product.tracksExpiry == 1) throw const RecordException(RecordError.required, 'expiry');
+          batch = await catalog.batch(productId);
+        }
+        final account = await _warehouseAccount(warehouseId);
+        final held = await _balance(account, batch), expected = seen ?? held;
+        if (quantity == expected) return;
+        if (held + quantity - expected < await _reserved(account, batch)) {
+          throw const RecordException(RecordError.insufficientStock);
+        }
+        final id = newId('count');
+        await db.into(db.stockCounts).insert(StockCountsCompanion.insert(
+            id: id,
+            number: await nextNumber('count', 'CNT'),
+            warehouseId: warehouseId,
+            status: 'counted',
+            startedAt: now));
+        await db.into(db.stockCountItems).insert(StockCountItemsCompanion.insert(
+            id: newId('item $batch'),
+            stockCountId: id,
+            productId: productId,
+            batchId: batch,
+            expectedQty: expected,
+            countedQty: Value(quantity),
+            note: Value(Repository.optional(reason))));
+        await log(actor, 'stock.corrected', 'product', productId, {'from': expected, 'to': quantity});
+        if (actor.may(Permission.approvalsDecide) && held == expected) {
+          await _applyCount(actor, await _waiting(id));
+        } else {
+          await log(actor, 'count.submitted', 'stock_count', id);
+        }
+      });
+
+  /// What each warehouse holds of a product and could sell, by batch. A warehouse
+  /// with none of it is there too, for goods kept without batches.
+  Future<List<HeldQuantity>> quantitiesOf(String productId) async => [
+        for (final r in await db.customSelect('''
+SELECT w.id AS warehouse_id, w.name AS warehouse, s.batch_id, x.batch_no, x.expiry_date,
+  ifnull(s.physical_qty, 0) AS qty, ifnull(s.reserved_qty, 0) AS reserved
+FROM warehouses w
+LEFT JOIN warehouse_stock s ON s.warehouse_id = w.id AND s.product_id = ?1 AND s.bucket = 'sellable' AND s.physical_qty <> 0
+LEFT JOIN batches x ON x.id = s.batch_id
+WHERE w.archived_at IS NULL AND (s.batch_id IS NOT NULL OR (SELECT tracks_expiry FROM products WHERE id = ?1) = 0)
+ORDER BY w.name, x.expiry_date, x.batch_no''', variables: [Variable.withString(productId)]).get())
+          (
+            warehouseId: r.read<String>('warehouse_id'),
+            warehouse: r.read<String>('warehouse'),
+            batchId: r.read<String?>('batch_id'),
+            batchNo: r.read<String?>('batch_no'),
+            expiryDate: r.read<String?>('expiry_date'),
+            quantity: r.read<int>('qty'),
+            reserved: r.read<int>('reserved'),
+          )
+      ];
 
   Future<StockCount> _waiting(String countId) async {
     final count = await (db.select(db.stockCounts)..where((c) => c.id.equals(countId))).getSingle();

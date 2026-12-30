@@ -21,6 +21,7 @@ import 'license_screen.dart';
 import 'link_screens.dart';
 import 'other_screens.dart';
 import 'pages.dart';
+import 'parked.dart';
 import 'phone_nav.dart';
 import 'product_pages.dart';
 import 'products_screen.dart';
@@ -98,6 +99,7 @@ class _ShellState extends ConsumerState<Shell> {
   Widget _page(DeskPlace place) => switch (place) {
         final p when !p.openTo(ref.actor) => const DashboardScreen(),
         DeskPlace.dashboard => const DashboardScreen(),
+        DeskPlace.overview => const OverviewScreen(),
         DeskPlace.purchases => const PurchasesScreen(),
         DeskPlace.sales => const SalesScreen(),
         DeskPlace.approvals => const ApprovalsScreen(),
@@ -185,6 +187,7 @@ class _ShellState extends ConsumerState<Shell> {
                         key: _pages, onGenerateRoute: (_) => _route(ref.read(placeProvider))),
                   ),
                 ),
+                const ParkedBar(),
               ]),
             ),
           ])),

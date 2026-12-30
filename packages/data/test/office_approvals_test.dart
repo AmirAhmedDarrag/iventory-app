@@ -73,6 +73,8 @@ void main() {
     await e.cancelCount(me, await e.openCount(me, shed));
     final count = await e.openCount(me, shed);
     await e.postCount(me, count, {for (final l in await e.inventory.countLines(count)) l.item.id: 2});
+    await e.correctQuantity(me, warehouseId: shed, productId: p.product.id, quantity: 6, seen: 2);
+    await e.correctQuantity(me, warehouseId: shed, productId: p.product.id, quantity: 2, seen: 6);
     // Empty again, it can be put away and taken out.
     await e.transfer(me, fromWarehouseId: shed, toWarehouseId: main, productId: p.product.id, quantity: 2);
     expect(await e.removeWarehouse(me, shed), Removal.archived);

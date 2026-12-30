@@ -457,6 +457,23 @@ class Entering {
         'reason': reason,
       });
 
+  /// From a phone, what it saw goes along, as with a count.
+  Future<void> correctQuantity(Actor actor,
+          {required String warehouseId,
+          required String productId,
+          String? batchId,
+          required int quantity,
+          required int seen,
+          String? reason}) =>
+      _do(actor, 'stock.correct', {
+        'warehouse': warehouseId,
+        'product': productId,
+        'batch': batchId,
+        'quantity': quantity,
+        'expected': seen,
+        'reason': reason,
+      });
+
   Future<void> approveAdjustment(Actor actor, String id) => _do(actor, 'stock.approve', {'id': id});
   Future<void> rejectAdjustment(Actor actor, String id, String reason) =>
       _do(actor, 'stock.reject', {'id': id, 'reason': reason});
@@ -996,6 +1013,14 @@ class Entering {
             bucket: a.bucket('bucket'),
             quantity: a.get('quantity'),
             reason: a.get('reason'));
+      case 'stock.correct':
+        return inventory.correctQuantity(actor,
+            warehouseId: a.get('warehouse'),
+            productId: a.get('product'),
+            batchId: a.maybe('batch'),
+            quantity: a.get('quantity'),
+            seen: a.get('expected'),
+            reason: a.maybe('reason'));
       case 'stock.approve':
         return inventory.approveAdjustment(actor, id());
       case 'stock.reject':

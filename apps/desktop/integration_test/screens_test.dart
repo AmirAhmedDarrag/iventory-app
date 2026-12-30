@@ -273,7 +273,7 @@ void main() {
           await shot('role-$name');
         }
         // The home page is what they get in its place.
-        if (!place.openTo(person)) await waitFor(find.text(s.needsYou));
+        if (!place.openTo(person)) await waitFor(find.text(s.homeEmpty));
       }
     }
     container.read(sessionProvider.notifier).signIn(owner);
@@ -433,6 +433,34 @@ void main() {
     expect(tester.takeException(), isNull);
     tester.view.reset();
     await tester.pumpAndSettle();
+    // Put aside as it is; closing the program then says so, and can be thought better of.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f7);
+    await waitFor(find.text(s.parkedPapers));
+    places.open(DeskPlace.stock);
+    await tester.pumpAndSettle();
+    await shot('parked');
+    final closing = tester.binding.handleRequestAppExit();
+    await waitFor(find.text(s.closeProgram));
+    await tester.pumpAndSettle();
+    expect(find.text(s.closeProgramParked(1)), findsOneWidget);
+    await shot('close-program');
+    // Asked again meanwhile, it does not ask twice.
+    expect(await tester.binding.handleRequestAppExit(), ui.AppExitResponse.cancel);
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+    expect(await closing, ui.AppExitResponse.cancel);
+    // Back to it, with nothing lost.
+    places.open(DeskPlace.dashboard);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(InputChip));
+    await waitFor(find.byKey(const ValueKey('product')));
+    await tester.pumpAndSettle();
+    expect(find.text(s.parkedPapers), findsNothing);
+    String cell(String name, int row) =>
+        tester.widget<TextField>(find.byKey(ValueKey('$name-$row'))).controller!.text;
+    expect([cell(s.quantity, 0), cell(s.quantity, 1), cell(s.discountWord, 1), cell(s.price, 2)],
+        ['12', '5', '10', '100']);
+    await shot('parked-back');
     // Saved and printed; then it stays on the page, closed to typing.
     await tester.sendKeyEvent(LogicalKeyboardKey.f12);
     await waitFor(find.text(s.savePdf));
@@ -806,6 +834,41 @@ void main() {
     await tester.pumpAndSettle();
     await shot('valuation-one');
 
+    // Everyone in one list, and every product with what is available of it.
+    Future<void> printed(String name) async {
+      await tester.tap(find.text(s.printList));
+      await waitFor(find.text(s.savePdf));
+      await shot(name);
+      await tester.tap(find.text(s.close));
+      await tester.pumpAndSettle();
+    }
+
+    places.open(DeskPlace.dashboard);
+    await waitFor(find.text(s.marketDebt));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.marketDebt));
+    await waitFor(find.text(s.owingCustomers));
+    await tester.pumpAndSettle();
+    final owed = (await services.customers.list(includeArchived: true)).fold(0, (n, c) => c.balance > 0 ? n + c.balance : n);
+    expect(find.text(money(owed)), findsWidgets);
+    await shot('market-debt');
+    await printed('market-debt-paper');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.availableStock));
+    await waitFor(find.text(s.hideEmpty));
+    await tester.pumpAndSettle();
+    await shot('available');
+    await printed('available-paper');
+    places.open(DeskPlace.products);
+    await waitFor(find.text(s.printList));
+    await tester.pumpAndSettle();
+    await printed('products-paper');
+    places.open(DeskPlace.customers);
+    await waitFor(find.text(s.printList));
+    await tester.pumpAndSettle();
+    await printed('customers-paper');
+
     // From the first page to a customer's statement, both ways of writing it.
     places.open(DeskPlace.dashboard);
     await waitFor(find.text(s.findAnything));
@@ -901,6 +964,26 @@ void main() {
     expect(await services.catalog.units(), hasLength(all.length - 1));
     await tester.pumpAndSettle();
     await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
+
+    // The quantity of one product, put right from its own form.
+    final sugar = (await services.catalog.products()).firstWhere((p) => p.nameAr == 'سكر 1 كجم').id;
+    await tester.ensureVisible(find.text('سكر 1 كجم'));
+    await tester.tap(find.text('سكر 1 كجم'));
+    await waitFor(find.text(s.correctQuantity));
+    await tester.pumpAndSettle();
+    await shot('product-edit');
+    await tester.ensureVisible(find.text(s.correctQuantity));
+    await tester.tap(find.text(s.correctQuantity));
+    await waitFor(find.text(s.correctQuantityHint));
+    await tester.enterText(find.widgetWithText(TextField, 'المخزن الرئيسي'), '77');
+    await shot('product-quantity');
+    await tester.tap(find.widgetWithText(FilledButton, s.save).last);
+    await tester.pumpAndSettle();
+    await waitFor(find.textContaining('77'));
+    await shot('product-corrected');
+    expect((await services.inventory.quantitiesOf(sugar)).firstWhere((h) => h.warehouseId == warehouse).quantity, 77);
+    await tester.tap(find.text(s.cancel).last);
     await tester.pumpAndSettle();
 
     // Someone whose entries on the phone wait, and what of theirs waits here.

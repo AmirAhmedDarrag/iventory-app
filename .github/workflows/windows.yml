@@ -228,6 +228,16 @@ jobs:
           $program = Start-Process "$env:RUNNER_TEMP\unpacked\Khazanti\Khazanti.exe" -PassThru
           Start-Sleep 20
           if ($program.HasExited) { throw "the program closed with $($program.ExitCode)" }
+          # Closing the window asks first, so the program is still there.
+          $program.Refresh()
+          if (-not $program.CloseMainWindow()) { throw 'no window to close' }
+          Start-Sleep 5
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$env:RUNNER_TEMP\pictures\closing.png")
+          if ($program.HasExited) { throw 'the program closed without asking' }
           Stop-Process -Id $program.Id
 
       - name: Collect pictures

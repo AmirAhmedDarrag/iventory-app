@@ -7,6 +7,7 @@ import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
 import 'excel_screen.dart';
+import 'lists.dart';
 import 'office_invoice.dart' show balanceText;
 import 'statement_page.dart';
 import 'stock_screen.dart';
@@ -28,6 +29,22 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
 
   Future<void> _edit([CustomerSummary? summary]) async {
     if (await customerForm(context, ref, summary: summary) != null) _reload();
+  }
+
+  /// Everyone together, whatever is searched for, with what they owe or are owed.
+  Future<void> _print() async {
+    final s = Strings.of(context);
+    final suppliers = _suppliers;
+    final people = suppliers
+        ? [
+            for (final x in await ref.services.inventory.supplierList(includeArchived: _archived))
+              (name: x.supplier.name, phone: x.supplier.phone, balance: -x.balance)
+          ]
+        : [
+            for (final c in await ref.services.customers.list(includeArchived: _archived))
+              (name: c.customer.name, phone: c.customer.phone, balance: c.balance)
+          ];
+    if (mounted) await printBalances(context, ref, people, title: suppliers ? s.suppliersList : s.customersList);
   }
 
   Future<void> _openingBalance(String customerId) async {
@@ -175,6 +192,8 @@ class _CustomersState extends ConsumerState<CustomersScreen> {
       title: s.navParties,
       actions: [
         const ExcelButton({ExcelSheet.customers}),
+        OutlinedButton.icon(
+            onPressed: _print, icon: const Icon(Icons.print_outlined), label: Text(s.printList)),
         if (_suppliers) ...[
           if (maySuppliers)
             FilledButton.icon(

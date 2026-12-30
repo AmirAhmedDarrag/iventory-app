@@ -44,14 +44,17 @@
 - [x] Entering from office users' phones: sales, purchases, returns, money, customers, suppliers and products, offline and sent (1.5.0)
 - [x] Approving what phones enter, by choice for each user; conflicts between two people; stock counts, transfers and trips from the phone (1.5.0)
 - [x] Sale, sale return, purchase and purchase return on a page as wide as the window; returns at the office (1.5.0)
+- [x] The owner's requests of 30 December 2026: quantity correction, short paper on save and print, confirming before closing, first page apart from the figures, market debt and stock available, printed lists of customers and products, parked invoices (1.5.1)
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 146, domain 9, license_format 5, design_system 4, server 15, lost connections 5, representative app 27, licensing end to end 19 (not run again since 1.4.0) · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+`flutter analyze` clean · tests: data 147, domain 9, license_format 5, design_system 4, server 15, lost connections 5, representative app 27, licensing end to end 19 (not run again since 1.4.0) · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
 
-The last full run of `screens_test.dart` was without a window (the Mac's screen had locked), at the window's size and with its fonts.
+On 30 December 2026 `screens_test.dart` ran whole in its window on macOS; `foundation_test.dart` and `phone_test.dart` ran without a window (the Mac's screen had locked), at the window's size.
 
 ### Not done or not verified
+- **Notices from and to customers and suppliers** in the cash reports: asked for, not started. Whether they move cash, and which way each one moves the balance, waits for the owner's answer.
+- The owner's requests of 30 December were tried on sample data on macOS only: not on Windows (closing the window there included), and not on a real printer.
 - **The whole program on Android:** the five stages of the [plan](docs/ANDROID_PLAN.md) are written. Everything passes in `phone_test.dart` and `phone_link_test.dart`, on macOS at phone size against a real local server. Stages 1 to 3 were also done on the Samsung S23 with invented data; **entering, sending and approving (stages 4 and 5) were never tried on a real phone.** Scanning with the camera, other phones, pairing with a desktop on Windows, and a large office's data are untried. The phone and the desktop must be the same version, 1.5.0.
 - The new [invoice and return pages](docs/INVOICE_REQUEST.md) were tried on sample data on macOS, and at phone size there; not on Windows, not on the S23 (its trial build is older), not on the owner's data, and not on a real printer. The refresh key, the price kinds and the bonus of the owner's present program were not clear or were left out.
 - Users and permissions were tried on sample data on macOS only. What a user may only look at is held back by the screens, not by the data layer.

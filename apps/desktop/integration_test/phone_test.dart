@@ -177,7 +177,7 @@ void main() {
     await shot('sign-in');
     await enter('sample-office', sampleOfficePassword);
     await waitFor(find.byType(PhoneNav));
-    await waitFor(find.text(s.todaySales));
+    await waitFor(find.text(s.marketDebt));
     final container = ProviderScope.containerOf(tester.element(find.byType(DesktopApp)));
     final places = container.read(placeProvider.notifier);
     final owner = container.read(sessionProvider)!;

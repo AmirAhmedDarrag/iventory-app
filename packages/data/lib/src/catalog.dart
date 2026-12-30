@@ -360,18 +360,20 @@ class Catalog extends Repository {
   }
 
   /// [products] with their price and stock.
-  Future<List<ProductSummary>> list({String search = '', bool includeArchived = false}) async {
+  /// What is available is over all warehouses, or in [warehouseId].
+  Future<List<ProductSummary>> list({String search = '', bool includeArchived = false, String? warehouseId}) async {
     final found = await products(search: search, includeArchived: includeArchived);
     final details = {
       for (final r in await db.customSelect('''
 SELECT p.id, c.name_ar AS category, ifnull(n.name_ar, '') AS unit, x.amount AS price,
   ifnull((SELECT sum(s.physical_qty - s.reserved_qty) FROM warehouse_stock s
-          WHERE s.product_id = p.id AND s.bucket = 'sellable'), 0) AS available
+          WHERE s.product_id = p.id AND s.bucket = 'sellable' AND (?1 = '' OR s.warehouse_id = ?1)), 0) AS available
 FROM products p
 LEFT JOIN categories c ON c.id = p.category_id
 LEFT JOIN product_units u ON u.product_id = p.id AND u.factor = 1 AND u.archived_at IS NULL
 LEFT JOIN units n ON n.id = u.unit_id
-LEFT JOIN product_prices x ON x.product_unit_id = u.id AND x.kind = 'sale' AND x.valid_to IS NULL''').get())
+LEFT JOIN product_prices x ON x.product_unit_id = u.id AND x.kind = 'sale' AND x.valid_to IS NULL''',
+          variables: [Variable.withString(warehouseId ?? '')]).get())
         r.read<String>('id'): r
     };
     return [

@@ -11,6 +11,7 @@ import 'screens/auth_screens.dart';
 import 'screens/common.dart';
 import 'screens/license_screen.dart';
 import 'screens/link_screens.dart';
+import 'screens/parked.dart';
 import 'screens/shell.dart';
 import 'services.dart';
 import 'state.dart';
@@ -30,9 +31,31 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     super.initState();
     // The local server must not outlive the application.
     _lifecycle = AppLifecycleListener(onExitRequested: () async {
+      if (!await _mayClose()) return AppExitResponse.cancel;
       await ref.read(servicesProvider).value?.close();
       return AppExitResponse.exit;
     });
+  }
+
+  final _navigator = GlobalKey<NavigatorState>();
+  var _asking = false;
+
+  /// Asks before the window closes. What failed to open is closed without asking.
+  Future<bool> _mayClose() async {
+    if (_asking) return false;
+    final context = _navigator.currentContext;
+    if (context == null || !ref.read(servicesProvider).hasValue) return true;
+    final s = Strings.of(context);
+    final parked = ref.read(parkedProvider).length;
+    _asking = true;
+    try {
+      return await confirm(context,
+          title: s.closeProgram,
+          body: parked == 0 ? s.closeProgramBody : s.closeProgramParked(parked),
+          action: s.closeProgramYes);
+    } finally {
+      _asking = false;
+    }
   }
 
   @override
@@ -43,6 +66,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+        navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
         onGenerateTitle: (context) => Strings.of(context).appName,
         locale: ref.watch(localeProvider),

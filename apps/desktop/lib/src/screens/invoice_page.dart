@@ -13,6 +13,7 @@ import 'common.dart';
 import 'customers_screen.dart' show customerForm;
 import 'office_invoice.dart' show balanceText, printPaper;
 import 'paper_search.dart';
+import 'parked.dart';
 import 'products_screen.dart' show productForm;
 import 'stock_screen.dart' show supplierForm;
 
@@ -31,7 +32,7 @@ typedef _Party = ({String id, String name, String detail, List<String> codes, in
 /// prepared one; null when nothing was changed.
 class InvoicePage extends ConsumerStatefulWidget {
   /// A new one of this [kind], or on this [paper].
-  const InvoicePage({super.key, required PaperKind this.kind, this.paper, this.warehouseId})
+  const InvoicePage({super.key, required PaperKind this.kind, this.paper, this.warehouseId, this.parked})
       : tripId = null,
         onRound = const [],
         detail = null;
@@ -39,12 +40,16 @@ class InvoicePage extends ConsumerStatefulWidget {
   /// One made out for a customer of the trip [tripId], or the change of [detail].
   const InvoicePage.prepared({super.key, required String this.tripId, this.onRound = const [], this.detail})
       : kind = null,
+        parked = null,
         paper = null,
         warehouseId = null;
 
   /// Null for one prepared for a trip.
   final PaperKind? kind;
   final PaperDetail? paper;
+
+  /// What was put aside, to go on with.
+  final ParkedPaper? parked;
   final String? warehouseId, tripId;
 
   /// The trip's customers, offered first.
@@ -208,10 +213,12 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     }
     setState(() {
       _shown = widget.paper;
+      if (widget.parked case final parked?) _resume(parked);
       _ready = true;
     });
     await _loadStock();
-    if (detail != null) await _quoteAll();
+    // Prices that follow the rules may have changed since.
+    if (detail != null || widget.parked != null) await _quoteAll();
     if (!mounted) return;
     if (_locked) return _page.requestFocus();
     if (!_mayEnter) {
@@ -221,6 +228,79 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       return;
     }
     _focusStart();
+  }
+
+  void _resume(ParkedPaper p) {
+    final byId = {for (final x in _products) x.product.id: x};
+    for (final l in p.lines) {
+      if (byId[l.productId] case final product?) {
+        _rows.add(_Row(product, l.unitId, own: l.own)
+          ..quantity.text = l.quantity
+          ..price.text = l.price
+          ..discount.text = l.discount
+          ..percent.text = l.percent
+          ..byPercent = l.byPercent
+          ..condition = l.condition
+          ..batch.text = l.batch
+          ..expiry = l.expiry
+          .._exact = l.exact);
+      }
+    }
+    _shown = p.editing;
+    _editing = p.editing != null;
+    _party = p.party;
+    if (_warehouses.containsKey(p.warehouse)) _warehouse = p.warehouse;
+    _note.text = p.note;
+    _paid.text = p.paid;
+    _reference.text = p.reference;
+    _off.text = p.off;
+    _full = p.full;
+    _method = p.method;
+    _day = p.day;
+    _against = p.against;
+    _touched = true;
+    _lost(p.lines.length - _rows.length);
+  }
+
+  bool get _mayPark => !_prepared && !_locked && _ready && (_rows.isNotEmpty || _party != null);
+
+  /// Puts it aside as it is, unsaved, and leaves the page free for something else.
+  void _park() {
+    if (_busy || !_mayEnter || !_mayPark) return;
+    ref.read(parkedProvider.notifier).add(ParkedPaper(
+        userId: ref.actor.userId,
+        kind: _kind,
+        party: _party,
+        partyName: _parties.where((p) => p.id == _party).firstOrNull?.name,
+        net: _figures().net,
+        warehouse: _warehouse,
+        lines: [
+          for (final r in _rows)
+            (
+              productId: r.id,
+              unitId: r.unitId,
+              quantity: r.quantity.text,
+              price: r.price.text,
+              discount: r.discount.text,
+              percent: r.percent.text,
+              byPercent: r.byPercent,
+              own: r.own,
+              condition: r.condition,
+              batch: r.batch.text,
+              expiry: r.expiry,
+              exact: r._exact,
+            )
+        ],
+        note: _note.text,
+        paid: _paid.text,
+        reference: _reference.text,
+        off: _off.text,
+        full: _full,
+        method: _method,
+        day: _day,
+        against: _against,
+        editing: _editing ? _shown : null));
+    Navigator.pop(context, _done);
   }
 
   void _focusStart() => (_party == null ? _partyFocus : _productFocus).requestFocus();
@@ -373,8 +453,8 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
     await _loadStock();
   }
 
-  Future<void> _print() async {
-    if (_shown case final paper? when _locked) await printPaper(context, ref, paper);
+  Future<void> _print({bool brief = false}) async {
+    if (_shown case final paper? when _locked) await printPaper(context, ref, paper, brief: brief);
   }
 
   Future<void> _refresh() async {
@@ -830,7 +910,7 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       });
       await _loadChoices();
       await _loadStock();
-      if (print) await _print();
+      if (print) await _print(brief: true);
     } catch (e, stack) {
       final message = switch (e) {
         RecordException(field: 'party') => _buying ? s.errChooseSupplier : s.errChooseCustomer,
@@ -867,6 +947,7 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       LogicalKeyboardKey.f2 => _edit,
       LogicalKeyboardKey.f3 => _new,
       LogicalKeyboardKey.f5 => _refresh,
+      LogicalKeyboardKey.f7 => _park,
       LogicalKeyboardKey.f8 => _print,
       LogicalKeyboardKey.f9 => _search,
       _ => null,
@@ -1360,6 +1441,7 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       action(s.editPaper, 'F2', Icons.edit_outlined, !open && may && own, _edit),
       action(s.deleteWord, '', Icons.delete_outline, !open && may && p!.posted && (p.office || _kind == PaperKind.sale),
           _delete),
+      action(s.parkPaper, 'F7', Icons.pause_circle_outline, may && _mayPark, _park),
       action(s.findWord, 'F9', Icons.search, !_busy, _search),
       action(s.printWord, 'F8', Icons.print_outlined, !open, _print, main: _locked && !may),
       action(s.saveAndPrint, 'F12', Icons.print, open && may, () => _save(print: true), phone: false),

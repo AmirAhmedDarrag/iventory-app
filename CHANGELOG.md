@@ -2,6 +2,13 @@
 
 ## Unreleased
 ### Added
+- **1.5.1 of the desktop** (Windows 7 line). The database stays at version 7.
+- "Correct the quantity" of one product, from its form, its menu, or its line under the warehouses: the right number is typed for each warehouse and the difference is entered as a stock count.
+- "Save and print" gives a short paper: the products, their quantities and the invoice total. "Print" still gives the full invoice.
+- Closing the program asks first, and says so if there are parked invoices.
+- The first page has only the search and the buttons. The figures and lists moved to a page of their own under it, "Home in detail". Two new buttons: "Market debt" (who owes, the largest first, with the total) and "Stock available" (in all warehouses or one). Both can be printed.
+- "Print the list" on Customers (name, phone, balance, total; the same for suppliers) and on Products (name and available quantity only).
+- "Park" (F7) on an invoice or a return puts it aside unsaved. A bar at the foot of every page brings it back as it was. Parked papers are kept only while the program is open.
 - **1.5.0 of the desktop** (Windows 7 line), and the same program on Android. The phone and the computer must both be 1.5.0.
 - **Sale, sale return, purchase and purchase return pages.** Each fills the window: a ruled sheet to type the lines in, the item found by number, barcode or name, discount by share or amount on a line and on the whole invoice, the last price and discount given to the same customer or supplier, the stock now, the date, cash or on account, and a note. Buttons and keys to search, edit, delete, print, save, and save and print.
 - Returns at the office, whole or in part, with or without the original invoice: from a customer (good, damaged or expired) and to a supplier. They count in the stock, the accounts, the cash box, statements, product movement, reports and profits, and are printed. An invoice with a return against it is undone only after the return is.

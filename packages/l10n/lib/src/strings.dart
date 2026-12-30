@@ -21,6 +21,27 @@ class Strings {
   String _(String ar, String en) => locale.languageCode == 'ar' ? ar : en;
 
   String get navDashboard => _('الرئيسية', 'Home');
+  String get navOverview => _('الرئيسية بالتفاصيل', 'Home in detail');
+  String get homeEmpty => _('اختر صفحة من القائمة', 'Choose a page from the menu');
+  String get marketDebt => _('مديونية السوق', 'Market debt');
+  String get marketDebtEmpty => _('لا يوجد عميل عليه مبالغ', 'No customer owes anything');
+  String get owingCustomers => _('عدد العملاء المدينين', 'Customers who owe');
+  String get availableStock => _('الجرد بالأرصدة المتاحة', 'Stock available');
+  String get allWarehouses => _('كل المخازن', 'All warehouses');
+  String get hideEmpty => _('إخفاء الأصناف التي رصيدها صفر', 'Hide products with none');
+  String get availableCount => _('العدد المتاح', 'Available');
+  String get printList => _('طباعة الكشف', 'Print the list');
+  String get customersList => _('كشف العملاء', 'Customers');
+  String get suppliersList => _('كشف الموردين', 'Suppliers');
+  String get productsList => _('كشف الأصناف', 'Products');
+  String get closeProgram => _('إغلاق البرنامج؟', 'Close the program?');
+  String get closeProgramBody => _('تأكد أنك حفظت ما كتبته. الموبايلات لا تتصل بالبرنامج وهو مغلق.', 'Make sure you saved what you typed. Phones cannot connect while it is closed.');
+  String closeProgramParked(int n) => _('توجد فواتير معلقة لم تُحفظ (عددها $n)، وستضيع إذا أغلقت البرنامج.', 'Parked invoices that were not saved: $n. Closing the program loses them.');
+  String get closeProgramYes => _('إغلاق البرنامج', 'Close');
+  String get parkPaper => _('تعليق', 'Park');
+  String get parkedPapers => _('معلقة', 'Parked');
+  String get dropParked => _('حذف الفاتورة المعلقة؟', 'Drop the parked invoice?');
+  String get noPartyYet => _('بدون اسم', 'No name yet');
   String get navProducts => _('الأصناف', 'Products');
   String get navStock => _('المخازن', 'Warehouses');
   String get navCustomers => _('العملاء', 'Customers');
@@ -77,6 +98,8 @@ class Strings {
   String get transfer => _('تحويل', 'Transfer');
   String get toWarehouse => _('إلى مخزن', 'To warehouse');
   String get setAside => _('عزل كتالف أو منتهي', 'Set aside as damaged or expired');
+  String get correctQuantity => _('تعديل الكمية', 'Correct the quantity');
+  String get correctQuantityHint => _('اكتب العدد الموجود فعلا في المخزن. الفرق يُسجل كجرد لهذا الصنف وحده، والفواتير لا تتغير.', 'Type what is really in the warehouse. The difference is recorded as a count of this product alone; invoices stay as they are.');
   String get writeOff => _('إعدام من الدفاتر', 'Write off');
   String get reason => _('السبب', 'Reason');
   String get condition => _('الحالة', 'Condition');
@@ -779,6 +802,7 @@ class Strings {
       'stock.transfer' => _('تحويل بين المخازن', 'Transfer between warehouses'),
       'stock.set_aside' => _('تغيير حالة بضاعة', 'Goods set aside'),
       'stock.write_off' => _('إعدام بضاعة', 'Goods written off'),
+      'stock.correct' => _('تعديل كمية صنف', 'Quantity corrected'),
       'count.open' => _('بدء جرد', 'Count started'),
       'count.post' => _('تسجيل جرد', 'Count entered'),
       'count.cancel' || 'trip.cancel' || 'prepared.cancel' => _('إلغاء $name', '$name cancelled'),

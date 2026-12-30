@@ -6,6 +6,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_l10n/khazanti_l10n.dart';
 
 import 'common.dart';
+import 'lists.dart';
 import 'pages.dart';
 import 'quick_actions.dart';
 import 'ranking.dart';
@@ -15,7 +16,6 @@ import 'trip_page.dart';
 /// Each part is null for someone who may not see it.
 typedef _Data = ({
   DashboardFigures figures,
-  List<Found> found,
 
   /// Cash in hand, what customers owe and what is owed to suppliers.
   int? cash,
@@ -28,7 +28,11 @@ typedef _Data = ({
   ReportData? representatives,
 });
 
-/// The state of the business today, and what waits for this person.
+Widget _reload(BuildContext context, VoidCallback run) =>
+    IconButton(tooltip: Strings.of(context).reload, onPressed: run, icon: const Icon(Icons.refresh));
+
+/// What the program opens on: finding anything, and the day's work one press
+/// away. The figures have a page of their own, [OverviewScreen].
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -39,6 +43,47 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardState extends ConsumerState<DashboardScreen> {
   var _round = 0;
 
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return DeskPage(
+      title: s.navDashboard,
+      note: plainDigits(MaterialLocalizations.of(context).formatFullDate(DateTime.now())),
+      actions: [
+        // On a phone the bar above does it, from the computer.
+        if (ref.enters) _reload(context, () => setState(() => _round++))
+      ],
+      child: Loaded<List<Found>>(
+        key: ValueKey(_round),
+        load: () => loadFound(ref, s),
+        builder: (context, found, _) => SingleChildScrollView(
+          padding: pagePadding(context),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Room for the label, which sits on the field's edge.
+            const SizedBox(height: Space.s),
+            if (found.isNotEmpty) ...[
+              FindAnything(items: found),
+              const SizedBox(height: Space.m),
+            ],
+            _Actions(found),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The state of the business today, and what waits for this person.
+class OverviewScreen extends ConsumerStatefulWidget {
+  const OverviewScreen({super.key});
+
+  @override
+  ConsumerState<OverviewScreen> createState() => _OverviewState();
+}
+
+class _OverviewState extends ConsumerState<OverviewScreen> {
+  var _round = 0;
+
   Future<_Data> _load() async {
     final services = ref.services;
     final actor = ref.actor;
@@ -46,10 +91,8 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
     final reports = sales && ref.may(Permission.reportsView);
     final today = DateTime.now();
     int owed(Iterable<int> balances) => balances.fold(0, (sum, b) => b > 0 ? sum + b : sum);
-    final s = Strings.of(context);
     return (
       figures: await services.dashboard.load(),
-      found: await loadFound(ref, s),
       cash: !ref.may(Permission.financeManage)
           ? null
           : (await services.finance.boxes()).where((b) => b.kind == 'cashbox').fold<int>(0, (sum, b) => sum + b.balance),
@@ -79,13 +122,9 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return DeskPage(
-      title: s.navDashboard,
+      title: s.navOverview,
       note: plainDigits(MaterialLocalizations.of(context).formatFullDate(DateTime.now())),
-      actions: [
-        // On a phone the bar above does it, from the computer.
-        if (ref.enters) IconButton(
-            tooltip: s.reload, onPressed: () => setState(() => _round++), icon: const Icon(Icons.refresh))
-      ],
+      actions: [if (ref.enters) _reload(context, () => setState(() => _round++))],
       child: Loaded<_Data>(
         key: ValueKey(_round),
         load: _load,
@@ -124,14 +163,6 @@ class _DashboardState extends ConsumerState<DashboardScreen> {
               }
 
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // Room for the label, which sits on the field's edge.
-                const SizedBox(height: Space.s),
-                if (d.found.isNotEmpty) ...[
-                  FindAnything(items: d.found),
-                  const SizedBox(height: Space.m),
-                ],
-                _Actions(d.found),
-                const SizedBox(height: Space.m),
                 pair(ref.may(Permission.salesView) ? _Today(f) : null, _Waiting(d.notices), flexA: 3, flexB: 2),
                 if (figures.isNotEmpty) ...[
                   FigureStrip(minWidth: 160, figures: figures),
@@ -180,6 +211,9 @@ class _Actions extends ConsumerWidget {
   const _Actions(this.found);
   final List<Found> found;
 
+  static void _push(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
@@ -196,7 +230,12 @@ class _Actions extends ConsumerWidget {
           null,
           () => ref.read(placeProvider.notifier).open(DeskPlace.movement)
         ),
+      if (ref.may(Permission.customersView))
+        (Icons.groups_outlined, s.marketDebt, null, () => _push(context, const MarketDebtPage())),
+      if (ref.may(Permission.stockView))
+        (Icons.checklist, s.availableStock, null, () => _push(context, const AvailableStockPage())),
     ];
+    if (tiles.isEmpty) return EmptyState(icon: Icons.menu, message: s.homeEmpty);
     return LayoutBuilder(builder: (context, box) {
       final across = box.maxWidth >= 640 ? 4 : 2;
       final width = (box.maxWidth - Space.sm * (across - 1)) / across - .01;

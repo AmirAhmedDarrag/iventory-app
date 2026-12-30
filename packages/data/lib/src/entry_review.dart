@@ -55,7 +55,7 @@ class EntryReview extends Repository {
 
   /// These wait by the rules of the program itself, for whoever may not approve
   /// them, so they are not held back as well. The last is about what waits.
-  static const _never = {'stock.transfer', 'stock.set_aside', 'stock.write_off', 'count.open', 'count.post', //
+  static const _never = {'stock.transfer', 'stock.set_aside', 'stock.write_off', 'stock.correct', 'count.open', 'count.post', //
     'count.cancel', 'entry.withdraw'};
 
   /// Whether what [user] enters on a phone is to be approved. Someone who may

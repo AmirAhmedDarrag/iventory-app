@@ -121,7 +121,7 @@ The trip's settlement cannot be approved while its exceptions are open.
 ## 9. Inventory valuation
 Moving weighted average cost per product and warehouse, updated on receiving. Cost is copied onto each movement, so past profit does not change later. It is computed from the ledger (value held / quantity held); an empty warehouse keeps the last known cost. FIFO costing is not planned. **[DECIDE]**
 
-Stock counts cover sellable stock. Posting applies the difference from the quantity recorded when the count opened, so movements made while counting are kept. Transfers take the earliest-expiry batch first.
+Stock counts cover sellable stock. Posting applies the difference from the quantity recorded when the count opened, so movements made while counting are kept. Correcting the quantity of one product is a count of that one line, with the same rules: it waits for approval from someone who may not approve, cannot start while a count of that warehouse is open, and cannot go below what is reserved. Transfers take the earliest-expiry batch first.
 
 ## 10. Settlement equations
 Per product and batch, for one trip:

@@ -9,7 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'letterhead.dart';
 import 'tokens.dart';
 
-/// A table on landscape A4 pages, header repeated on each.
+/// A table on landscape A4 pages, or upright ones if [portrait], header repeated on each.
 ///
 /// Pages are drawn by the same text engine as the screens and placed in the PDF
 /// as pictures, so Arabic is shaped correctly without shipping a font. The text
@@ -29,12 +29,13 @@ Future<List<int>> tablePdf({
   Letterhead? head,
   Set<int> strong = const {},
   List<int>? flex,
+  bool portrait = false,
   void Function(Uint8List png)? onPage,
 }) async {
   const format = PdfPageFormat.a4;
   // Drawn at twice the page size so it stays sharp on paper.
   const scale = 2.0, margin = 28.0, rowHeight = 18.0, top = 74.0;
-  final width = format.height, height = format.width;
+  final width = portrait ? format.width : format.height, height = portrait ? format.height : format.width;
   final perPage = ((height - top - margin) / rowHeight).floor() - 1;
   final lines = [...rows, if (totals != null) totals];
   final pages = max(1, (lines.length / perPage).ceil());

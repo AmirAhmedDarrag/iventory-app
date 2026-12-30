@@ -10,6 +10,7 @@ import 'excel_screen.dart';
 import 'office_invoice.dart' show openPaper;
 import 'manage_dialog.dart';
 import 'other_screens.dart' show formatTime;
+import 'products_screen.dart' show quantityForm;
 
 String bucketText(Strings s, Bucket bucket) => switch (bucket) {
       Bucket.sellable => s.bucketSellable,
@@ -84,6 +85,10 @@ class _StockState extends ConsumerState<StockScreen> {
       messenger.showSnackBar(SnackBar(content: Text(s.sentForApproval)));
     }
     _reload();
+  }
+
+  Future<void> _quantity(StockRow row) async {
+    if (await quantityForm(context, ref, id: row.productId, name: row.productName)) _reload();
   }
 
   /// Receipts from suppliers, each with a button that takes it back.
@@ -235,13 +240,14 @@ class _StockState extends ConsumerState<StockScreen> {
 
   Widget _actions(Strings s, StockRow row, Map<String, String> warehouses) => PopupMenuButton<String>(
         tooltip: s.more,
-        onSelected: (action) => _open(
+        onSelected: (action) => action == 'quantity' ? _quantity(row) : _open(
             switch (action) {
               'transfer' => _TransferDialog(row: row, from: _warehouse!, warehouses: warehouses),
               _ => _AdjustDialog(row: row, warehouseId: _warehouse!, writeOff: action == 'writeOff'),
             },
             adjusts: true),
         itemBuilder: (context) => [
+          if (row.bucket == Bucket.sellable) PopupMenuItem(value: 'quantity', child: Text(s.correctQuantity)),
           if (row.bucket == Bucket.sellable && warehouses.length > 1)
             PopupMenuItem(value: 'transfer', child: Text(s.transfer)),
           if (row.bucket == Bucket.sellable) PopupMenuItem(value: 'setAside', child: Text(s.setAside)),

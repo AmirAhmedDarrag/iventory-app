@@ -188,15 +188,23 @@ void main() {
     expect(stored.actor!.role, Role.seller);
     expect(stored.actor!.permissions, {...Role.seller.permissions, Permission.stockView});
 
+    // A message at the foot lies over the account button until it goes.
+    Future<void> openAccount([Strings words = s]) async {
+      for (var i = 0; i < 100 && find.byType(SnackBar).evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tap(find.byTooltip(words.account));
+    }
+
     // Signed in as them: their pages, their buttons, and no others.
-    await tap(find.byTooltip(s.account));
+    await openAccount();
     await tap(find.text(s.signOut));
     await waitFor(find.text(s.forgotLink));
     await type(s.username, 'store1');
     await type(s.password, 'test-password-4');
     await tap(find.widgetWithText(FilledButton, s.signIn));
     await waitFor(find.byType(SideNav));
-    await waitFor(find.text(s.todaySales));
+    await waitFor(find.text(s.availableStock));
     await shot('seller-home');
     Finder inNav(String place) => find.descendant(of: find.byType(SideNav), matching: find.text(place));
     for (final place in [s.navSales, s.navParties, s.navProducts, s.navStock]) {
@@ -215,7 +223,7 @@ void main() {
     expect(find.text(s.addCustomer), findsNothing);
     expect(find.text(s.suppliers), findsNothing);
 
-    await tap(find.byTooltip(s.account));
+    await openAccount();
     await tap(find.text(s.signOut));
     await waitFor(find.text(s.forgotLink));
     await type(s.username, 'owner');
@@ -224,7 +232,7 @@ void main() {
     await waitFor(find.byType(SideNav));
     await tap(find.text(s.navGroupSetup));
 
-    await tap(find.byTooltip(s.account));
+    await openAccount();
     await tap(find.text(s.changePassword));
     await type(s.currentPassword, 'not my password');
     await type(s.newPassword, 'test-password-5');
@@ -239,14 +247,14 @@ void main() {
     await shot('backup');
 
     // Switching language flips the layout direction.
-    await tap(find.byTooltip(s.account));
+    await openAccount();
     await tap(find.text(s.language));
     await waitFor(find.text(const Strings(Locale('en')).navDevices));
     await shot('english');
 
     const en = Strings(Locale('en'));
     for (final (choice, name) in [(en.themeLight, 'light'), (en.themeDark, 'dark')]) {
-      await tap(find.byTooltip(en.account));
+      await openAccount(en);
       await tap(find.text(choice));
       await waitFor(find.text(en.backupNow));
       await shot(name);
@@ -256,7 +264,7 @@ void main() {
     // The owner forgot how to sign in. Once in each language.
     var old = 'test-password-1';
     for (final (words, next) in [(en, 'recovered-1'), (s, 'recovered-2')]) {
-      await tap(find.byTooltip(en.account));
+      await openAccount(en);
       await tap(find.text(en.signOut));
       await waitFor(find.text(en.forgotLink));
       if (words == s) {

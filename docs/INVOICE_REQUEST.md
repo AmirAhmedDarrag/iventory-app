@@ -5,7 +5,7 @@
 ## What was built
 - One page (`invoice_page.dart`, `invoice_grid.dart`) for the four papers, over the whole window: head, a ruled sheet of lines with an entry row at its end, foot, and the row of buttons.
 - After saving, the page stays on the paper, closed to typing. "Edit" opens it again; saving then reverses the old one and gives the correct one a new number on the same date.
-- Keys: F5 refresh, F3 new, F2 edit, F9 search, F8 print, F12 save and print, F11 save; "Exit" leaves, and asks first when something would be lost. On the other pages F2, F3, F9 and F11 begin a sale, a purchase, a sale return and a purchase return.
+- Keys: F5 refresh, F3 new, F2 edit, F9 search, F8 print, F12 save and print (a short paper: quantities and the total only), F7 park, F11 save; "Exit" leaves, and asks first when something would be lost. On the other pages F2, F3, F9 and F11 begin a sale, a purchase, a sale return and a purchase return.
 - Every list that shows an invoice or a return opens it on this page.
 
 ## Chosen in place of an answer

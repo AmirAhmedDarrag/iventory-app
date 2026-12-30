@@ -12,6 +12,7 @@ enum PageGroup { work, field, setup }
 /// Every place in the side navigation, in order: what is used all day first.
 enum DeskPlace {
   dashboard(PageGroup.work, Icons.space_dashboard_outlined),
+  overview(PageGroup.work, Icons.insights_outlined),
   sales(PageGroup.work, Icons.point_of_sale_outlined),
   purchases(PageGroup.work, Icons.shopping_cart_outlined),
   finance(PageGroup.work, Icons.account_balance_wallet_outlined),
@@ -35,13 +36,13 @@ enum DeskPlace {
   final IconData icon;
 
   /// Shown a step in, under the place before it.
-  bool get under => this == movement || this == valuation;
+  bool get under => this == overview || this == movement || this == valuation;
 
   /// Whether this person may open it.
   bool openTo(Actor actor) => switch (this) {
         // The main copy of the data, its licence and its workbooks are the computer's.
         excel || backup || license when onPhone => false,
-        dashboard || license => true,
+        dashboard || overview || license => true,
         sales => actor.may(Permission.salesView),
         purchases => actor.may(Permission.purchasesView),
         finance => actor.may(Permission.financeManage),
@@ -71,6 +72,7 @@ enum DeskPlace {
 
   String label(Strings s) => switch (this) {
         dashboard => s.navDashboard,
+        overview => s.navOverview,
         purchases => s.navPurchases,
         sales => s.navSales,
         approvals => s.navApprovals,
