@@ -24,9 +24,13 @@ String _entryText(Strings s, StatementEntry entry) => switch (entry) {
       StatementEntry.paidOut => s.customerOut,
       StatementEntry.receipt => s.receiptOfGoods,
       StatementEntry.sentBack => s.purchaseReturnWord,
-      StatementEntry.supplierPaid => s.supplierOut,
-      StatementEntry.supplierRefund => s.supplierIn,
+      StatementEntry.supplierPaid => s.customerOut,
+      StatementEntry.supplierRefund => s.customerIn,
+      StatementEntry.noteFrom => s.noteFrom,
+      StatementEntry.noteTo => s.noteTo,
       StatementEntry.other => s.accountAdjusted,
+      StatementEntry.soldSide => s.soldSide,
+      StatementEntry.boughtSide => s.boughtSide,
     };
 
 String _day(int at) =>
@@ -123,12 +127,12 @@ Future<List<int>> statementPdf(Strings s, Statement account,
   );
 }
 
-/// The account of a customer or a supplier: every product, or values only.
+/// The account of a customer, whatever they bought from us or sold to us: every
+/// product, or values only.
 class StatementPage extends ConsumerStatefulWidget {
-  const StatementPage({super.key, required this.id, required this.name, this.phone, required this.supplier});
+  const StatementPage({super.key, required this.id, required this.name, this.phone});
   final String id, name;
   final String? phone;
-  final bool supplier;
 
   @override
   ConsumerState<StatementPage> createState() => _StatementState();
@@ -139,14 +143,14 @@ class _StatementState extends ConsumerState<StatementPage> {
   Period _period = wholePeriod;
   var _round = 0;
 
-  Future<Statement> _load() {
-    final finance = ref.services.finance;
-    return widget.supplier
-        ? finance.supplierStatement(widget.id, from: _period.from, to: _period.to)
-        : finance.customerStatement(widget.id, from: _period.from, to: _period.to);
-  }
+  Future<Statement> _load() => ref.services.finance.customerStatement(widget.id,
+      from: _period.from,
+      to: _period.to,
+      // Who keeps the cash works with the whole account.
+      sales: ref.may(Permission.customersView) || ref.may(Permission.financeManage),
+      purchases: ref.may(Permission.purchasesView) || ref.may(Permission.financeManage));
 
-  String _title(Strings s) => '${widget.supplier ? s.supplierStatement : s.customerStatement}: ${widget.name}';
+  String _title(Strings s) => '${s.customerStatement}: ${widget.name}';
 
   Future<void> _paper() => attempt(context, () async {
         final s = Strings.of(context);
@@ -175,13 +179,13 @@ class _StatementState extends ConsumerState<StatementPage> {
       title: _title(s),
       actions: [
         if (ref.may(Permission.financeManage))
-          OutlinedButton.icon(
-              onPressed: () async {
-                final kind = widget.supplier ? MoneyKind.supplierOut : MoneyKind.customerIn;
-                if (await moneyForm(context, ref, kind, forId: widget.id) && mounted) setState(() => _round++);
-              },
-              icon: Icon(widget.supplier ? Icons.north_east : Icons.south_west),
-              label: Text(widget.supplier ? s.supplierOut : s.customerIn)),
+          for (final kind in const [MoneyKind.customerIn, MoneyKind.customerOut, MoneyKind.noteFrom, MoneyKind.noteTo])
+            OutlinedButton.icon(
+                onPressed: () async {
+                  if (await moneyForm(context, ref, kind, forId: widget.id) && mounted) setState(() => _round++);
+                },
+                icon: Icon(kind.icon),
+                label: Text(kind.label(s))),
         FilledButton.icon(
             onPressed: _paper, icon: const Icon(Icons.visibility_outlined), label: Text(s.showStatement)),
       ],

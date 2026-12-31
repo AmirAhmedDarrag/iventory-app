@@ -110,10 +110,13 @@ void main() {
         child: const DesktopApp(),
       ),
     ));
+    // A picture of the page that did not show what was waited for.
+    Future<void> Function(String)? picture;
     Future<void> waitFor(Finder finder) async {
       for (var i = 0; i < 150 && finder.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      if (finder.evaluate().isEmpty) await picture?.call('failed');
       expect(finder, findsWidgets);
     }
 
@@ -126,6 +129,8 @@ void main() {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File('${Directory.systemTemp.path}/khazanti-phone-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
+
+    picture = shot;
 
     Future<void> type(String label, String text) =>
         tester.enterText(find.widgetWithText(TextField, label), text);
@@ -318,7 +323,9 @@ void main() {
     Future<List<PaperSummary>> sales(DesktopDatabase db) async =>
         [for (final p in await Entering.over(db, AuditTrail(db)).office.papers(PaperKind.sale)) if (p.number.startsWith('INV-D')) p];
 
-    final supplier = (await Inventory(office.db, AuditTrail(office.db), office.entering.catalog).supplierList()).first.supplier.name;
+    final supplier = (await Inventory(office.db, AuditTrail(office.db), office.entering.catalog).suppliers())
+        .firstWhere((x) => x.name != openingStockSupplier)
+        .name;
     // At once, while the computer is there.
     await sale('السلام', 'شا', 2, look: 'enter-sale');
     await settled(() => link.counts.waiting == 0 && !link.refreshing, 'sale');
@@ -365,6 +372,7 @@ void main() {
     await tester.pumpAndSettle();
     await type(s.name, 'بقالة الياسمين');
     await tap(find.widgetWithText(FilledButton, s.save));
+    await type(s.searchCustomers, 'الياسمين');
     await waitFor(find.text('بقالة الياسمين'));
     await sale('بقالة الياسمين', 'شا', 1);
     await begin(s.paymentVoucher);

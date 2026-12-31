@@ -25,11 +25,19 @@ enum VoucherKind {
   customerOut('customer_out'),
   supplierIn('supplier_in', incoming: true),
   supplierOut('supplier_out'),
-  generalIn('general_in', incoming: true);
+  generalIn('general_in', incoming: true),
+
+  /// A note moves the account and no money. One from the customer is charged to
+  /// them, and one to the customer is in their favour.
+  noteFrom('note_from'),
+  noteTo('note_to');
 
   const VoucherKind(this.code, {this.incoming = false});
   final String code;
   final bool incoming;
+  bool get note => this == noteFrom || this == noteTo;
+  bool get customer => this == customerOut || note;
+  bool get supplier => this == supplierIn || this == supplierOut;
 
   static VoucherKind parse(String code) => values.firstWhere((k) => k.code == code);
 }
@@ -69,8 +77,11 @@ class Finance extends Repository {
   Future<int> balance(String boxId) =>
       _sum('SELECT sum(amount) AS n FROM cash_transactions WHERE cashbox_id = ?', [boxId]);
 
-  Future<int> customerBalance(String customerId) =>
-      _sum('SELECT sum(amount) AS n FROM customer_account_transactions WHERE customer_id = ?', [customerId]);
+  /// The whole account of a customer: what they owe, less than zero when it is
+  /// owed to them.
+  Future<int> customerBalance(String customerId) async =>
+      await _sum('SELECT sum(amount) AS n FROM customer_account_transactions WHERE customer_id = ?', [customerId]) -
+      await owedForGoods(customerId);
 
   /// [amount] > 0 puts money into the box. Zero writes nothing.
   Future<void> cash(Actor actor, String boxId, int amount,
@@ -280,9 +291,10 @@ class Finance extends Repository {
         ..limit(limit))
       .get();
 
-  /// Money paid to a customer, taken from or paid to a supplier, or received
-  /// for something of its own. [forId] is the customer, the supplier or the
-  /// category, by [kind]. No box can go below zero. Returns the number.
+  /// Money paid to a customer, taken or paid for goods bought from them, or
+  /// received for something of its own; or a note, which has no [method]. [forId]
+  /// is the customer or the category, by [kind]. No box can go below zero.
+  /// Returns the number.
   Future<String> voucher(Actor actor, VoucherKind kind,
           {required String forId,
           required int amount,
@@ -293,37 +305,44 @@ class Finance extends Repository {
       change(actor, Permission.financeManage, () async {
         Repository.atLeast(amount, 1, 'amount');
         final bank = Repository.optional(reference);
-        if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
-        if (method != 'cash' && bank == null) throw const RecordException(RecordError.required, 'reference');
-        final box = method == 'cash' ? await mainBox() : await bankBox();
-        if (!kind.incoming && await balance(box) < amount) {
+        if (!kind.note) {
+          if (!paymentMethods.contains(method)) throw const RecordException(RecordError.invalid, 'method');
+          if (method != 'cash' && bank == null) throw const RecordException(RecordError.required, 'reference');
+        }
+        final box = kind.note ? null : method == 'cash' ? await mainBox() : await bankBox();
+        if (box != null && !kind.incoming && await balance(box) < amount) {
           throw const RecordException(RecordError.invalid, 'balance');
         }
-        final supplier = kind == VoucherKind.supplierIn || kind == VoucherKind.supplierOut;
-        if (supplier) await asSupplier(actor, forId);
-        if (kind == VoucherKind.customerOut) await asCustomer(actor, forId);
+        if (kind.supplier) await asSupplier(actor, forId);
+        if (kind.customer) await asCustomer(actor, forId);
         final id = newId('voucher');
-        final number =
-            kind.incoming ? await nextNumber('receipt', 'RCV') : await nextNumber('payment', 'PAY');
+        final number = kind.note
+            ? await nextNumber('note', 'NOT')
+            : kind.incoming
+                ? await nextNumber('receipt', 'RCV')
+                : await nextNumber('payment', 'PAY');
         await db.into(db.vouchers).insert(VouchersCompanion.insert(
             id: id,
             number: number,
             kind: kind.code,
-            customerId: Value(kind == VoucherKind.customerOut ? forId : null),
-            supplierId: Value(supplier ? forId : null),
+            customerId: Value(kind.customer ? forId : null),
+            supplierId: Value(kind.supplier ? forId : null),
             categoryId: Value(kind == VoucherKind.generalIn ? forId : null),
             amount: amount,
-            method: method,
-            bankReference: Value(method == 'cash' ? null : bank),
+            method: kind.note ? 'none' : method,
+            bankReference: Value(kind.note || method == 'cash' ? null : bank),
             description: Value(Repository.optional(description)),
             status: 'posted',
             paidAt: at ?? now,
             postedAt: now));
-        if (kind == VoucherKind.customerOut) {
-          await customerEntry(actor, forId, amount, type: 'adjustment', sourceType: 'voucher', sourceId: id);
+        if (kind.customer) {
+          await customerEntry(actor, forId, kind == VoucherKind.noteTo ? -amount : amount,
+              type: 'adjustment', sourceType: 'voucher', sourceId: id);
         }
-        await cash(actor, box, kind.incoming ? amount : -amount,
-            voucher: kind.incoming ? 'receipt' : 'payment', number: number, sourceType: 'voucher', sourceId: id);
+        if (box != null) {
+          await cash(actor, box, kind.incoming ? amount : -amount,
+              voucher: kind.incoming ? 'receipt' : 'payment', number: number, sourceType: 'voucher', sourceId: id);
+        }
         await log(actor, 'voucher.${kind.code}', 'voucher', id, {'amount': amount});
         return number;
       });
@@ -333,10 +352,12 @@ class Finance extends Repository {
         final why = Repository.need(reason, 'reason');
         final old = await (db.select(db.vouchers)..where((v) => v.id.equals(id))).getSingle();
         if (old.status != 'posted') throw const RecordException(RecordError.inUse, 'voucher');
+        final kind = VoucherKind.parse(old.kind);
         if (old.customerId case final customer?) {
-          await customerEntry(actor, customer, -old.amount, type: 'reversal', sourceType: 'voucher', sourceId: id);
+          await customerEntry(actor, customer, kind == VoucherKind.noteTo ? old.amount : -old.amount,
+              type: 'reversal', sourceType: 'voucher', sourceId: id);
         }
-        await _reverseCash(actor, 'voucher', id);
+        if (!kind.note) await _reverseCash(actor, 'voucher', id);
         await (db.update(db.vouchers)..where((v) => v.id.equals(id)))
             .write(const VouchersCompanion(status: Value('reversed')));
         await log(actor, 'voucher.reversed', 'voucher', id, {'reason': why});

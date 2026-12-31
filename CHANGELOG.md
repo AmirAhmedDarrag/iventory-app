@@ -2,6 +2,13 @@
 
 ## Unreleased
 ### Added
+- **1.6.0 of the desktop** (Windows 7 line) and of the whole program on Android, and **1.4.0 of the representative app**. The computer and the office users' phones must be updated together. The desktop database moves to version 8 by itself, after copying the old one.
+- **One account for each person.** Suppliers are in the customers' list, with their invoices and balances. Whoever buys from you and sells to you has one balance and one statement: sales, purchases, returns, payments and notes. "Suppliers" is gone from the pages, the market debt, the reports, the printed lists and the Excel template; files made for an earlier template are still read.
+- **Two notes in the cash page**: "Note from a customer" charges them (they owe more, or are owed less) and "Note to a customer" is in their favour. Each is numbered, printed, corrected and cancelled like a voucher. No cash box moves.
+- "Join duplicates" on Customers: names that look like the same person are listed, or two are chosen by hand, and each pair is joined only after asking. It cannot be undone. Two that both have purchases, or whose second has sales, cannot be joined.
+- The opening balance says whose it is: owed to us, or owed to them.
+- Someone who may not see purchases sees the balance of the account, with purchases as one figure and no prices.
+- **The representative's place.** Sales, collections, returns, expenses, visits, new customers, load confirmations and settlements are not recorded unless the phone's location is on and allowed. The place is signed with the operation. Approvals and Incoming show it, with "Open in map" (Google Maps in the browser), how exact it is, and a mark when the phone uses an app that fakes its location. Operations from an older version of the app say that no place was recorded.
 - **1.5.1 of the desktop** (Windows 7 line). The database stays at version 7.
 - "Correct the quantity" of one product, from its form, its menu, or its line under the warehouses: the right number is typed for each warehouse and the difference is entered as a stock count.
 - "Save and print" gives a short paper: the products, their quantities and the invoice total. "Print" still gives the full invoice.

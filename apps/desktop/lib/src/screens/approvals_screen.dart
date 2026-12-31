@@ -148,6 +148,7 @@ class _QueueState extends ConsumerState<_Queue> {
               ])),
           ]),
         ),
+      PlaceLine(item.incoming),
       for (final l in lines.where((l) => l['qty'] != null))
         line(Text(item.productNames[l['product_id']] ?? ''), [Text('× ${l['qty']}')]),
       for (final l in lines.where((l) => l['qty'] == null))

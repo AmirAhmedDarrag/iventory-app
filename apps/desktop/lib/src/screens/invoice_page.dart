@@ -15,12 +15,12 @@ import 'office_invoice.dart' show balanceText, printPaper;
 import 'paper_search.dart';
 import 'parked.dart';
 import 'products_screen.dart' show productForm;
-import 'stock_screen.dart' show supplierForm;
+import 'stock_screen.dart' show sellerForm;
 
 part 'invoice_grid.dart';
 
-/// Whom an invoice may be made out to. [balance] is what they owe; for a
-/// supplier what is owed to them counts below zero.
+/// Whom an invoice may be made out to. [balance] is what they owe,
+/// less than zero when it is owed to them.
 typedef _Party = ({String id, String name, String detail, List<String> codes, int balance});
 
 /// An invoice on a page of its own, over the whole window: whom it is for, then
@@ -110,8 +110,8 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
   /// Whether goods leave the warehouse with it.
   bool get _takes => _kind == PaperKind.sale || _kind == PaperKind.purchaseReturn;
 
-  /// Paid here: with a customer always, and with a supplier on a new paper by
-  /// whoever keeps the cash; afterwards that is a voucher of its own.
+  /// Paid here: for what is sold always, and for what is bought on a new paper
+  /// by whoever keeps the cash; afterwards that is a voucher of its own.
   bool get _pays => !_prepared && (!_buying || _shown == null && ref.may(Permission.financeManage));
 
   @override
@@ -141,29 +141,14 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
 
   Future<List<_Party>> _loadParties() async {
     final services = ref.services;
-    final s = Strings.of(context);
-    if (_buying) {
-      final known = {for (final x in await services.inventory.supplierList()) x.supplier.id: x};
-      return [
-        for (final x in await services.inventory.sellers())
-          (
-            id: x.id,
-            name: x.name,
-            detail: [if (x.other) s.customerWord, code(known[x.id]?.supplier.phone ?? '')].join('  '),
-            codes: [known[x.id]?.supplier.phone ?? ''],
-            balance: -(known[x.id]?.balance ?? 0),
-          )
-      ];
-    }
     final known = {for (final c in await services.customers.list()) c.customer.id: c};
     final first = {for (final c in widget.onRound) c.id};
     final all = [
-      for (final x in await services.customers.buyers())
+      for (final x in _buying ? await services.inventory.sellers() : await services.customers.buyers())
         (
           id: x.id,
           name: x.name,
           detail: [
-            if (x.other) s.supplier,
             code(known[x.id]?.customer.code ?? ''),
             code(known[x.id]?.customer.phone ?? ''),
           ].join('  '),
@@ -656,7 +641,9 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
 
   Future<void> _newParty(String typed) async {
     final id =
-        await (_buying ? supplierForm(context, ref, null, false, typed) : customerForm(context, ref, typed: typed));
+        await (_buying && !ref.may(Permission.customersManage)
+            ? sellerForm(context, ref, typed)
+            : customerForm(context, ref, typed: typed));
     if (id == null || !mounted) return;
     final parties = await _loadParties();
     if (!mounted) return;
@@ -913,7 +900,7 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
       if (print) await _print(brief: true);
     } catch (e, stack) {
       final message = switch (e) {
-        RecordException(field: 'party') => _buying ? s.errChooseSupplier : s.errChooseCustomer,
+        RecordException(field: 'party') => s.errChooseCustomer,
         RecordException(field: 'lines') => s.errNoLines,
         _ => recordErrorText(s, e),
       };
@@ -1078,8 +1065,7 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
   Widget _head(Strings s) {
     final shown = _shown;
     final party = _parties.where((p) => p.id == _party).firstOrNull;
-    final mayAdd = ref.may(_buying ? Permission.purchasesManage : Permission.customersManage);
-    final partyWord = _buying ? s.supplier : s.customerWord;
+    final mayAdd = ref.may(Permission.customersManage) || _buying && ref.may(Permission.purchasesManage);
     final number =
         _box(_returning ? s.returnNumber : s.paperNumber, shown == null ? s.numberOnSaving : code(shown.number));
     final day = shown != null
@@ -1096,10 +1082,10 @@ class _InvoicePageState extends ConsumerState<InvoicePage> {
             },
             child: _box(s.date, _dayText(_day?.millisecondsSinceEpoch)));
     final who = _locked
-        ? _box(partyWord, shown!.party)
+        ? _box(s.customerWord, shown!.party)
         : FindField<_Party>(
             key: const ValueKey('party'),
-            label: party != null ? partyWord : (_buying ? s.findSupplier : s.findCustomer),
+            label: party != null ? s.customerWord : s.findCustomer,
             icon: Icons.person_search_outlined,
             text: party?.name ?? '',
             focusNode: _partyFocus,

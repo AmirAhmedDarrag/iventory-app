@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import 'accounts.dart';
 import 'audit.dart';
 import 'desktop_database.dart';
+import 'field.dart' show Place;
 import 'inventory.dart';
 
 /// Who is submitting, taken from the authenticated session.
@@ -43,6 +44,30 @@ typedef IncomingOperation = ({
   int attachments,
   int attachmentsComplete,
 });
+
+/// Where the representative was when they recorded it. Null when an older phone
+/// sent it, or when it is not a place on earth.
+Place? placeOf(Map<String, Object?> payload) => switch (payload['location']) {
+      {'latitude': final num latitude, 'longitude': final num longitude}
+          when latitude.abs() <= 90 && longitude.abs() <= 180 =>
+        (
+          latitude: latitude.toDouble(),
+          longitude: longitude.toDouble(),
+          accuracy: switch (payload['location']) {
+            {'accuracy': final num metres} when metres >= 0 && metres.isFinite => metres.toDouble(),
+            _ => 0,
+          },
+          at: switch (payload['location']) {
+            {'at': final int at} => at,
+            _ => 0,
+          },
+          mock: switch (payload['location']) {
+            {'mock': true} => true,
+            _ => false,
+          },
+        ),
+      _ => null,
+    };
 
 typedef AttachmentState = ({int received, bool complete});
 
@@ -269,6 +294,8 @@ class Inbox {
                   checkedInAt: checkedIn,
                   checkedOutAt: Value(payload['checked_out_at'] as int?),
                   outcome: outcome,
+                  latitude: Value(placeOf(payload)?.latitude),
+                  longitude: Value(placeOf(payload)?.longitude),
                   reason: Value(payload['reason'] as String?),
                   note: Value(payload['note'] as String?)),
               mode: InsertMode.insertOrIgnore);

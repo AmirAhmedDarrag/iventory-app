@@ -7,8 +7,9 @@ runs on Windows 7 and 8, cannot build what `main` uses.
 What differs from `main`:
 
 - Flutter 3.19.5 and Dart 3.3 (`main` uses Flutter 3.47). No pub workspace: every
-  package has its own `pubspec.lock`. The phone app and the licence tool are not
-  built here; they stay on `main`.
+  package has its own `pubspec.lock`. The licence tool is not
+  built here; it stays on `main`. The representative app is built from a copy that
+  `apps/representative/tool/assemble.sh` lays out for the newer Flutter.
 - Older packages (Riverpod 2, drift 2.19, sqlite3 2.x). The generated drift files
   are rebuilt for them with `dart run build_runner build` in `packages/data`.
 - The databases keep the same encryption (SQLite3 Multiple Ciphers, ChaCha20), so

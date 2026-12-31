@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'desktop_database.dart';
+import 'parties.dart';
 import 'settings.dart';
 
 /// Everything one representative's phone needs to work without the desktop.
@@ -113,14 +114,17 @@ ORDER BY status = 'planned', scheduled_date LIMIT 1''',
               'ON a.customer_id = c.id AND a.is_primary = 1 WHERE c.id IN ($mine)',
               who),
           'balances': await rows(
-              'SELECT customer_id, balance AS posted_balance, $now AS as_of FROM customer_balances '
-              'WHERE customer_id IN ($mine)',
+              'SELECT customer_id, balance AS posted_balance, $now AS as_of FROM ($accountBalancesSql) '
+              'WHERE customer_id IN ($mine) AND balance <> 0',
               who),
           'history': await rows(
               'SELECT id, customer_id, type AS kind, source_id AS number, amount, posted_at AS occurred_at '
               'FROM customer_account_transactions WHERE customer_id IN ($mine) '
-              'ORDER BY posted_at DESC LIMIT 500',
-              who),
+              // What was bought from them is one figure: its papers stay on the desktop.
+              "UNION ALL SELECT 'bought-' || id, id, 'bought', '', -balance, last "
+              'FROM (${supplierBalancesSql()}) WHERE id IN ($mine) AND balance <> 0 AND last IS NOT NULL '
+              'ORDER BY occurred_at DESC LIMIT 500',
+              [...who, ...who]),
           'expenseCategories':
               await rows('SELECT id, name_ar, name_en FROM expense_categories WHERE archived_at IS NULL'),
           'trip': trips.firstOrNull == null

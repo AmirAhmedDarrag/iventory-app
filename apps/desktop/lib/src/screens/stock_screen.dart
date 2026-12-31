@@ -23,7 +23,6 @@ typedef _Data = ({List<Warehouse> warehouses, List<StockRow> stock, StockCount? 
 
 const _excel = {
   ExcelSheet.warehouses,
-  ExcelSheet.suppliers,
   ExcelSheet.stock,
   ExcelSheet.adjustments,
   ExcelSheet.count
@@ -366,36 +365,21 @@ class _AdjustState extends ConsumerState<_AdjustDialog> {
   }
 }
 
-/// Adds a supplier or changes [old]. Answers the id, or null when given up.
-Future<String?> supplierForm(BuildContext context, WidgetRef ref, [Supplier? old, bool customer = false, String? typed]) async {
+/// Adds someone to buy from, by whoever may not work with the customers' own
+/// details. Answers the id, or null when given up.
+Future<String?> sellerForm(BuildContext context, WidgetRef ref, String typed) async {
   final s = Strings.of(context);
-  final name = TextEditingController(text: old?.name ?? typed);
-  final phone = TextEditingController(text: old?.phone);
-  var both = customer;
+  final name = TextEditingController(text: typed), phone = TextEditingController();
   String? id;
   await showForm(
       context,
-      StatefulBuilder(
-        builder: (context, setState) => FormDialog(
-          title: old == null ? s.newSupplier : s.editSupplier,
-          onSave: () async {
-            // Kept, so trying again after a refusal does not add them twice.
-            id = await ref.services.entering
-                .saveSupplier(ref.actor, name: name.text, phone: phone.text, id: id ?? old?.id);
-            if (both && !customer) await ref.services.entering.addSupplierAsCustomer(ref.actor, id!);
-          },
-          children: [
-            field(name, s.name),
-            field(phone, s.phone),
-            if (ref.may(Permission.customersManage))
-              CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(s.asCustomerQuestion),
-                  value: both,
-                  // Whoever is both leaves the customers from the customers' own list.
-                  onChanged: customer ? null : (v) => setState(() => both = v ?? false)),
-          ],
-        ),
+      FormDialog(
+        title: s.addCustomer,
+        onSave: () async {
+          // Kept, so trying again after a refusal does not add them twice.
+          id = await ref.services.entering.saveSupplier(ref.actor, name: name.text, phone: phone.text, id: id);
+        },
+        children: [field(name, s.name), field(phone, s.phone)],
       ));
   return id;
 }

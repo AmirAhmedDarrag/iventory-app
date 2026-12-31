@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../demo.dart';
+import '../place.dart';
 import '../rep_controller.dart';
 import '../screens.dart';
 
@@ -51,6 +53,10 @@ String fieldErrorText(Strings s, Object error) => switch (error) {
       FieldException(error: FieldError.customerNotActive) => s.errCustomerInactive,
       FieldException(error: FieldError.tooMuchReturned) => s.errReturnTooMany,
       FieldException(error: FieldError.notSetUp) => s.errNotSetUp,
+      FieldException(error: FieldError.locationOff) => s.errLocationOff,
+      FieldException(error: FieldError.locationDenied, detail: 'rough') => s.errLocationRough,
+      FieldException(error: FieldError.locationDenied) => s.errLocationDenied,
+      FieldException(error: FieldError.locationUnknown) => s.errLocationUnknown,
       _ => errorText(s, error),
     };
 
@@ -121,6 +127,7 @@ class FormScreen extends StatefulWidget {
       required this.onSave,
       this.saveLabel,
       this.summary,
+      this.place,
       this.unsaved = false});
   final String title;
   final String? subtitle;
@@ -133,6 +140,10 @@ class FormScreen extends StatefulWidget {
   /// What saving would do, in sight above the button.
   final Widget? summary;
 
+  /// Finds where the phone is. While the location is off or not allowed, the way
+  /// to turn it on stands in place of the button that saves.
+  final PlaceFinder? place;
+
   /// Leaving would lose work, so it asks first.
   final bool unsaved;
 
@@ -140,9 +151,49 @@ class FormScreen extends StatefulWidget {
   State<FormScreen> createState() => _FormScreenState();
 }
 
-class _FormScreenState extends State<FormScreen> {
+class _FormScreenState extends State<FormScreen> with WidgetsBindingObserver {
   String? _error;
   var _busy = false;
+
+  /// What keeps the phone from saying where it is.
+  FieldException? _lost;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.place == null) return;
+    WidgetsBinding.instance.addObserver(this);
+    _look();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the phone's settings.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _lost != null) _look();
+  }
+
+  Future<void> _look() async {
+    FieldException? lost;
+    try {
+      await widget.place!.check();
+      // Begun now, so that saving does not wait for it.
+      unawaited(widget.place!.find().then<void>((_) {}, onError: (_) {}));
+    } on FieldException catch (e) {
+      lost = e;
+    }
+    if (mounted) setState(() => _lost = lost);
+  }
+
+  Future<void> _settle() async {
+    await widget.place!.settle(_lost!.error);
+    await _look();
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -160,9 +211,14 @@ class _FormScreenState extends State<FormScreen> {
         FlutterError.reportError(FlutterErrorDetails(exception: e, stack: stack));
       }
       if (mounted) {
+        final lost = e is FieldException &&
+                (e.error == FieldError.locationOff || e.error == FieldError.locationDenied)
+            ? e
+            : null;
         setState(() {
           _busy = false;
-          _error = message;
+          _lost = lost;
+          _error = lost == null ? message : null;
         });
       }
     }
@@ -216,8 +272,23 @@ class _FormScreenState extends State<FormScreen> {
             ActionBar(children: [
               if (_error != null) ...[ErrorText(_error), const SizedBox(height: Space.s)],
               if (widget.summary != null) ...[widget.summary!, const SizedBox(height: Space.s)],
-              FilledButton(
-                  onPressed: _busy ? null : _save, child: Text(widget.saveLabel ?? Strings.of(context).save)),
+              if (_lost case final lost?) ...[
+                NoticeBar(fieldErrorText(Strings.of(context), lost),
+                    tone: StatusTone.warning, icon: Icons.location_off_outlined),
+                const SizedBox(height: Space.s),
+                FilledButton.icon(
+                    onPressed: _settle,
+                    icon: const Icon(Icons.my_location),
+                    label: Text(Strings.of(context).turnLocationOn)),
+              ] else ...[
+                if (_busy && widget.place != null) ...[
+                  Text(Strings.of(context).findingPlace,
+                      textAlign: TextAlign.center, style: TextStyle(color: context.k.muted)),
+                  const SizedBox(height: Space.s),
+                ],
+                FilledButton(
+                    onPressed: _busy ? null : _save, child: Text(widget.saveLabel ?? Strings.of(context).save)),
+              ],
             ]),
           ]),
         ),

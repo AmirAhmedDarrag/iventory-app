@@ -83,6 +83,7 @@ Exponential backoff with jitter: 5 s, 15 s, 45 s, 2 min, 5 min (cap). Reset when
 - `change_log.seq` is a monotonic cursor, scoped per representative. NULL scope = everyone.
 - `upsert` carries the current row; `remove` tells the device to drop it (unassigned customer, archived product). Rows referenced by local history are hidden, not deleted.
 - First sync, or a cursor older than the log's retention, triggers a paged **snapshot** tagged with the `seq` it was taken at.
+- `payload.location` (representative app 1.4.0 on): `latitude`, `longitude`, `accuracy` in metres, `at` in milliseconds, and `mock: true` when the system says another app made it up. It is inside the signed payload. The desktop accepts an operation without it, from an older app, and shows that it is missing.
 - The snapshot also carries `prepared` (the trip's invoices made out at the office) and `paper` (the heading of receipts: `line`, `logo` as a base64 PNG, `warehouse`). A `sales_invoice` that delivers a prepared one names it in `preparedId` and keeps its number.
 - Stock: the server sends representative movements. Before applying a new stock snapshot the server must have received all of the device's pending operations (guaranteed by upload-first); otherwise the device would double count.
 

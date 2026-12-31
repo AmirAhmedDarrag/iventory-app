@@ -15,7 +15,8 @@ Content rating (استبيان IARC)
   Category: All other app types (Utility / Productivity)
   Violence, sexuality, language, controlled substances, gambling: No لكل الأسئلة
   Users can interact or exchange content with each other: No
-  Shares the user's physical location with other users: No
+  Shares the user's physical location with other users: Yes
+  (موقع المندوب وقت العملية يراه مكتب شركته)
   Digital purchases: No
 
 Government app: No
@@ -30,4 +31,5 @@ Permissions الموجودة في الحزمة
   INTERNET, ACCESS_NETWORK_STATE       الاتصال بكمبيوتر الشركة على شبكة المخزن
   CHANGE_WIFI_MULTICAST_STATE          العثور على كمبيوتر الشركة في الشبكة
   CAMERA                               مسح الباركود ورمز الربط وتصوير الإيصالات
-  لا يوجد إذن موقع ولا جهات اتصال ولا ملفات ولا إشعارات.
+  ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION   مكان العملية وقت تسجيلها، والتطبيق مفتوح فقط
+  لا يوجد إذن موقع في الخلفية ولا جهات اتصال ولا ملفات ولا إشعارات.

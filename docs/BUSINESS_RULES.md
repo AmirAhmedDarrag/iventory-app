@@ -101,6 +101,31 @@ The trip's settlement cannot be approved while its exceptions are open.
 - Two people changing one record: different fields are both kept; the same field, to different ends, waits for someone to choose. A product's units and prices are one field.
 - A count is of the balance seen when it was opened. If the goods moved before it arrived, it waits for approval, and the difference is applied to the balance of that moment.
 
+### One account (implemented)
+A person has one account, whether they buy, sell, or both. The balance is what they owe
+us; below zero it is what we owe them. Someone who owes 1,000 and is owed 400 owes 600.
+Sales, purchase returns, money paid to them and notes from them raise it; purchases, sale
+returns, money received and notes to them lower it. "Owed to us" is the sum of the
+balances above zero, "we owe" the sum of those below. The opening balance is one figure
+with a side.
+
+| Note | Side | Owes 1,000, note of 100 | Is owed 1,000, note of 100 |
+|---|---|---|---|
+| From a customer | debit | owes 1,100 | is owed 900 |
+| To a customer | credit | owes 900 | is owed 1,100 |
+
+A note moves no cash box. Without the permission for purchases a user sees the balance,
+with purchases as one figure. Two entries for one person are joined only by someone who
+may manage both customers and purchases, one pair at a time.
+
+### Where the representative was (implemented)
+Every operation recorded on the phone carries the phone's place at that moment, signed
+with it. With the location off, not allowed or only approximate, nothing is recorded. The
+phone is asked only while something is being recorded, never in between. Where no new
+place can be measured, one up to ten minutes old is used and its age is shown. The office
+is told when another app faked the place; it decides what to do. An answer to the
+office's question carries none.
+
 ### Returns at the office (implemented)
 - A customer's return is posted at once: the goods enter the chosen warehouse as sellable, damaged or expired, the customer is credited, and what is paid back leaves the cash box. A return to a supplier takes the goods out at the warehouse's average cost and lowers what is owed to them.
 - Either may name its original invoice. Then no more comes back than is left of it, only what was on it, and a sale's goods return at the cost they left at. Without one, the price is what was last agreed with them, and can be changed.

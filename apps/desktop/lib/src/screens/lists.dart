@@ -123,7 +123,7 @@ class _MarketDebtState extends ConsumerState<MarketDebtPage> {
                     context,
                     MaterialPageRoute<void>(
                         builder: (_) => StatementPage(
-                            id: c.customer.id, name: c.customer.name, phone: c.customer.phone, supplier: false)));
+                            id: c.customer.id, name: c.customer.name, phone: c.customer.phone)));
                 if (mounted) setState(() => _round++);
               },
               empty: EmptyState(icon: Icons.task_alt, message: s.marketDebtEmpty),

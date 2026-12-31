@@ -45,20 +45,24 @@
 - [x] Approving what phones enter, by choice for each user; conflicts between two people; stock counts, transfers and trips from the phone (1.5.0)
 - [x] Sale, sale return, purchase and purchase return on a page as wide as the window; returns at the office (1.5.0)
 - [x] The owner's requests of 30 December 2026: quantity correction, short paper on save and print, confirming before closing, first page apart from the figures, market debt and stock available, printed lists of customers and products, parked invoices (1.5.1)
+- [x] One account for each customer and supplier, joining duplicates, and the two notes (1.6.0)
+- [x] The representative's place with every operation, compulsory, with its map link in the approvals (desktop 1.6.0, representative 1.4.0)
 - [x] License Administration app: owner sign-in, customers, signing key, issue, renew, modify, transfer, revoke, backup and restore
 
 ### Checks
-`flutter analyze` clean · tests: data 147, domain 9, license_format 5, design_system 4, server 15, lost connections 5, representative app 27, licensing end to end 19 (not run again since 1.4.0) · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
+`flutter analyze` clean · tests: data 155, domain 9, license_format 5, design_system 4, server 15, lost connections 5, representative app 28, licensing end to end 19 (not run again since 1.4.0) · screen tests on macOS: foundation; business day including notifications, reports, a PDF page and a restore through the screens. Phone screens on the iPhone simulator: pairing and a working day; the demo in both languages. Admin app screens on the same simulator.
 
-On 30 December 2026 `screens_test.dart` ran whole in its window on macOS; `foundation_test.dart` and `phone_test.dart` ran without a window (the Mac's screen had locked), at the window's size.
+On 31 December 2026 (1.6.0) the three screen tests ran whole on macOS without a window, at the window's size.
 
 ### Not done or not verified
-- **Notices from and to customers and suppliers** in the cash reports: asked for, not started. Whether they move cash, and which way each one moves the balance, waits for the owner's answer.
-- The owner's requests of 30 December were tried on sample data on macOS only: not on Windows (closing the window there included), and not on a real printer.
+- **1.6.0** was tried on invented data only, without a window on macOS. The upgrade was run on a database made by the released code (108 customers and suppliers, 163 vouchers): every balance, cash box and stock figure was the same after it. It was not run on the owner's data, nor on a Windows 7 PC.
+- **The representative's place was never taken by a real phone.** The rules, the refusal while the location is off, the form and the desktop's side are tested; the phone's own answer, its permission page and the map opening from Windows are not. Inside a building a place up to ten minutes old is accepted, with its age shown.
+- The whole program on Android has no Google Maps of its own: it hands the address to the phone.
+- The owner's requests of 30 December were tried on sample data on macOS only: not on a Windows 7 PC, and not on a real printer. (Closing the window was tried by GitHub's Windows Server 2022.)
 - **The whole program on Android:** the five stages of the [plan](docs/ANDROID_PLAN.md) are written. Everything passes in `phone_test.dart` and `phone_link_test.dart`, on macOS at phone size against a real local server. Stages 1 to 3 were also done on the Samsung S23 with invented data; **entering, sending and approving (stages 4 and 5) were never tried on a real phone.** Scanning with the camera, other phones, pairing with a desktop on Windows, and a large office's data are untried. The phone and the desktop must be the same version, 1.5.0.
 - The new [invoice and return pages](docs/INVOICE_REQUEST.md) were tried on sample data on macOS, and at phone size there; not on Windows, not on the S23 (its trial build is older), not on the owner's data, and not on a real printer. The refresh key, the price kinds and the bonus of the owner's present program were not clear or were left out.
 - Users and permissions were tried on sample data on macOS only. What a user may only look at is held back by the screens, not by the data layer.
-- The unreleased desktop work was tried on sample data on macOS only: not on the owner's data, and not on Windows. The representative app cannot be built on the `windows7` branch, so its one changed line was not tested.
+- The unreleased desktop work was tried on sample data on macOS only: not on the owner's data, and not on Windows. The representative app is built from this branch through a copy that `apps/representative/tool/assemble.sh` lays out for the newer Flutter; its tests run there.
 - **Google Play review:** the demo gives a reviewer a way in; whether Google accepts it is not known until the bundle is submitted.
 - Recovering the owner's sign-in needs both applications at 1.2.0. Scanning its QR with a camera and choosing the answer through the file dialog were not tried.
 - The Excel template was opened by macOS's own preview, not by Microsoft Excel. The Play bundle has not been uploaded. Desktop 1.2.0 has not been opened on data made by a real 1.0.0 installation; the upgrade is covered by a test.

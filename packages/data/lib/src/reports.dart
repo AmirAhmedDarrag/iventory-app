@@ -7,6 +7,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 import 'accounts.dart';
 import 'desktop_database.dart';
+import 'parties.dart';
 
 /// [money] is piasters, [date] and [time] are epoch milliseconds, [code] is a
 /// stored word that [reportWord] translates.
@@ -91,7 +92,7 @@ const _words = <String, (String, String)>{
   'customer_return': ('مرتجع عميل', 'Customer return'),
   'reclassify': ('تغيير حالة', 'Reclassified'),
   'count_adjustment': ('تسوية جرد', 'Count adjustment'),
-  'supplier_return': ('مرتجع لمورد', 'Returned to supplier'),
+  'supplier_return': ('مرتجع مشتريات', 'Purchase return'),
   'write_off': ('إعدام', 'Write-off'),
   'reversal': ('عكس قيد', 'Reversal'),
   'sales_invoice': ('فاتورة بيع', 'Sales invoice'),
@@ -230,7 +231,7 @@ WHERE m.posted_at >= ?1 AND m.posted_at < ?2 ORDER BY m.posted_at, m.id'''
         // Goods received from suppliers at their cost, unless taken back since, less
         // what was returned to them: below zero, at what they gave for it.
         return (
-          [number, date, col('المورد', 'Supplier'), col('المخزن', 'Warehouse'), product,
+          [number, date, col('العميل', 'Bought from'), col('المخزن', 'Warehouse'), product,
             col('الكمية', 'Quantity', n, true), col('القيمة', 'Value', m, true)],
           '''
 SELECT m.source_id AS c0, m.occurred_at AS c1, s.name AS c2, w.name AS c3, p.name_ar AS c4, m.qty AS c5,
@@ -314,8 +315,8 @@ GROUP BY x.id, a.id HAVING sum(b.qty) > 0 ORDER BY x.expiry_date, c0'''
             col('الرصيد', 'Balance', m, true), col('آخر حركة', 'Last entry', d)],
           '''
 SELECT k.code AS c0, k.name AS c1, $_rep k.representative_id) AS c2, k.credit_limit AS c3,
-  ifnull(b.balance, 0) AS c4, b.last_posted_at AS c5
-FROM customers k LEFT JOIN customer_balances b ON b.customer_id = k.id
+  b.balance AS c4, b.last AS c5
+FROM customers k JOIN ($accountBalancesSql) b ON b.customer_id = k.id
 WHERE k.status <> 'archived' ORDER BY c4 DESC, c1'''
         );
       case ReportKind.representatives:

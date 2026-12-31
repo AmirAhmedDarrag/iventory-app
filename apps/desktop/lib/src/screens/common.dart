@@ -207,6 +207,23 @@ String? whatsappNumber(String? phone) {
   return digits;
 }
 
+/// Opens an address in the browser, or in the application it belongs to.
+Future<void> _visit(String url) async {
+  if (onPhone) {
+    if (!await openLink(url)) throw StateError('Nothing on this phone opens an address.');
+  } else {
+    await Process.start(
+        Platform.isWindows ? 'rundll32' : 'open', [if (Platform.isWindows) 'url.dll,FileProtocolHandler', url],
+        mode: ProcessStartMode.detached);
+  }
+}
+
+/// The place on Google's map. Only the two figures go in the address.
+String mapUrl(Place place) =>
+    'https://www.google.com/maps/search/?api=1&query=${place.latitude.toStringAsFixed(6)},${place.longitude.toStringAsFixed(6)}';
+
+Future<void> openInMap(BuildContext context, Place place) => attempt(context, () => _visit(mapUrl(place)));
+
 /// WhatsApp cannot be handed a file from outside, so the PDF is copied to the
 /// clipboard and the customer's chat is opened: paste, then send.
 Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {String? phone, String? text}) async {
@@ -230,8 +247,7 @@ Future<void> shareWhatsapp(BuildContext context, String name, List<int> bytes, {
     }
     final number = whatsappNumber(phone);
     final url = 'https://wa.me/${number ?? ''}${text == null ? '' : '?text=${Uri.encodeComponent(text)}'}';
-    await Process.start(Platform.isWindows ? 'rundll32' : 'open', [if (Platform.isWindows) 'url.dll,FileProtocolHandler', url],
-        mode: ProcessStartMode.detached);
+    await _visit(url);
     messenger.showSnackBar(SnackBar(content: Text(number == null ? s.whatsappNoPhone : s.whatsappPasteHint), duration: const Duration(seconds: 8)));
   } on Object catch (error, stack) {
     FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));

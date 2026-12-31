@@ -82,7 +82,7 @@ enum DeskPlace {
         movement => s.navMovement,
         valuation => s.navValuation,
         products => s.navProducts,
-        customers => s.navParties,
+        customers => s.navCustomers,
         reports => s.navReports,
         users => s.navUsers,
         excel => s.navExcel,

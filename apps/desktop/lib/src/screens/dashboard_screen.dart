@@ -17,7 +17,7 @@ import 'trip_page.dart';
 typedef _Data = ({
   DashboardFigures figures,
 
-  /// Cash in hand, what customers owe and what is owed to suppliers.
+  /// Cash in hand, what customers owe and what is owed to customers.
   int? cash,
   int? owedToUs,
   int? owedByUs,
@@ -90,18 +90,17 @@ class _OverviewState extends ConsumerState<OverviewScreen> {
     final sales = ref.may(Permission.salesView);
     final reports = sales && ref.may(Permission.reportsView);
     final today = DateTime.now();
+    final accounts = ref.may(Permission.customersView) || ref.may(Permission.purchasesView)
+        ? await services.customers.list(includeArchived: true)
+        : null;
     int owed(Iterable<int> balances) => balances.fold(0, (sum, b) => b > 0 ? sum + b : sum);
     return (
       figures: await services.dashboard.load(),
       cash: !ref.may(Permission.financeManage)
           ? null
           : (await services.finance.boxes()).where((b) => b.kind == 'cashbox').fold<int>(0, (sum, b) => sum + b.balance),
-      owedToUs: !ref.may(Permission.customersView)
-          ? null
-          : owed([for (final c in await services.customers.list(includeArchived: true)) c.balance]),
-      owedByUs: !ref.may(Permission.purchasesView)
-          ? null
-          : owed([for (final x in await services.inventory.supplierList(includeArchived: true)) x.balance]),
+      owedToUs: accounts == null ? null : owed([for (final c in accounts) c.balance]),
+      owedByUs: accounts == null ? null : owed([for (final c in accounts) -c.balance]),
       notices: await services.noticesFor(actor),
       trips: !ref.may(Permission.tripsManage)
           ? null

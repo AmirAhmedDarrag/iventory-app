@@ -21,6 +21,8 @@ Personal info > Address                 Required              App functionality
 Personal info > Phone number            Optional              App functionality
 Financial info > Purchase history       Required              App functionality
 Financial info > Other financial info   Required              App functionality
+Location > Precise location             Required              App functionality
+Location > Approximate location         Required              App functionality
 Photos and videos > Photos              Optional              App functionality
 App info and performance > Diagnostics  Required              Analytics
 Device or other IDs                     Required              App functionality, Analytics
@@ -30,5 +32,5 @@ Device or other IDs                     Required              App functionality,
 - Diagnostics وجزء Analytics من Device or other IDs سببهما مكتبة Google ML Kit التي
   تقرأ الباركود. جوجل تذكر أنها ترسل بيانات تشخيص ومعرّفا للتثبيت، بدون صور ولا قيم الباركود:
   https://developers.google.com/ml-kit/android-data-disclosure
-- لا يوجد تتبع ولا إعلانات ولا موقع جغرافي.
+- لا يوجد تتبع ولا إعلانات. الموقع يؤخذ وقت تسجيل العملية فقط والتطبيق مفتوح، ويذهب إلى كمبيوتر الشركة.
 - راجع الإجابات بنفسك قبل الإرسال. أنت المسؤول عنها أمام جوجل.

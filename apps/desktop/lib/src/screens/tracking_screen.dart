@@ -40,7 +40,7 @@ typedef _Data = ({
   List<({String name, int value})> parties,
   List<({String name, int value})> products,
 
-  /// Money collected from customers, or paid to suppliers.
+  /// Money collected from customers, or paid to them.
   int moved,
 
   /// Goods customers returned, or that went back to suppliers.
@@ -148,7 +148,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
           : RankingPanel.of(report.rows, name: 4, value: 6),
       moved: widget.sales
           ? (await run(ReportKind.collections)).totals?.last ?? 0
-          : await ref.services.finance.paidToSuppliers(from: from, to: now),
+          : await ref.services.finance.paidToCustomers(from: from, to: now),
       returns: returned.fold<int>(0, (sum, p) => sum + p.total),
     );
   }
@@ -221,7 +221,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
                 Figure(
                     label: sales ? s.averageInvoice : s.averageReceipt,
                     value: money(count == 0 ? 0 : divideRounded(d.total, count))),
-                Figure(label: sales ? s.collectionsWord : s.paidToSuppliers, value: money(d.moved)),
+                Figure(label: sales ? s.collectionsWord : s.paidToCustomers, value: money(d.moved)),
                 Figure(label: s.returnedStock, value: money(d.returns)),
               ]),
               const SizedBox(height: Space.m),
@@ -268,7 +268,7 @@ class _TrackingState extends ConsumerState<_Tracking> {
                 columns: [
                   Col.text(s.number, (p) => code(p.number), width: 150, sortBy: (p) => p.number),
                   Col.text(s.date, (p) => formatTime(context, p.at), width: 160, muted: true, sortBy: (p) => p.at),
-                  Col.text(sales ? s.customerWord : s.supplier, (p) => p.party,
+                  Col.text(s.customerWord, (p) => p.party,
                       width: 150, flex: 2, sortBy: (p) => p.party),
                   if (sales || !_returns)
                     Col.text(sales ? s.representative : s.warehouse, (p) => p.place, width: 130, muted: true),

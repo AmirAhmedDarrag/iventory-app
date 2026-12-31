@@ -32,8 +32,12 @@ class CustomerInput {
   final int creditLimit;
 }
 
-/// [supplier]: goods are received from them as well.
-typedef CustomerSummary = ({Customer customer, String? address, int balance, bool supplier});
+/// [balance] is the whole account: what they owe, less than zero when it is
+/// owed to them.
+typedef CustomerSummary = ({Customer customer, String? address, int balance});
+
+/// Two records that seem to be the same person; [gone] can become [kept].
+typedef Twins = ({Customer kept, Customer gone});
 
 class CustomerBook extends Repository {
   CustomerBook(super.db, super.audit, {super.clock});
@@ -71,7 +75,7 @@ class CustomerBook extends Repository {
           await db.into(db.customers).insert(row);
         } else {
           await (db.update(db.customers)..where((c) => c.id.equals(customerId))).write(row);
-          // The same shop, where they are a supplier too.
+          // The same person, where goods are received from them.
           await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
               .write(SuppliersCompanion(name: row.name, phone: row.phone, updatedAt: Value(now)));
         }
@@ -99,22 +103,26 @@ class CustomerBook extends Repository {
         }
         await (db.update(db.customers)..where((c) => c.id.equals(customerId)))
             .write(CustomersCompanion(status: Value(status), updatedAt: Value(now)));
+        await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
+            .write(SuppliersCompanion(archivedAt: Value(status == 'archived' ? now : null), updatedAt: Value(now)));
         await log(actor, 'customer.$status', 'customer', customerId);
       });
 
-  /// Makes a supplier a customer too, so they can be sold to.
+  /// What a phone of an earlier version asked for; everyone is a customer now.
   Future<void> addSupplierAsCustomer(Actor actor, String supplierId) =>
       change(actor, Permission.customersManage, () => asCustomer(actor, supplierId));
 
   /// Deletes a customer nothing was ever done with; otherwise archives them.
-  /// Where they are a supplier too, that stays.
   Future<Removal> remove(Actor actor, String id) => change(actor, Permission.customersManage, () async {
+        final bought = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingleOrNull();
         final gone = !await phonesOut() &&
+            (bought?.openingBalance ?? 0) == 0 &&
             await deleteUnused(() async {
               await (db.delete(db.customerAddresses)..where((a) => a.customerId.equals(id))).go();
               await (db.delete(db.customerPrices)..where((p) => p.customerId.equals(id))).go();
               await (db.delete(db.routeCustomers)..where((r) => r.customerId.equals(id))).go();
-              await (db.delete(db.stockAccounts)..where((a) => a.customerId.equals(id))).go();
+              await (db.delete(db.stockAccounts)..where((a) => a.customerId.equals(id) | a.supplierId.equals(id))).go();
+              await (db.delete(db.suppliers)..where((x) => x.id.equals(id))).go();
               await (db.delete(db.customers)..where((c) => c.id.equals(id))).go();
             });
         if (!gone) {
@@ -129,11 +137,10 @@ class CustomerBook extends Repository {
     final like = '%${search.trim()}%';
     final rows = await db.customSelect(
       '''
-SELECT c.id, a.address, ifnull(b.balance, 0) AS balance,
-  EXISTS (SELECT 1 FROM suppliers x WHERE x.id = c.id AND x.archived_at IS NULL) AS supplier
+SELECT c.id, a.address, b.balance
 FROM customers c
 LEFT JOIN customer_addresses a ON a.customer_id = c.id AND a.is_primary = 1
-LEFT JOIN customer_balances b ON b.customer_id = c.id
+JOIN ($accountBalancesSql) b ON b.customer_id = c.id
 WHERE (?2 OR c.status <> 'archived') AND (c.name LIKE ?1 OR c.code LIKE ?1 OR ifnull(c.phone, '') LIKE ?1)
 ORDER BY c.name''',
       variables: [Variable.withString(like), Variable.withBool(includeArchived)],
@@ -145,7 +152,6 @@ ORDER BY c.name''',
           customer: byId[r.read<String>('id')]!,
           address: r.read<String?>('address'),
           balance: r.read<int>('balance'),
-          supplier: r.read<int>('supplier') == 1
         )
     ];
   }
@@ -198,6 +204,89 @@ ORDER BY c.name''',
         await log(actor, 'customer.opening_changed', 'customer', customerId, {'from': old, 'to': amount});
       });
 
+  /// What stood in the whole account before the system: the opening balance,
+  /// less what was owed to them then for goods. Null when neither was entered.
+  Future<int?> accountOpening(String customerId) async {
+    final sold = await openingBalance(customerId);
+    final bought = await (db.select(db.suppliers)..where((x) => x.id.equals(customerId))).getSingleOrNull();
+    final owed = bought?.openingBalance ?? 0;
+    return sold == null && owed == 0 ? null : (sold ?? 0) - owed;
+  }
+
+  /// Makes [accountOpening] what [amount] says.
+  Future<void> changeAccountOpening(Actor actor, String customerId, int amount) =>
+      change(actor, Permission.financeManage, () async {
+        final old = await accountOpening(customerId) ?? 0;
+        if (old == amount) return;
+        await changeOpeningBalance(actor, customerId, (await openingBalance(customerId) ?? 0) + amount - old);
+      });
+
+  // ---------------------------------------------------------------- One person entered twice
+
+  /// Nothing of a customer hangs on them, only goods received, so that all of it
+  /// can go over to another.
+  static const _movable = '''
+NOT EXISTS (SELECT 1 FROM customer_account_transactions WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM sales_invoices WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM returns WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM collections WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM vouchers WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM prepared_invoices WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM customer_visits WHERE customer_id = c.id)
+AND NOT EXISTS (SELECT 1 FROM trip_customers WHERE customer_id = c.id)''';
+
+  /// Goods were received from them. Those of two people cannot be joined.
+  static const _bought = '''
+EXISTS (SELECT 1 FROM stock_accounts a JOIN inventory_movements m ON a.id IN (m.from_account_id, m.to_account_id)
+  WHERE a.supplier_id = c.id)''';
+
+  Future<({bool movable, bool bought})> _state(String id) async {
+    final r = await db.customSelect('SELECT $_movable AS movable, $_bought AS bought FROM customers c WHERE c.id = ?',
+        variables: [Variable.withString(id)]).getSingleOrNull();
+    if (r == null) throw const RecordException(RecordError.notFound, 'missing');
+    return (movable: r.read<int>('movable') == 1, bought: r.read<int>('bought') == 1);
+  }
+
+  /// Which of two can become the other, if either can.
+  Future<Twins?> twins(String a, String b) async {
+    if (a == b) return null;
+    final x = await _state(a), y = await _state(b);
+    final all = {
+      for (final c in await (db.select(db.customers)..where((c) => c.id.isIn([a, b]))).get()) c.id: c
+    };
+    if (x.bought && y.bought) return null;
+    if (y.movable) return (kept: all[a]!, gone: all[b]!);
+    if (x.movable) return (kept: all[b]!, gone: all[a]!);
+    return null;
+  }
+
+  /// Those with the same name or telephone, however it was written, where the
+  /// two can become one.
+  Future<List<Twins>> duplicates() async {
+    final all = await (db.select(db.customers)
+          ..where((c) => c.status.isIn(const ['active', 'blocked']))
+          ..orderBy([(c) => OrderingTerm.asc(c.createdAt), (c) => OrderingTerm.asc(c.code)]))
+        .get();
+    final first = <String, Customer>{}, found = <Twins>[], seen = <String>{};
+    for (final c in all) {
+      for (final key in {looseName(c.name), _digits(c.phone), _digits(c.phone2)}) {
+        if (key.isEmpty) continue;
+        final other = first.putIfAbsent(key, () => c);
+        if (other.id == c.id || seen.contains(c.id) || seen.contains(other.id)) continue;
+        if (await twins(other.id, c.id) case final both?) {
+          found.add(both);
+          seen.addAll([c.id, other.id]);
+        }
+      }
+    }
+    return found;
+  }
+
+  static String _digits(String? phone) {
+    final digits = (phone ?? '').replaceAll(RegExp(r'\D'), '');
+    return digits.length < 7 ? '' : digits;
+  }
+
   Future<List<CustomerAccountTransaction>> statement(String customerId) =>
       (db.select(db.customerAccountTransactions)
             ..where((t) => t.customerId.equals(customerId))
@@ -227,3 +316,14 @@ ORDER BY c.name''',
         await log(actor, 'representative.terms', 'representative', representativeId);
       });
 }
+
+/// A name without the ways of writing it that differ from one hand to another.
+String looseName(String name) => name
+    .toLowerCase()
+    .replaceAll(RegExp('[\u064b-\u0652\u0640]'), '')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .split(RegExp(r'[^a-z0-9ء-ي٠-٩]+'))
+    .map((w) => w.length > 4 && w.startsWith('ال') ? w.substring(2) : w)
+    .join();

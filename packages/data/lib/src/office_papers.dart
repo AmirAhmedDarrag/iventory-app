@@ -831,7 +831,8 @@ WHERE x.return_id = ? GROUP BY ifnull(x.line_no, x.id) ORDER BY min(x.rowid)''',
       againstNumber: row.read<String?>('against_number'),
       paid: row.read<int>('paid'),
       bank: row.read<int>('bank') == 1,
-      before: row.read<int>('before'),
+      before: row.read<int>('before') -
+          await owedForGoods(row.read<String>('customer_id'), before: row.read<int?>('posted_at') ?? row.read<int>('returned_at')),
       lines: [for (final r in lines) _line(r)],
     );
   }
@@ -853,10 +854,10 @@ WHERE x.return_id = ? GROUP BY ifnull(x.line_no, x.id) ORDER BY min(x.rowid)''',
     final paid = await (db.select(db.vouchers)
           ..where((v) => v.supplierId.equals(supplierId) & v.description.equals(number) & v.status.equals('posted')))
         .get();
-    // Up to this paper, without what was paid on it at the same moment.
+    // The whole account up to this paper, without what was paid on it at the same moment.
     final own = {for (final v in paid) v.number};
     var before = 0;
-    for (final l in (await finance.supplierStatement(supplierId)).lines) {
+    for (final l in (await finance.customerStatement(supplierId)).lines) {
       if (l.number == number || l.at > (paper?.issuedAt ?? receipt!.at)) break;
       if (!own.contains(l.number)) before += l.debit - l.credit;
     }

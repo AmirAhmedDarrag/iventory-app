@@ -69,20 +69,18 @@ Future<Map<String, Object?>> _pages(DesktopDatabase db, Actor a) async {
         [for (final l in d.lines) (l.product, l.unit, l.line.productId, l.line.quantity, l.line.unitCost, l.line.batchNo)]
       );
     }
-    pages['suppliers'] = await inventory.supplierList(includeArchived: true);
-    pages['paid'] = await finance.paidToSuppliers(from: from, to: to);
+    pages['paid'] = await finance.paidToCustomers(from: from, to: to);
   }
-  if (may(Permission.purchasesView) || may(Permission.financeManage)) {
-    for (final x in await inventory.suppliers()) {
-      pages['supplier ${x.name}'] = _statement(await finance.supplierStatement(x.id));
-    }
-  }
-  if (may(Permission.customersView)) {
+  // One list and one account, for who works with either side of it.
+  if (may(Permission.customersView) || may(Permission.purchasesView)) {
     final list = await customers.list(includeArchived: true);
     pages['customers'] = list;
     for (final c in list) {
-      pages['customer ${c.customer.name}'] = _statement(await finance.customerStatement(c.customer.id));
-      pages['opening ${c.customer.name}'] = await customers.openingBalance(c.customer.id);
+      pages['customer ${c.customer.name}'] = _statement(await finance.customerStatement(c.customer.id,
+          sales: may(Permission.customersView), purchases: may(Permission.purchasesView)));
+      if (may(Permission.financeManage)) {
+        pages['opening ${c.customer.name}'] = await customers.accountOpening(c.customer.id);
+      }
     }
   }
   if (may(Permission.financeManage)) {
@@ -94,7 +92,7 @@ Future<Map<String, Object?>> _pages(DesktopDatabase db, Actor a) async {
     pages['money'] = [
       await finance.collections(), await finance.expenses(), await finance.vouchers(), //
       await finance.categories(includeArchived: true), await customers.list(includeArchived: true),
-      await inventory.supplierList(includeArchived: true), await inventory.sellers(), await settlements.history(),
+      await inventory.sellers(), await settlements.history(),
     ];
   }
   if (may(Permission.productsView)) {

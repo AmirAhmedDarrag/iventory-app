@@ -29,6 +29,15 @@ enum FieldError {
   customerNotActive,
   tooMuchReturned,
   notSetUp,
+
+  /// The phone's location is switched off.
+  locationOff,
+
+  /// The application may not use the location, or only roughly.
+  locationDenied,
+
+  /// It is on and allowed, and the phone could not tell where it is.
+  locationUnknown,
 }
 
 class FieldException implements Exception {
@@ -53,6 +62,13 @@ typedef OperationHeader = ({
 });
 
 typedef OperationSigner = Future<List<int>> Function(OperationHeader header);
+
+/// Where the phone was, how many metres it may be off, and when it was measured.
+/// [mock] when another application made the place up.
+typedef Place = ({double latitude, double longitude, double accuracy, int at, bool mock});
+
+/// Finds the place, or throws a [FieldException] that says what is in the way.
+typedef Locator = Future<Place> Function();
 
 typedef FieldCustomer = ({
   LocalCustomer customer,
@@ -137,12 +153,14 @@ typedef DayFigures = ({
 });
 
 class FieldBook {
-  FieldBook(this.db, {required OperationSigner sign, DateTime Function()? clock})
+  FieldBook(this.db, {required OperationSigner sign, required Locator locate, DateTime Function()? clock})
       : _sign = sign,
+        _locate = locate,
         _clock = clock ?? DateTime.now;
 
   final RepresentativeDatabase db;
   final OperationSigner _sign;
+  final Locator _locate;
   final DateTime Function() _clock;
 
   int get _now => _clock().toUtc().millisecondsSinceEpoch;
@@ -399,12 +417,31 @@ class FieldBook {
     return attached;
   }
 
-  /// Must run inside the transaction that writes the business rows.
-  Future<void> _enqueue(String opId, String type, Map<String, Object?> payload) async {
+  /// Runs what the representative records, with where they are. Nothing is
+  /// recorded without it. The place is found first: it may take a while, and the
+  /// database is not held meanwhile.
+  Future<T> _record<T>(Future<T> Function(Place here) action) async {
+    final here = await _locate();
+    return db.transaction(() => action(here));
+  }
+
+  /// Must run inside the transaction that writes the business rows. [here] is
+  /// signed with the rest, so it cannot be changed on the way.
+  Future<void> _enqueue(String opId, String type, Map<String, Object?> payload, Place? here) async {
     final user = await _user();
     final deviceId = await db.setting('device_id') ?? (throw const FieldException(FieldError.notSetUp));
     final trip = await currentTrip();
-    final text = jsonEncode(payload);
+    final text = jsonEncode({
+      ...payload,
+      if (here != null)
+        'location': {
+          'latitude': here.latitude,
+          'longitude': here.longitude,
+          'accuracy': here.accuracy,
+          'at': here.at,
+          if (here.mock) 'mock': true,
+        },
+    });
     final header = (
       opId: opId,
       deviceId: deviceId,
@@ -592,7 +629,7 @@ class FieldBook {
   /// Delivering an invoice from the office keeps the number printed on it.
   Future<String> sell(
           {required String customerId, required List<SaleLine> lines, required int paid, String? preparedId}) =>
-      db.transaction(() async {
+      _record((here) async {
         final office = preparedId == null
             ? null
             : (await prepared(customerId: customerId)).where((v) => v.id == preparedId).firstOrNull ??
@@ -694,7 +731,7 @@ class FieldBook {
           'issuedAt': issuedAt,
           if (office?.id != null) 'preparedId': office!.id,
           'items': items,
-        });
+        }, here);
         await db.setSetting('before:$invoiceId', '$before');
         return invoiceId;
       });
@@ -705,7 +742,7 @@ class FieldBook {
 
   Future<String> collect(
           {required String customerId, required int amount, required String method, String? reference}) =>
-      db.transaction(() async {
+      _record((here) async {
         await _customer(customerId);
         if (amount <= 0 || !paymentMethods.contains(method)) {
           throw const FieldException(FieldError.invalid);
@@ -725,7 +762,7 @@ class FieldBook {
         };
         final before = await balanceOf(customerId);
         await _insert('local_collections', row);
-        await _enqueue(opId, 'collection', row);
+        await _enqueue(opId, 'collection', row, here);
         await db.setSetting('before:$id', '$before');
         return id;
       });
@@ -737,7 +774,7 @@ class FieldBook {
           String? invoiceId,
           required List<ReturnLine> lines,
           List<String> photos = const []}) =>
-      db.transaction(() async {
+      _record((here) async {
         await _customer(customerId);
         if (lines.isEmpty) throw const FieldException(FieldError.required);
         final opId = _id(), id = _id(), number = await _number('RET');
@@ -778,7 +815,7 @@ class FieldBook {
               'quarantine', item['base_qty']! as int, opId);
         }
         await _enqueue(opId, 'customer_return',
-            {...header, 'items': items, 'attachments': await _attach(opId, 'return', photos)});
+            {...header, 'items': items, 'attachments': await _attach(opId, 'return', photos)}, here);
         return id;
       });
 
@@ -821,7 +858,7 @@ class FieldBook {
 
   Future<String> addExpense(
           {required String categoryId, required int amount, String? description, List<String> photos = const []}) =>
-      db.transaction(() async {
+      _record((here) async {
         if (amount <= 0) throw const FieldException(FieldError.invalid, 'amount');
         final opId = _id(), id = _id(), number = await _number('EXP');
         final note = description?.trim() ?? '';
@@ -835,7 +872,7 @@ class FieldBook {
           'spent_at': _now,
         };
         await _insert('local_expenses', row);
-        await _enqueue(opId, 'expense', {...row, 'attachments': await _attach(opId, 'expense', photos)});
+        await _enqueue(opId, 'expense', {...row, 'attachments': await _attach(opId, 'expense', photos)}, here);
         return id;
       });
 
@@ -863,7 +900,7 @@ class FieldBook {
   /// Anything but a sale needs a reason.
   Future<void> checkOut(String visitId,
           {required String outcome, String? reason, String? note, List<String> photos = const []}) =>
-      db.transaction(() async {
+      _record((here) async {
         final visit = await openVisit();
         if (visit == null || visit.id != visitId) throw const FieldException(FieldError.invalid, 'visit');
         if (!const {'sale', 'no_sale', 'closed', 'not_visited'}.contains(outcome)) {
@@ -879,12 +916,12 @@ class FieldBook {
             reason: Value(why.isEmpty ? null : why),
             note: Value((note?.trim().isEmpty ?? true) ? null : note!.trim())));
         final row = (await _rows('SELECT * FROM local_visits WHERE id = ?', [visitId])).single;
-        await _enqueue(opId, 'visit', {...row, 'attachments': await _attach(opId, 'visit', photos)});
+        await _enqueue(opId, 'visit', {...row, 'attachments': await _attach(opId, 'visit', photos)}, here);
       });
 
   /// A customer the desktop has to approve; until then, cash sales only.
   Future<String> requestCustomer({required String name, String? phone, String? address}) =>
-      db.transaction(() async {
+      _record((here) async {
         if (name.trim().isEmpty) throw const FieldException(FieldError.required, 'name');
         String? optional(String? v) => (v?.trim().isEmpty ?? true) ? null : v!.trim();
         final opId = _id(), id = _id();
@@ -897,7 +934,7 @@ class FieldBook {
           'status': 'pending_approval',
         };
         await _insert('local_customers', row);
-        await _enqueue(opId, 'customer_request', row);
+        await _enqueue(opId, 'customer_request', row, here);
         return id;
       });
 
@@ -910,7 +947,7 @@ class FieldBook {
 
   /// The representative's own word that the load is with them. A difference is
   /// described in [note] for the warehouse to check.
-  Future<void> confirmLoad(String orderId, {String? note}) => db.transaction(() async {
+  Future<void> confirmLoad(String orderId, {String? note}) => _record((here) async {
         final order = await (db.select(db.localDispatchOrders)..where((o) => o.id.equals(orderId)))
             .getSingle();
         if (order.confirmedAt != null) return;
@@ -923,7 +960,7 @@ class FieldBook {
           'items': jsonDecode(order.itemsJson),
           'note': text.isEmpty ? null : text,
           'confirmedAt': _now,
-        });
+        }, here);
       });
 
   Future<List<ReturnedLine>> returnedLines(String returnId) async => [
@@ -968,7 +1005,7 @@ class FieldBook {
   /// [counted] is pieces by batch id and must cover everything held.
   Future<String> submitSettlement(
           {required int actualCash, required Map<String, int> counted, String? note}) =>
-      db.transaction(() async {
+      _record((here) async {
         final trip = await currentTrip();
         if (trip == null) throw const FieldException(FieldError.required, 'trip');
         final waiting = await _sum(
@@ -1003,7 +1040,7 @@ class FieldBook {
           'actualCash': actualCash,
           'items': items,
           'note': text.isEmpty ? null : text,
-        });
+        }, here);
         return id;
       });
 
@@ -1011,7 +1048,7 @@ class FieldBook {
   Future<void> replyClarification(String opId, String text) => db.transaction(() async {
         final answer = text.trim();
         if (answer.isEmpty) throw const FieldException(FieldError.required, 'reason');
-        await _enqueue(_id(), 'clarification_reply', {'opId': opId, 'text': answer});
+        await _enqueue(_id(), 'clarification_reply', {'opId': opId, 'text': answer}, null);
         // The office will say so too, once it has the answer.
         await db.customStatement(
             "UPDATE sync_outbox SET review_state = 'under_review' WHERE op_id = ?", [opId]);

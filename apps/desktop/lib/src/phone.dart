@@ -31,6 +31,9 @@ Future<bool> handOver(String name, List<int> bytes, {bool open = false, String? 
       false;
 }
 
+/// Shows an address in the application it belongs to, or in the browser.
+Future<bool> openLink(String url) async => await _files.invokeMethod<bool>('link', {'url': url}) ?? false;
+
 const _camera = MethodChannel('khazanti/camera');
 
 /// Reads one QR code with the camera, [hint] written over it. Null when they

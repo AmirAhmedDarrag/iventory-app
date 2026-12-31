@@ -118,29 +118,28 @@ void main() {
       });
 
       test('one shop buys and sells under one name', () async {
-        expect((await inventory.sellers()).map((p) => (p.name, p.other)), [('المورد', false), ('محل', true)]);
-        expect((await customers.buyers()).map((p) => (p.name, p.other)), [('محل', false), ('المورد', true)]);
+        expect((await inventory.sellers()).map((p) => p.name), ['المورد', 'محل']);
+        expect((await customers.buyers()).map((p) => p.name), ['المورد', 'محل']);
 
         // The customer delivers goods, and the supplier buys some of them.
         await receive(100, 500, shop);
         await office.sell(owner,
             warehouseId: warehouse, customerId: supplier, paid: 0, lines: [OfficeLineInput(productUnitId: teaUnit, quantity: 2)]);
         expect(await finance.customerBalance(supplier), 2000);
-        expect(await finance.customerBalance(shop), 0);
-        expect((await customers.list()).map((c) => c.supplier), [true, true]);
-        expect((await inventory.supplierList()).map((x) => x.customer), [true, true]);
-        expect((await inventory.sellers()).every((p) => !p.other), isTrue);
+        expect(await finance.customerBalance(shop), -50000);
+        expect((await customers.list()).map((c) => (c.customer.name, c.balance)), [('المورد', 2000), ('محل', -50000)]);
 
         await customers.save(owner, const CustomerInput(name: 'محل الهدى', phone: '011'), id: shop);
         expect((await inventory.suppliers()).singleWhere((x) => x.id == shop).name, 'محل الهدى');
         await inventory.saveSupplier(owner, name: 'مورد الشاي', phone: '012', id: supplier);
         expect((await customers.list(search: 'مورد الشاي')).single.customer.phone, '012');
 
-        // Leaving one list leaves the other alone.
-        expect(await inventory.removeSupplier(owner, shop), Removal.archived);
-        expect((await customers.list(search: 'الهدى')).single.supplier, isFalse);
-        await inventory.addCustomerAsSupplier(owner, shop);
-        expect((await customers.list(search: 'الهدى')).single.supplier, isTrue);
+        // Both sides leave the lists together and come back together.
+        expect(await customers.remove(owner, shop), Removal.archived);
+        expect((await inventory.sellers()).map((p) => p.name), ['مورد الشاي']);
+        expect((await inventory.suppliers()).map((x) => x.name), ['مورد الشاي']);
+        await customers.setStatus(owner, shop, 'active');
+        expect(await inventory.suppliers(), hasLength(2));
       });
 
       test('a customer and a supplier entered twice become one', () async {
@@ -150,9 +149,82 @@ void main() {
         expect((await reports.run(owner, ReportKind.purchases)).rows.single[2], 'محل');
         // A second one cannot be joined to them as well.
         final other = await inventory.saveSupplier(owner, name: 'آخر');
+        await receive(5, 500, other);
         await expectLater(
             inventory.joinSupplier(owner, customerId: shop, supplierId: other), fails(RecordError.inUse));
         expect(await inventory.suppliers(), hasLength(2));
+      });
+
+      test('the same person written twice is found, and joined with all of it', () async {
+        await customers.save(owner, const CustomerInput(name: 'شركة الأهرام', phone: '010 1234 5678'));
+        final mill = await inventory.saveSupplier(owner, name: 'شركه الاهرام');
+        await inventory.saveSupplier(owner, name: 'اسم تاني', phone: '01012345678');
+        final number = await receive(10, 500, mill);
+        final found = await customers.duplicates();
+        // One can go into the other only where nothing was sold to it.
+        expect(found.map((t) => (t.kept.name, t.gone.name)), [('شركة الأهرام', 'شركه الاهرام')]);
+        final kept = found.single.kept.id;
+        await customers.changeAccountOpening(owner, kept, 300);
+        await inventory.setSupplierOpening(owner, mill, 1000);
+        await inventory.joinSupplier(owner, customerId: kept, supplierId: mill);
+        expect(await customers.accountOpening(kept), 300 - 1000);
+        expect(await finance.customerBalance(kept), 300 - 1000 - 5000);
+        expect((await finance.customerStatement(kept)).lines.map((l) => (l.entry, l.number, l.balance)),
+            [(StatementEntry.opening, '', -700), (StatementEntry.receipt, number, -5700)]);
+        expect((await customers.list(search: 'الاهرام', includeArchived: true)), isEmpty);
+        // One with nothing of their own goes into whoever goods came from.
+        final bare = await customers.save(owner, const CustomerInput(name: 'الأهرام شركة', phone2: '0155'));
+        await inventory.joinSupplier(owner, customerId: kept, supplierId: bare);
+        expect(await finance.customerBalance(kept), 300 - 1000 - 5000);
+        expect((await customers.list(search: 'شركة الأهرام')).single.customer.phone2, '0155');
+        // Who was sold to stays as they are: neither can become the other.
+        await office.sell(owner,
+            warehouseId: warehouse, customerId: shop, paid: 0, lines: [OfficeLineInput(productUnitId: teaUnit, quantity: 1)]);
+        await office.sell(owner,
+            warehouseId: warehouse, customerId: kept, paid: 0, lines: [OfficeLineInput(productUnitId: teaUnit, quantity: 1)]);
+        expect(await customers.twins(kept, shop), isNull);
+        await expectLater(
+            inventory.joinSupplier(owner, customerId: kept, supplierId: shop), fails(RecordError.inUse));
+      });
+
+      test('notes move the account, and no money', () async {
+        final other = await finance.saveCategory(owner, 'رصيد');
+        await finance.voucher(owner, VoucherKind.generalIn, forId: other, amount: 5000);
+        // Owes 1000: a note from them of 100 makes it 1100, and one to them 900.
+        await customers.changeAccountOpening(owner, shop, 1000);
+        final from = await finance.voucher(owner, VoucherKind.noteFrom, forId: shop, amount: 100, description: 'فرق سعر');
+        expect(await finance.customerBalance(shop), 1100);
+        final id = (await finance.vouchers()).firstWhere((v) => v.number == from).id;
+        await finance.reverseVoucher(owner, id, 'غلط');
+        expect(await finance.customerBalance(shop), 1000);
+        await finance.voucher(owner, VoucherKind.noteTo, forId: shop, amount: 100);
+        expect(await finance.customerBalance(shop), 900);
+        // Is owed 1000: the same notes make it 900 and 1100.
+        await receive(2, 500, supplier);
+        now = now.add(const Duration(minutes: 1));
+        expect(await finance.customerBalance(supplier), -1000);
+        await finance.voucher(owner, VoucherKind.noteFrom, forId: supplier, amount: 100);
+        expect(await finance.customerBalance(supplier), -900);
+        await finance.voucher(owner, VoucherKind.noteTo, forId: supplier, amount: 200);
+        expect(await finance.customerBalance(supplier), -1100);
+        // Corrected, it is the new figure alone.
+        final note = (await finance.vouchers()).firstWhere((v) => v.kind == 'note_to' && v.customerId == supplier);
+        await finance.replaceVoucher(owner, note.id, forId: supplier, amount: 50);
+        expect(await finance.customerBalance(supplier), -950);
+        expect((await finance.vouchers()).where((v) => v.kind.startsWith('note')).map((v) => v.method).toSet(), {'none'});
+        expect(await finance.balance(Finance.mainBoxId), 5000);
+        expect(await finance.balance(Finance.bankBoxId), 0);
+        expect(await finance.paidToCustomers(from: DateTime(2026, 1), to: DateTime(2026, 12, 31)), 0);
+        final account = await finance.customerStatement(supplier);
+        expect(account.lines.map((l) => (l.entry, l.debit, l.credit)), [
+          (StatementEntry.receipt, 0, 1000),
+          (StatementEntry.noteFrom, 100, 0),
+          (StatementEntry.noteTo, 0, 50),
+        ]);
+        // Who may not see purchases has their sum, and the same balance.
+        final hidden = await finance.customerStatement(supplier, purchases: false);
+        expect((hidden.lines.first.entry, hidden.lines.first.credit, hidden.balance),
+            (StatementEntry.boughtSide, 1000, account.balance));
       });
 
       test('what was never used is deleted, what was is archived and can come back', () async {
@@ -184,7 +256,7 @@ void main() {
         expect(await inventory.suppliers(), hasLength(1));
         expect(await customers.remove(owner, shop), Removal.archived);
         // Refused halfway, so the address deleted on the way is still there.
-        expect((await customers.list(includeArchived: true)).single.address, 'شارع');
+        expect((await customers.list(search: 'محل', includeArchived: true)).single.address, 'شارع');
         expect(await catalog.removeProduct(owner, tea), Removal.archived);
         expect((await catalog.unitsOf(tea)).single.salePrice, 1000);
 
@@ -282,8 +354,7 @@ void main() {
       });
 
       test('a supplier is owed for goods, paid, and gives money back', () async {
-        Future<int> owed(String id) async =>
-            (await inventory.supplierList()).singleWhere((x) => x.supplier.id == id).balance;
+        Future<int> owed(String id) async => -(await finance.customerBalance(id));
         final first = await receive(100, 500);
         expect(await owed(supplier), 50000);
         await inventory.setSupplierOpening(owner, supplier, 2000);
@@ -298,15 +369,15 @@ void main() {
         await finance.voucher(owner, VoucherKind.supplierIn, forId: supplier, amount: 1000);
         expect(await owed(supplier), 52000 - 30000 + 1000);
         expect(await finance.balance(Finance.mainBoxId), 61000);
-        expect(await finance.paidToSuppliers(from: now, to: now), 29000);
-        expect(await finance.paidToSuppliers(from: DateTime(2026, 5), to: DateTime(2026, 5, 31)), 0);
+        expect(await finance.paidToCustomers(from: now, to: now), 29000);
+        expect(await finance.paidToCustomers(from: DateTime(2026, 5), to: DateTime(2026, 5, 31)), 0);
 
         // Corrected on a later day, it stays on its own; a cancelled receipt is owed no more.
         final paid = (await finance.vouchers()).firstWhere((v) => v.kind == 'supplier_out');
         now = now.add(const Duration(days: 3));
         await finance.replaceVoucher(owner, paid.id, forId: supplier, amount: 25000);
         expect(await finance.balance(Finance.mainBoxId), 66000);
-        final account = await finance.supplierStatement(supplier);
+        final account = await finance.customerStatement(supplier);
         expect(account.lines.map((l) => (l.entry, l.debit, l.credit, l.balance)), [
           (StatementEntry.opening, 0, 2000, -2000),
           (StatementEntry.receipt, 0, 50000, -52000),
@@ -317,7 +388,7 @@ void main() {
             (product: 'شاي', unit: 'قطعة', quantity: 100, price: 500, discount: 0, total: 50000));
         expect(account.lines[2].at, paid.paidAt);
         expect(-account.balance, await owed(supplier));
-        final later = await finance.supplierStatement(supplier, from: DateTime(2026, 6, 16));
+        final later = await finance.customerStatement(supplier, from: DateTime(2026, 6, 16));
         expect((later.before, later.lines.length, later.balance), (-52000, 2, -28000));
         await inventory.cancelReceipt(owner, first, 'x');
         expect(await owed(supplier), -22000);
@@ -327,7 +398,6 @@ void main() {
         await inventory.restoreSupplier(owner, supplier);
         await inventory.joinSupplier(owner, customerId: shop, supplierId: supplier);
         expect(await owed(shop), -22000);
-        expect(await finance.customerBalance(shop), 0);
         final seller = await customers.save(owner, const CustomerInput(name: 'بياع'));
         await finance.voucher(owner, VoucherKind.supplierOut, forId: seller, amount: 500);
         expect(await owed(seller), -500);
@@ -420,7 +490,7 @@ void main() {
         final receipt = await buy(null);
         expect((await inventory.receipts()).map((r) => r.number), [receipt], reason: 'the refused one left nothing');
         expect(await finance.balance(Finance.mainBoxId), 10000);
-        expect((await inventory.supplierList()).single.balance, 0);
+        expect(await finance.customerBalance(supplier), 0);
         await expectLater(buy(null), fails(RecordError.invalid));
 
         final other = await customers.save(owner, const CustomerInput(name: 'تاني'));

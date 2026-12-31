@@ -319,7 +319,7 @@ class _TripPageState extends ConsumerState<TripPage> {
                                 onPressed: () => _change(() => _entering.requestLoad(ref.actor,
                                     tripId: trip.id, productId: l.productId, quantity: 0))),
                           ]),
-                      width: 108,
+                      width: 120,
                       flex: 0,
                       numeric: true),
                 ],

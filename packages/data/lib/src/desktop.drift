@@ -435,14 +435,16 @@ CREATE TABLE expenses (
 -- received for something of its own.
 CREATE TABLE vouchers (
   id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE,
-  kind TEXT NOT NULL CHECK (kind IN ('customer_out','supplier_in','supplier_out','general_in')),
+  -- Schema 8. A note moves the account and no money: note_from is charged to them, note_to is in their favour.
+  kind TEXT NOT NULL CHECK (kind IN ('customer_out','supplier_in','supplier_out','general_in','note_from','note_to')),
   customer_id TEXT REFERENCES customers(id), supplier_id TEXT REFERENCES suppliers(id),
   category_id TEXT REFERENCES expense_categories(id),
   amount INTEGER NOT NULL CHECK (amount > 0),
-  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay')), bank_reference TEXT,
+  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay','none')), bank_reference TEXT,
   description TEXT, status TEXT NOT NULL CHECK (status IN ('posted','reversed')),
   paid_at INTEGER NOT NULL, posted_at INTEGER NOT NULL,
-  CHECK ((kind = 'customer_out') = (customer_id IS NOT NULL)),
+  CHECK ((kind IN ('customer_out','note_from','note_to')) = (customer_id IS NOT NULL)),
+  CHECK ((kind IN ('note_from','note_to')) = (method = 'none')),
   CHECK ((kind IN ('supplier_in','supplier_out')) = (supplier_id IS NOT NULL)),
   CHECK ((kind = 'general_in') = (category_id IS NOT NULL))
 ) STRICT;

@@ -188,7 +188,9 @@ Future<void> fieldWork(DesktopDatabase db) async {
   await local.setSetting('device_id', device.id);
   await local.setSetting('device_code', device.deviceCode);
   await local.setSetting('representative_code', 'R1');
-  final field = FieldBook(local, sign: (_) async => List.filled(64, 1));
+  final field = FieldBook(local,
+      sign: (_) async => List.filled(64, 1),
+      locate: () async => (latitude: 30.0444, longitude: 31.2357, accuracy: 8.0, at: DateTime.now().millisecondsSinceEpoch, mock: false));
   await field.applySnapshot(
       jsonDecode(jsonEncode(await FieldSnapshot(db).forRepresentative(repId))) as Map<String, Object?>);
   final goods = await field.products();

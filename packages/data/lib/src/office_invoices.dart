@@ -412,7 +412,7 @@ GROUP BY i.product_id, i.unit_id, i.unit_factor, i.unit_price ORDER BY place''',
           ..where((t) =>
               t.sourceType.equals('invoice') & t.sourceId.equals(invoiceId) & t.type.equals('collection')))
         .get();
-    final customerId = row.readTable(db.salesInvoices).customerId;
+    final invoice = row.readTable(db.salesInvoices), customerId = invoice.customerId;
     // Entries are only ever added, so what came before this invoice is what has an earlier row.
     final earlier = (await db.customSelect(
             'SELECT ifnull(sum(amount), 0) AS n FROM customer_account_transactions WHERE customer_id = ?1 '
@@ -420,8 +420,8 @@ GROUP BY i.product_id, i.unit_id, i.unit_factor, i.unit_price ORDER BY place''',
             variables: [Variable<String>(customerId), Variable<String>(invoiceId)]).getSingle())
         .read<int>('n');
     return (
-      invoice: row.readTable(db.salesInvoices),
-      before: earlier,
+      invoice: invoice,
+      before: earlier - await owedForGoods(customerId, before: invoice.postedAt ?? invoice.issuedAt),
       customer: row.readTable(db.customers),
       address: row.readTableOrNull(db.customerAddresses)?.address,
       representative: row.readTableOrNull(db.users)?.displayName,

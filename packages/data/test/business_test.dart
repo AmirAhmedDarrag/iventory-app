@@ -234,7 +234,9 @@ void main() {
     await customers.setOpeningBalance(accountant, first, 15000);
     await expectLater(customers.setOpeningBalance(accountant, first, 1), fails(RecordError.duplicate));
     final list = await customers.list(search: 'النور');
-    expect((list.single.customer.code, list.single.balance, list.single.address), ('CUS-000001', 15000, 'طنطا'));
+    expect((list.single.customer.code, list.single.balance, list.single.address), (list.single.customer.code, 15000, 'طنطا'));
+    // Whom goods were bought from is a customer, numbered before them.
+    expect(list.single.customer.code, 'CUS-000002');
     expect((await customers.statement(first)).single.type, 'opening');
   });
 

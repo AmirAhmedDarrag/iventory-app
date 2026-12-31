@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
+import 'package:khazanti_rep/src/place.dart';
 import 'package:khazanti_rep/src/rep_controller.dart';
 import 'package:khazanti_server/khazanti_server.dart';
 
@@ -101,7 +102,7 @@ void main() {
     final db = RepresentativeDatabase(NativeDatabase.memory());
     final secrets = MemorySecrets();
     final phone = RepController(
-        database: db, secrets: secrets, discover: () async => [], hasher: hasher, retryDelays: const []);
+        database: db, secrets: secrets, discover: () async => [], hasher: hasher, retryDelays: const [], place: FixedPlace());
     open.add((phone, db, secrets));
     await phone.pair(server.createPairingOffer(boss, rep, ['127.0.0.1']), platform: 'android', deviceName: 'P$n');
     final device = (await devices.all()).firstWhere((d) => d.representative?.id == rep);
@@ -221,7 +222,9 @@ void main() {
       expect((await report(ReportKind.bestSellers)).rows.single[1], 14);
       final mine = (await report(ReportKind.representatives)).rows.single;
       expect([mine[2], mine[3], mine[5]], [14000, 11500, 700]);
-      expect((await report(ReportKind.customers)).rows.single[4], 2500);
+      // Who the goods were bought from has an account like any other.
+      final accounts = (await report(ReportKind.customers)).rows;
+      expect({for (final r in accounts) r.contains('المورد') ? 'maker' : 'shop': r[4]}, {'shop': 2500, 'maker': -500 * 500});
       expect((await report(ReportKind.sync)).rows.single[5], 4);
       for (final kind in ReportKind.values) {
         await report(kind);

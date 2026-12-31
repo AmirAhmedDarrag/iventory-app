@@ -263,7 +263,7 @@ class TakerPage extends ConsumerWidget {
                   context,
                   MaterialPageRoute<void>(
                       builder: (_) => StatementPage(
-                          id: taker.id, name: taker.party, phone: d.customer?.customer.phone, supplier: false))),
+                          id: taker.id, name: taker.party, phone: d.customer?.customer.phone))),
               icon: const Icon(Icons.receipt_long_outlined),
               label: Text(s.statement)),
         ],
@@ -408,7 +408,7 @@ class _ValuationState extends ConsumerState<ValuationScreen> {
                 empty: EmptyState(icon: Icons.move_to_inbox_outlined, message: s.neverBought),
                 columns: [
                   Col.text(s.date, (l) => formatTime(context, l.at), width: 170, sortBy: (l) => l.at),
-                  Col.text(s.supplier, (l) => l.party, width: 160, flex: 2),
+                  Col.text(s.customerWord, (l) => l.party, width: 160, flex: 2),
                   Col.text(s.number, (l) => code(l.number), width: 140, muted: true),
                   Col.text(s.quantity, (l) => '${l.change} ${product.unit}', width: 110, numeric: true),
                   Col.text(s.unitCost, (l) => money(_each(l.value, l.change)),

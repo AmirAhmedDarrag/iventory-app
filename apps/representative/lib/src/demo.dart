@@ -8,6 +8,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 import 'package:path/path.dart' as p;
 
+import 'place.dart';
 import 'rep_controller.dart';
 import 'secrets.dart';
 
@@ -63,6 +64,8 @@ class Demo {
         database: phone,
         secrets: secrets,
         hasher: _hasher,
+        // Invented like the rest: the demo does not ask where the phone is.
+        place: FixedPlace(),
         desktop: _Office(office, devices, device.id,
             Inbox(office, audit, Inventory(office, audit, Catalog(office, audit)), attachments: Directory(p.join(photos.path, 'office')))));
     await controller.signIn(_username, _password);

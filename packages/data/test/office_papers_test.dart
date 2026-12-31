@@ -21,7 +21,7 @@ void main() {
   Future<int> held(String product, [Bucket bucket = Bucket.sellable]) async =>
       (await inventory.availableIn(warehouse, bucket))[product] ?? 0;
   Future<int> cash() => finance.balance(Finance.mainBoxId);
-  Future<int> owed() async => (await inventory.supplierBalances())[supplier]!;
+  Future<int> owed() => inventory.owedForGoods(supplier);
   Future<int> owes() => finance.customerBalance(shop);
   PaperLineInput line(String unit, int quantity, int price,
           {int discount = 0, Bucket condition = Bucket.sellable, String? batch, String? expiry}) =>
@@ -254,7 +254,7 @@ void main() {
         warehouseId: warehouse, supplierId: supplier, lines: [line(teaPiece, 3, 500, condition: Bucket.damaged)]);
     expect(await held(tea, Bucket.damaged), 0);
 
-    final account = await finance.supplierStatement(supplier);
+    final account = await finance.customerStatement(supplier);
     expect(-account.balance, await owed());
     expect(account.lines.map((l) => (l.entry, l.debit, l.credit)), [
       (StatementEntry.receipt, 0, 120000),

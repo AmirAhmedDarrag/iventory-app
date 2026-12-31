@@ -70,6 +70,8 @@
 	<string>لإرفاق صور المصروفات والمرتجعات. To attach expense and return photos.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>لمسح الرموز وتصوير الإيصالات. To scan codes and photograph receipts.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>لتسجيل مكان كل عملية وقت تسجيلها فقط. To record where each operation was made, only while recording it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>للاتصال بجهاز المخزن على شبكة الواي فاي. To reach the warehouse computer on your Wi-Fi.</string>
 	<key>NSBonjourServices</key>

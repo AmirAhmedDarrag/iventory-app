@@ -42,6 +42,7 @@ class _CustomerFormState extends _FieldForm<CustomerForm> {
     final s = Strings.of(context);
     return FormScreen(
       title: s.newCustomer,
+      place: widget.controller.place,
       onSave: () => widget.controller.field
           .requestCustomer(name: _name.text, phone: _phone.text, address: _address.text),
       children: (_, _) => [
@@ -72,6 +73,7 @@ class _CollectFormState extends _FieldForm<CollectForm> {
     final balance = widget.customer.balance;
     return FormScreen(
       title: s.collect,
+      place: widget.controller.place,
       subtitle: widget.customer.customer.name,
       onSave: () => widget.controller.field.collect(
           customerId: widget.customer.customer.id,
@@ -121,6 +123,7 @@ class _ExpenseFormState extends _FieldForm<ExpenseForm> {
     final s = Strings.of(context);
     return FormScreen(
       title: s.newExpense,
+      place: widget.controller.place,
       onSave: () async {
         if (_category == null) throw const FieldException(FieldError.required);
         return widget.controller.field.addExpense(
@@ -157,6 +160,7 @@ class _CheckOutState extends _FieldForm<CheckOutForm> {
     final s = Strings.of(context);
     return FormScreen(
       title: s.checkOut,
+      place: widget.controller.place,
       onSave: () => widget.controller.field.checkOut(widget.visitId,
           outcome: _outcome, reason: _reason.text, note: _note.text, photos: _photos),
       children: (_, setForm) => [
@@ -242,6 +246,7 @@ class _ReturnFormState extends _FieldForm<ReturnForm> {
     final s = Strings.of(context);
     return FormScreen(
       title: s.returnGoods,
+      place: widget.controller.place,
       unsaved: _lines.isNotEmpty,
       onSave: () {
         // A line typed but not added still counts.
@@ -320,6 +325,7 @@ class _ConfirmLoadState extends _FieldForm<ConfirmLoadForm> {
     final items = (jsonDecode(widget.load.itemsJson) as List).cast<Map<String, Object?>>();
     return FormScreen(
       title: s.confirmLoad,
+      place: widget.controller.place,
       subtitle: ltr(widget.load.number),
       saveLabel: s.confirm,
       onSave: () => widget.controller.field.confirmLoad(widget.load.id, note: _note.text),
@@ -359,6 +365,7 @@ class _SettlementFormState extends _FieldForm<SettlementForm> {
         final (lines, expected) = data;
         return FormScreen(
           title: s.sendSettlement,
+          place: widget.controller.place,
           saveLabel: s.confirm,
           onSave: () {
             // An empty field is a question not answered, not a zero.

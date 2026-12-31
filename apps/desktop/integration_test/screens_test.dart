@@ -188,7 +188,9 @@ void main() {
     ]) {
       await local.setSetting(key, value);
     }
-    final phone = FieldBook(local, sign: (_) async => List.filled(64, 1));
+    final phone = FieldBook(local,
+      sign: (_) async => List.filled(64, 1),
+      locate: () async => (latitude: 30.0444, longitude: 31.2357, accuracy: 8.0, at: DateTime.now().millisecondsSinceEpoch, mock: false));
     await phone.applySnapshot(
         jsonDecode(jsonEncode(await FieldSnapshot(services.database).forRepresentative(rep))) as Map<String, Object?>);
     final units = {for (final p in await phone.products()) p.id: p.units.firstWhere((u) => u.factor == 1).id};
@@ -249,7 +251,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$look ${place.name}');
       }
     }
-    tester.view.reset();
+    tester.view.physicalSize = size;
     container.read(themeModeProvider.notifier).set(ThemeMode.light);
 
     // Everyone's pages open for them, and a page that is not theirs does not.
@@ -298,13 +300,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // A sale from the office itself, part of it paid.
-    Future<void> choose(String label, String option) async {
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(label)).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(option).last);
-      await tester.pumpAndSettle();
-    }
-
     Future<void> type(String label, String text) async {
       // A press first: the picker took the keyboard from the field last typed in.
       await tester.tap(find.widgetWithText(TextField, label));
@@ -384,7 +379,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final (key, title) in [
       (LogicalKeyboardKey.f4, s.customerIn),
-      (LogicalKeyboardKey.f6, s.supplierOut),
+      (LogicalKeyboardKey.f6, s.customerOut),
       (LogicalKeyboardKey.f7, s.receiptVoucher),
       (LogicalKeyboardKey.f8, s.paymentVoucher),
     ]) {
@@ -431,7 +426,7 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -900));
     await shot('sale-phone-end');
     expect(tester.takeException(), isNull);
-    tester.view.reset();
+    tester.view.physicalSize = size;
     await tester.pumpAndSettle();
     // Put aside as it is; closing the program then says so, and can be thought better of.
     await tester.sendKeyEvent(LogicalKeyboardKey.f7);
@@ -790,8 +785,8 @@ void main() {
     for (final (name, label) in [
       ('customer-in', s.customerIn),
       ('customer-out', s.customerOut),
-      ('supplier-in', s.supplierIn),
-      ('supplier-out', s.supplierOut),
+      ('note-from', s.noteFrom),
+      ('note-to', s.noteTo),
       ('general-in', s.receiptVoucher),
       ('general-out', s.paymentVoucher),
     ]) {
@@ -898,30 +893,73 @@ void main() {
     await tester.pumpAndSettle();
     await shot('statement-supplier');
 
-    // The supplier buys too, and a customer turns out to be a supplier.
-    places.open(DeskPlace.customers);
-    await waitFor(find.text(s.suppliers));
-    await tester.tap(find.text(s.suppliers));
-    await waitFor(find.text('المورد'));
-    await tester.tap(find.text('المورد'));
-    await waitFor(find.text(s.asCustomerQuestion));
-    await tester.tap(find.byType(CheckboxListTile));
+    // A note from their own statement: the account moves, and no money.
+    final maker = (await services.customers.list(search: 'المورد')).single;
+    final box = (await services.finance.boxes()).fold(0, (sum, b) => sum + b.balance);
+    await tester.tap(find.text(s.noteFrom));
+    await waitFor(find.text(s.noteFromHint));
+    await tester.enterText(find.widgetWithText(TextField, s.amountWord), '10');
+    await tester.enterText(find.widgetWithText(TextField, s.noteReason), 'فرق سعر');
     await tester.pumpAndSettle();
-    await shot('supplier-edit');
+    expect(find.text(balanceText(s, maker.balance + 1000)), findsOneWidget);
+    await shot('note-entry');
     await tester.tap(find.widgetWithText(FilledButton, s.save));
-    await waitFor(find.text(s.alsoCustomer));
-    await shot('suppliers');
-    await tester.tap(find.text(s.navCustomers).last);
-    await waitFor(find.text(s.alsoSupplier));
-    await shot('customers-both');
+    await waitFor(find.text(s.noteFrom).at(1));
+    await tester.pumpAndSettle();
+    await shot('statement-note');
+    expect((await services.customers.list(search: 'المورد')).single.balance, maker.balance + 1000);
+    expect((await services.finance.boxes()).fold(0, (sum, b) => sum + b.balance), box);
+    places.open(DeskPlace.finance);
+    await waitFor(find.text(s.vouchers));
+    await tester.tap(find.text(s.vouchers));
+    await waitFor(find.textContaining('NOT-'));
+    await tester.tap(find.textContaining('NOT-').first);
+    await waitFor(find.text(s.noteNo));
+    await shot('note-paper');
+    await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
+
+    // One list, and one who was written down twice.
+    await services.customers.save(owner, const CustomerInput(name: 'المورّد', phone: '01099999999'));
+    places.open(DeskPlace.customers);
+    await waitFor(find.text(s.twinsReview));
+    await tester.pumpAndSettle();
+    await shot('customers-twins');
+    await tester.tap(find.text(s.twinsReview));
+    await waitFor(find.text(s.twinsOther));
+    await tester.pumpAndSettle();
+    await shot('twins');
+    await tester.tap(find.widgetWithText(OutlinedButton, s.joinWord));
+    await waitFor(find.text(s.joinQuestion('المورد', 'المورّد')));
+    await shot('twins-ask');
+    await tester.tap(find.widgetWithText(FilledButton, s.joinWord).last);
+    await waitFor(find.text(s.twinsNone));
+    await tester.tap(find.text(s.close));
+    await tester.pumpAndSettle();
+    expect(find.text(s.twinsReview), findsNothing);
+    final joined = (await services.customers.list(search: 'المورد')).single;
+    expect((joined.customer.id, joined.customer.phone, joined.balance), (maker.customer.id, '01099999999', maker.balance + 1000));
+    // What stood before the system: how much, and whose it is.
+    final line = tester.getCenter(find.text('المورد')).dy;
+    final menus = find.byTooltip(s.more);
+    await tester.tap(menus.at([for (var i = 0; i < menus.evaluate().length; i++) i]
+        .firstWhere((i) => (tester.getCenter(menus.at(i)).dy - line).abs() < 10)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.openingBalance));
+    await waitFor(find.text(s.openingOwed));
+    await tester.tap(find.text(s.openingOwed));
+    await tester.enterText(find.widgetWithText(TextField, s.openingBalance), '25');
+    await tester.pumpAndSettle();
+    await shot('opening');
+    await tester.tap(find.widgetWithText(FilledButton, s.save));
+    await tester.pumpAndSettle();
+    expect((await services.customers.list(search: 'المورد')).single.balance, maker.balance + 1000 - 2500);
     await tester.tap(find.text('بقالة النور'));
-    await waitFor(find.text(s.asSupplierQuestion));
-    await choose(s.asSupplierNo, s.asSupplierYes);
+    await waitFor(find.text(s.editCustomer));
     await shot('customer-edit');
     await tester.tap(find.widgetWithText(FilledButton, s.save));
     await tester.pumpAndSettle();
     await waitFor(find.text('بقالة النور'));
-    expect(await services.inventory.suppliers(), hasLength(2));
 
     Future<void> remove(String name) async {
       // The menu on the same line as the name.
@@ -1017,6 +1055,17 @@ void main() {
     await waitFor(find.text(s.clashHint));
     await tester.pumpAndSettle();
     await shot('approvals-entries');
+    // What a representative sent says where they were, and opens it on the map.
+    await tester.scrollUntilVisible(find.text(s.openInMap), 300, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await shot('approvals-place');
+    await tester.tap(find.text(s.navIncoming));
+    await waitFor(find.byTooltip(s.openInMap));
+    await tester.pumpAndSettle();
+    await shot('incoming-place');
+    await tester.tap(find.text(s.tabPending));
+    await waitFor(find.text(s.clashHint));
+    await tester.pumpAndSettle();
     expect(find.text(s.carryOutAnyway), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, s.approve).first);
     await tester.pumpAndSettle();

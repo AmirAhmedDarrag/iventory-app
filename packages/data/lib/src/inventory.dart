@@ -3,6 +3,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 
 import 'accounts.dart';
 import 'catalog.dart';
+import 'customers.dart';
 import 'desktop_database.dart';
 import 'parties.dart';
 import 'records.dart';
@@ -49,9 +50,6 @@ typedef ReceiptDetail = ({
   int at,
   List<({ReceiptLine line, String product, String unit})> lines,
 });
-
-/// [customer]: they are a customer as well. [balance] is what is owed to them.
-typedef SupplierSummary = ({Supplier supplier, bool customer, int balance});
 typedef CountExpected = ({String productId, String batchId, int quantity});
 
 /// [held] is what the books say now, which may have moved since the count was
@@ -184,7 +182,8 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
     await log(actor, archived ? 'warehouse.archived' : 'warehouse.restored', 'warehouse', id);
   }
 
-  /// Adds a supplier, or changes the one with [id].
+  /// Adds someone to buy from, a customer like everyone else, or changes the
+  /// one with [id].
   Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
       change(actor, Permission.purchasesManage, () async {
         final old = id;
@@ -193,7 +192,6 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
               name: Value(Repository.need(name, 'name')),
               phone: Value(Repository.optional(phone)),
               updatedAt: Value(now)));
-          // The same shop, where they are a customer too.
           await (db.update(db.customers)..where((c) => c.id.equals(old))).write(CustomersCompanion(
               name: Value(Repository.need(name, 'name')),
               phone: Value(Repository.optional(phone)),
@@ -207,7 +205,11 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
             name: Repository.need(name, 'name'),
             phone: Value(Repository.optional(phone)),
             updatedAt: now));
-        await log(actor, 'supplier.created', 'supplier', fresh);
+        if (name.trim() == openingStockSupplier) {
+          await log(actor, 'supplier.created', 'supplier', fresh);
+        } else {
+          await asCustomer(actor, fresh);
+        }
         return fresh;
       });
 
@@ -216,55 +218,73 @@ SELECT EXISTS (SELECT 1 FROM warehouse_stock WHERE warehouse_id = ?1 AND physica
         ..orderBy([(x) => OrderingTerm.asc(x.name)]))
       .get();
 
-  /// [suppliers] for a list, found by name or phone.
-  Future<List<SupplierSummary>> supplierList({String search = '', bool includeArchived = false}) async {
-    final like = '%${search.trim()}%';
-    final customers = db.selectOnly(db.customers)
-      ..addColumns([db.customers.id])
-      ..where(db.customers.status.isNotValue('archived'));
-    final both = {for (final r in await customers.get()) r.read(db.customers.id)};
-    final balances = await supplierBalances();
-    return [
-      for (final x in await (db.select(db.suppliers)
-            ..where((x) =>
-                (x.name.like(like) | x.phone.like(like)) &
-                (includeArchived ? const Constant(true) : x.archivedAt.isNull()))
-            ..orderBy([(x) => OrderingTerm.asc(x.name)]))
-          .get())
-        (supplier: x, customer: both.contains(x.id), balance: balances[x.id] ?? 0)
-    ];
-  }
-
   /// Makes a customer a supplier too, so goods can be received from them.
   Future<void> addCustomerAsSupplier(Actor actor, String customerId) =>
       change(actor, Permission.purchasesManage, () => asSupplier(actor, customerId));
 
-  /// Says that a customer and a supplier entered separately are one and the
-  /// same: the supplier's receipts become the customer's, whose name is kept.
+  /// Says that two entered separately are one and the same: the goods received
+  /// from [supplierId] and what was paid for them become the customer's, whose
+  /// name is kept. See [CustomerBook.twins] for which of two that can be.
   Future<void> joinSupplier(Actor actor, {required String customerId, required String supplierId}) =>
       change(actor, Permission.purchasesManage, () async {
         if (customerId == supplierId) return;
-        final taken =
-            await (db.select(db.suppliers)..where((x) => x.id.equals(customerId))).getSingleOrNull();
-        final other =
-            await (db.select(db.customers)..where((c) => c.id.equals(supplierId))).getSingleOrNull();
-        if (taken != null || other != null) throw const RecordException(RecordError.inUse, 'supplier');
-        await asSupplier(actor, customerId);
-        await (db.update(db.stockAccounts)..where((a) => a.supplierId.equals(supplierId)))
-            .write(StockAccountsCompanion(supplierId: Value(customerId)));
-        await (db.update(db.vouchers)..where((v) => v.supplierId.equals(supplierId)))
-            .write(VouchersCompanion(supplierId: Value(customerId)));
-        await (db.update(db.purchasePapers)..where((p) => p.supplierId.equals(supplierId)))
-            .write(PurchasePapersCompanion(supplierId: Value(customerId)));
-        final was = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingle();
+        final can = await CustomerBook(db, audit, clock: clock).twins(customerId, supplierId);
+        if (can?.gone.id != supplierId) throw const RecordException(RecordError.inUse, 'supplier');
+        final kept = can!.kept, gone = can.gone;
+        final was = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingleOrNull();
+        if (was != null) {
+          await asSupplier(actor, customerId);
+          final into = await (db.select(db.suppliers)..where((x) => x.id.equals(customerId))).getSingle();
+          // Goods came from one of them at most, or the two could not be joined.
+          final bought = await db.customSelect(
+              'SELECT 1 FROM stock_accounts a JOIN inventory_movements m ON a.id IN (m.from_account_id, m.to_account_id) '
+              'WHERE a.supplier_id = ? LIMIT 1',
+              variables: [Variable.withString(supplierId)]).get();
+          final empty = bought.isEmpty ? supplierId : customerId;
+          await (db.delete(db.stockAccounts)..where((a) => a.supplierId.equals(empty))).go();
+          await (db.update(db.stockAccounts)..where((a) => a.supplierId.equals(supplierId)))
+              .write(StockAccountsCompanion(supplierId: Value(customerId)));
+          await (db.update(db.vouchers)..where((v) => v.supplierId.equals(supplierId)))
+              .write(VouchersCompanion(supplierId: Value(customerId)));
+          await (db.update(db.purchasePapers)..where((p) => p.supplierId.equals(supplierId)))
+              .write(PurchasePapersCompanion(supplierId: Value(customerId)));
+          await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
+              .write(SuppliersCompanion(openingBalance: Value(into.openingBalance + was.openingBalance)));
+          await (db.delete(db.suppliers)..where((x) => x.id.equals(supplierId))).go();
+        }
+        final phones = {
+          for (final p in [kept.phone, kept.phone2, gone.phone, gone.phone2])
+            if (Repository.optional(p) case final phone?) phone
+        }.toList();
+        await (db.update(db.customers)..where((c) => c.id.equals(customerId))).write(CustomersCompanion(
+            phone: Value(phones.firstOrNull), phone2: Value(phones.elementAtOrNull(1)), updatedAt: Value(now)));
         await (db.update(db.suppliers)..where((x) => x.id.equals(customerId)))
-            .write(SuppliersCompanion(openingBalance: Value(was.openingBalance)));
-        await (db.delete(db.suppliers)..where((x) => x.id.equals(supplierId))).go();
-        await log(actor, 'supplier.joined', 'supplier', customerId, {'was': supplierId});
+            .write(SuppliersCompanion(phone: Value(phones.firstOrNull)));
+        await log(actor, 'supplier.joined', 'supplier', customerId, {'was': supplierId, 'name': gone.name});
+        final address = await (db.select(db.customerAddresses)
+              ..where((a) => a.customerId.equals(customerId) & a.isPrimary.equals(1)))
+            .getSingleOrNull();
+        if (address == null) {
+          await (db.update(db.customerAddresses)..where((a) => a.customerId.equals(supplierId)))
+              .write(CustomerAddressesCompanion(customerId: Value(customerId)));
+        }
+        // A representative's phone may still name them: then only off the lists.
+        final left = await phonesOut() ||
+            !await deleteUnused(() async {
+              await (db.delete(db.customerAddresses)..where((a) => a.customerId.equals(supplierId))).go();
+              await (db.delete(db.customerPrices)..where((p) => p.customerId.equals(supplierId))).go();
+              await (db.delete(db.routeCustomers)..where((r) => r.customerId.equals(supplierId))).go();
+              await (db.delete(db.stockAccounts)..where((a) => a.customerId.equals(supplierId))).go();
+              await (db.delete(db.customers)..where((c) => c.id.equals(supplierId))).go();
+            });
+        if (left) {
+          await (db.update(db.customers)..where((c) => c.id.equals(supplierId)))
+              .write(CustomersCompanion(status: const Value('archived'), updatedAt: Value(now)));
+        }
       });
 
-  /// Deletes a supplier nothing was received from; otherwise archives them.
-  /// Where they are a customer too, that stays.
+  /// What a phone of an earlier version asked for: they leave the suppliers, and
+  /// stay among the customers.
   Future<Removal> removeSupplier(Actor actor, String id) =>
       change(actor, Permission.purchasesManage, () async {
         final x = await (db.select(db.suppliers)..where((x) => x.id.equals(id))).getSingle();

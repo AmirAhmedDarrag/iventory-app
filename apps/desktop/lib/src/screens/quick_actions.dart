@@ -20,7 +20,7 @@ enum QuickAction {
   saleReturn(Icons.assignment_return_outlined, LogicalKeyboardKey.f9, Permission.salesManage),
   purchaseReturn(Icons.outbox_outlined, LogicalKeyboardKey.f11, Permission.purchasesManage),
   customerIn(Icons.south_west, LogicalKeyboardKey.f4, Permission.financeManage),
-  supplierOut(Icons.north_east, LogicalKeyboardKey.f6, Permission.financeManage),
+  customerOut(Icons.north_east, LogicalKeyboardKey.f6, Permission.financeManage),
   generalIn(Icons.add_card, LogicalKeyboardKey.f7, Permission.financeManage),
   generalOut(Icons.receipt_outlined, LogicalKeyboardKey.f8, Permission.financeManage);
 
@@ -35,7 +35,7 @@ enum QuickAction {
         saleReturn => s.saleReturnWord,
         purchaseReturn => s.purchaseReturnWord,
         customerIn => s.customerIn,
-        supplierOut => s.supplierOut,
+        customerOut => s.customerOut,
         generalIn => s.receiptVoucher,
         generalOut => s.paymentVoucher,
       };
@@ -46,7 +46,7 @@ enum QuickAction {
         saleReturn => openPaper(context, ref, PaperKind.saleReturn),
         purchaseReturn => openPaper(context, ref, PaperKind.purchaseReturn),
         customerIn => moneyForm(context, ref, MoneyKind.customerIn),
-        supplierOut => moneyForm(context, ref, MoneyKind.supplierOut),
+        customerOut => moneyForm(context, ref, MoneyKind.customerOut),
         generalIn => moneyForm(context, ref, MoneyKind.generalIn),
         generalOut => moneyForm(context, ref, MoneyKind.generalOut),
       };
@@ -106,14 +106,14 @@ class NewButton extends ConsumerWidget {
   }
 }
 
-/// A customer, a supplier or a product, found from one field.
-typedef Found = ({String id, String name, String kind, String? phone, List<String> codes, String trailing, bool supplier, bool product});
+/// A customer or a product, found from one field.
+typedef Found = ({String id, String name, String kind, String? phone, List<String> codes, String trailing, bool product});
 
 Future<List<Found>> loadFound(WidgetRef ref, Strings s) async {
   final services = ref.services;
   final mayMove = DeskPlace.movement.openTo(ref.actor);
   return [
-    if (ref.may(Permission.customersView))
+    if (ref.may(Permission.customersView) || ref.may(Permission.purchasesView))
     for (final c in await services.customers.list())
       (
         id: c.customer.id,
@@ -122,19 +122,6 @@ Future<List<Found>> loadFound(WidgetRef ref, Strings s) async {
         phone: c.customer.phone,
         codes: [c.customer.code, c.customer.phone ?? ''],
         trailing: s.statementOf,
-        supplier: false,
-        product: false
-      ),
-    if (ref.may(Permission.purchasesView))
-    for (final x in await services.inventory.supplierList())
-      (
-        id: x.supplier.id,
-        name: x.supplier.name,
-        kind: s.supplier,
-        phone: x.supplier.phone,
-        codes: [x.supplier.phone ?? ''],
-        trailing: s.statementOf,
-        supplier: true,
         product: false
       ),
     if (mayMove)
@@ -146,8 +133,7 @@ Future<List<Found>> loadFound(WidgetRef ref, Strings s) async {
           phone: null,
           codes: [p.product.sku, for (final u in p.units) if (u.unit.barcode != null) u.unit.barcode!],
           trailing: s.navMovement,
-          supplier: false,
-          product: true
+            product: true
         ),
   ];
 }
@@ -165,7 +151,7 @@ class FindAnything extends StatelessWidget {
       MaterialPageRoute<void>(
           builder: (_) => f.product
               ? MovementScreen(productId: f.id)
-              : StatementPage(id: f.id, name: f.name, phone: f.phone, supplier: f.supplier)));
+              : StatementPage(id: f.id, name: f.name, phone: f.phone)));
 
   @override
   Widget build(BuildContext context) {

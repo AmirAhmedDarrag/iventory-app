@@ -6,7 +6,25 @@ import 'finance.dart';
 import 'parties.dart';
 
 /// What moved an account.
-enum StatementEntry { opening, invoice, collection, returned, paidOut, receipt, sentBack, supplierPaid, supplierRefund, other }
+enum StatementEntry {
+  opening,
+  invoice,
+  collection,
+  returned,
+  paidOut,
+  receipt,
+  sentBack,
+  supplierPaid,
+  supplierRefund,
+  noteFrom,
+  noteTo,
+  other,
+
+  /// All that was sold to them, or bought from them, in one figure: for who may
+  /// not see the papers.
+  soldSide,
+  boughtSide,
+}
 
 /// One product of an invoice, a return or a receipt. [quantity] and [price] are
 /// in [unit]; [total] is after [discount] and tax.
@@ -25,7 +43,7 @@ typedef StatementLine = ({
   List<StatementItem> items,
 });
 
-/// The account of one customer or supplier over a period. Balances are what
+/// The account of one customer over a period. Balances are what
 /// they owe, less than zero when it is owed to them. [before] is the balance the
 /// period began with.
 typedef Statement = ({int before, List<StatementLine> lines, int debit, int credit, int balance});
@@ -35,7 +53,32 @@ typedef _Raw = ({int at, StatementEntry entry, String number, int debit, int cre
 /// Papers that were reversed are left out with their reversal, so a corrected
 /// invoice is seen once, as it is now, on its own day.
 extension Statements on Finance {
-  Future<Statement> customerStatement(String customerId, {DateTime? from, DateTime? to}) async {
+  /// Everything between us and a customer: what they took and paid, and what
+  /// was bought from them. Whoever may not see one side ([sales], [purchases])
+  /// has its sum in place of its papers.
+  Future<Statement> customerStatement(String customerId,
+      {DateTime? from, DateTime? to, bool sales = true, bool purchases = true}) async {
+    final sold = await _sold(customerId), bought = await _bought(customerId);
+    List<_Raw> sum(List<_Raw> side, StatementEntry entry) {
+      final net = side.fold(0, (sum, x) => sum + x.debit - x.credit);
+      return [
+        if (net != 0) (at: 0, entry: entry, number: '', debit: max(net, 0), credit: max(-net, 0), items: const [])
+      ];
+    }
+
+    final raw = [
+      ...sales ? sold : sum(sold, StatementEntry.soldSide),
+      ...purchases ? bought : sum(bought, StatementEntry.boughtSide),
+    ];
+    // What stood before the system is one figure, whichever side it was entered on.
+    final openings = [for (final x in raw) if (x.entry == StatementEntry.opening) x];
+    return _statement([
+      ...sum(openings, StatementEntry.opening),
+      for (final x in raw) if (x.entry != StatementEntry.opening) x,
+    ], from, to);
+  }
+
+  Future<List<_Raw>> _sold(String customerId) async {
     final rows = await db.customSelect('''
 WITH t AS (
   SELECT CASE source_type WHEN 'opening_change' THEN 'opening' ELSE source_type END AS source,
@@ -43,7 +86,7 @@ WITH t AS (
     sum(max(amount, 0)) AS debit, -sum(min(amount, 0)) AS credit, sum(amount) AS net,
     max(type = 'reversal') AS undone, min(posted_at) AS posted
   FROM customer_account_transactions WHERE customer_id = ?1 GROUP BY 1, 2)
-SELECT t.*, coalesce(v.number, c.number, r.number, w.number, '') AS number,
+SELECT t.*, w.kind, coalesce(v.number, c.number, r.number, w.number, '') AS number,
   coalesce(v.issued_at, c.collected_at, r.returned_at, w.paid_at, t.posted) AS at
 FROM t
 LEFT JOIN sales_invoices v ON t.source = 'invoice' AND v.id = t.source_id
@@ -69,7 +112,7 @@ JOIN units n ON n.id = x.unit_id WHERE r.customer_id = ?1 AND x.line_no IS NOT N
 ORDER BY paper, line''', variables: [Variable.withString(customerId)]).get()) {
       (items[r.read<String>('paper')] ??= []).add(_item(r));
     }
-    return _statement([
+    return [
       for (final r in rows)
         (
           at: r.read<int>('at'),
@@ -78,7 +121,11 @@ ORDER BY paper, line''', variables: [Variable.withString(customerId)]).get()) {
             'invoice' => StatementEntry.invoice,
             'collection' => StatementEntry.collection,
             'return' => StatementEntry.returned,
-            'voucher' => StatementEntry.paidOut,
+            'voucher' => switch (r.read<String?>('kind')) {
+                'note_from' => StatementEntry.noteFrom,
+                'note_to' => StatementEntry.noteTo,
+                _ => StatementEntry.paidOut,
+              },
             _ => StatementEntry.other,
           },
           number: r.read<String>('number'),
@@ -87,11 +134,12 @@ ORDER BY paper, line''', variables: [Variable.withString(customerId)]).get()) {
           credit: r.read<String>('source') == 'opening' ? max(-r.read<int>('net'), 0) : r.read<int>('credit'),
           items: items[r.read<String>('source_id')] ?? const [],
         )
-    ], from, to);
+    ];
   }
 
-  Future<Statement> supplierStatement(String supplierId, {DateTime? from, DateTime? to}) async {
-    final supplier = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingle();
+  Future<List<_Raw>> _bought(String supplierId) async {
+    final supplier = await (db.select(db.suppliers)..where((x) => x.id.equals(supplierId))).getSingleOrNull();
+    if (supplier == null) return const [];
     final receipts = <String, _Raw>{};
     for (final r in await db.customSelect('''
 SELECT g.number, g.at, p.name_ar AS product, n.name_ar AS unit, g.qty,
@@ -130,7 +178,7 @@ WHERE b.kind = 'return' AND b.status = 'posted' AND b.supplier_id = ?1 ORDER BY 
           ..where((v) => v.supplierId.equals(supplierId) & v.status.equals('posted')))
         .get();
     final opening = supplier.openingBalance;
-    return _statement([
+    return [
       if (opening != 0)
         // Before everything else, whenever it was entered.
         (
@@ -152,20 +200,20 @@ WHERE b.kind = 'return' AND b.status = 'posted' AND b.supplier_id = ?1 ORDER BY 
           credit: v.kind == VoucherKind.supplierIn.code ? v.amount : 0,
           items: const []
         ),
-    ], from, to);
+    ];
   }
 
-  /// What was paid to suppliers in a period, less what they gave back.
-  Future<int> paidToSuppliers({required DateTime from, required DateTime to}) async {
+  /// What was paid out to customers in a period, for goods or otherwise, less
+  /// what they gave back of it.
+  Future<int> paidToCustomers({required DateTime from, required DateTime to}) async {
     final row = await db.customSelect(
         "SELECT ifnull(sum(CASE kind WHEN 'supplier_in' THEN -amount ELSE amount END), 0) AS n FROM vouchers "
-        "WHERE supplier_id IS NOT NULL AND status = 'posted' AND paid_at >= ?1 AND paid_at < ?2",
+        "WHERE kind IN ('customer_out', 'supplier_in', 'supplier_out') AND status = 'posted' "
+        'AND paid_at >= ?1 AND paid_at < ?2',
         variables: [Variable.withInt(dayStart(from)), Variable.withInt(dayStart(to, 1))]).getSingle();
     return row.read<int>('n');
   }
 }
-
-
 
 /// The first moment of a day, or of one [later] days after.
 int dayStart(DateTime day, [int later = 0]) =>

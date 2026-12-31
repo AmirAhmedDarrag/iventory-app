@@ -3,6 +3,7 @@ package com.khazanti.office
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -44,6 +45,20 @@ class MainActivity : FlutterActivity() {
         // reader, which is where it is printed from.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "khazanti/files")
             .setMethodCallHandler { call, result ->
+                if (call.method == "link") {
+                    val url = call.argument<String>("url")
+                    if (url == null || !url.startsWith("https://")) {
+                        result.error("arguments", null, null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        result.success(true)
+                    } catch (_: ActivityNotFoundException) {
+                        result.success(false)
+                    }
+                    return@setMethodCallHandler
+                }
                 val path = call.argument<String>("path")
                 val type = call.argument<String>("type")
                 if (path == null || type == null) {

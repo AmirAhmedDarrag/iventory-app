@@ -15,11 +15,14 @@ import 'office_invoice.dart';
 import 'other_screens.dart';
 import 'paper_head.dart';
 
-/// The six kinds of money in and out. The first four are with a customer or a
-/// supplier and move their account; the last two are petty cash.
+/// What a voucher is. The first two are money with a customer and move their
+/// account; a note moves the account alone; the general ones are petty cash. The
+/// two of suppliers go with what was bought, and read as the customer's.
 enum MoneyKind {
   customerIn(true),
   customerOut(false),
+  noteFrom(false),
+  noteTo(true),
   supplierIn(true),
   supplierOut(false),
   generalIn(true),
@@ -28,13 +31,22 @@ enum MoneyKind {
   const MoneyKind(this.incoming);
   final bool incoming;
   bool get general => this == generalIn || this == generalOut;
-  bool get supplier => this == supplierIn || this == supplierOut;
+  bool get note => this == noteFrom || this == noteTo;
+  IconData get icon => switch (this) {
+        noteFrom => Icons.note_add_outlined,
+        noteTo => Icons.note_outlined,
+        _ => incoming ? Icons.south_west : Icons.north_east,
+      };
+
+  /// Money coming in is good, going out is not, and a note is neither.
+  Color ink(BuildContext context) =>
+      note ? context.k.muted : incoming ? context.k.good.ink : context.k.bad.ink;
 
   String label(Strings s) => switch (this) {
-        customerIn => s.customerIn,
-        customerOut => s.customerOut,
-        supplierIn => s.supplierIn,
-        supplierOut => s.supplierOut,
+        customerIn || supplierIn => s.customerIn,
+        customerOut || supplierOut => s.customerOut,
+        noteFrom => s.noteFrom,
+        noteTo => s.noteTo,
         generalIn => s.receiptVoucher,
         generalOut => s.paymentVoucher,
       };
@@ -43,6 +55,8 @@ enum MoneyKind {
   VoucherKind? get voucher => switch (this) {
         customerIn || generalOut => null,
         customerOut => VoucherKind.customerOut,
+        noteFrom => VoucherKind.noteFrom,
+        noteTo => VoucherKind.noteTo,
         supplierIn => VoucherKind.supplierIn,
         supplierOut => VoucherKind.supplierOut,
         generalIn => VoucherKind.generalIn,
@@ -58,7 +72,7 @@ typedef VoucherLine = ({
   MoneyKind kind,
   String party,
 
-  /// The customer, the supplier or the item.
+  /// The customer or the item.
   String forId,
   String method,
   String reference,
@@ -78,7 +92,7 @@ class FinanceScreen extends ConsumerStatefulWidget {
 class _FinanceState extends ConsumerState<FinanceScreen> {
   var _round = 0;
 
-  /// Which vouchers are listed: petty cash, those with customers and suppliers, or all.
+  /// Which vouchers are listed: petty cash, those with customers, or all.
   bool? _general;
 
   void _reload() => setState(() => _round++);
@@ -127,9 +141,6 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
 
   Future<List<VoucherLine>> _vouchers() async {
     final customers = {for (final c in await ref.services.customers.list(includeArchived: true)) c.customer.id: c.customer.name};
-    final suppliers = {
-      for (final x in await ref.services.inventory.supplierList(includeArchived: true)) x.supplier.id: x.supplier.name
-    };
     final items = {for (final c in await _finance.categories(includeArchived: true)) c.id: c.nameAr};
     return [
       for (final c in await _finance.collections())
@@ -170,7 +181,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
           at: v.paidAt,
           status: v.status,
           kind: MoneyKind.values.firstWhere((k) => k.voucher?.code == v.kind),
-          party: customers[v.customerId] ?? suppliers[v.supplierId] ?? items[v.categoryId] ?? '',
+          party: customers[v.customerId ?? v.supplierId] ?? items[v.categoryId] ?? '',
           forId: v.customerId ?? v.supplierId ?? v.categoryId!,
           method: v.method,
           reference: v.bankReference ?? '',
@@ -180,8 +191,8 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
     ]..sort((a, b) => b.at.compareTo(a.at));
   }
 
-  /// Everything that moves money, one press away: with customers and suppliers
-  /// on one line, petty cash on the other.
+  /// Everything that moves money, one press away: with customers on one
+  /// line, petty cash on the other.
   Widget _actions(Strings s) {
     if (context.narrow) {
       // One line to slide, so the list keeps the height.
@@ -191,16 +202,15 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
         child: Wrap(spacing: Space.s, children: [
           for (final kind in const [
             MoneyKind.customerIn,
-            MoneyKind.supplierOut,
+            MoneyKind.customerOut,
             MoneyKind.generalIn,
             MoneyKind.generalOut,
-            MoneyKind.supplierIn,
-            MoneyKind.customerOut
+            MoneyKind.noteFrom,
+            MoneyKind.noteTo
           ])
             OutlinedButton.icon(
                 onPressed: () => _money(kind),
-                icon: Icon(kind.incoming ? Icons.south_west : Icons.north_east,
-                    color: kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                icon: Icon(kind.icon, color: kind.ink(context)),
                 label: Text(kind.label(s))),
         ]),
       );
@@ -212,8 +222,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
             for (final kind in kinds)
               OutlinedButton.icon(
                   onPressed: () => _money(kind),
-                  icon: Icon(kind.incoming ? Icons.south_west : Icons.north_east,
-                      color: kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                  icon: Icon(kind.icon, color: kind.ink(context)),
                   label: Text(kind.label(s))),
           ]),
         ]);
@@ -222,7 +231,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Wrap(spacing: Space.xl, runSpacing: Space.m, children: [
-          group(s.partiesMoney, const [MoneyKind.customerIn, MoneyKind.customerOut, MoneyKind.supplierIn, MoneyKind.supplierOut]),
+          group(s.partiesMoney, const [MoneyKind.customerIn, MoneyKind.customerOut, MoneyKind.noteFrom, MoneyKind.noteTo]),
           group(s.generalMoney, const [MoneyKind.generalIn, MoneyKind.generalOut]),
         ]),
       ),
@@ -331,9 +340,7 @@ class _FinanceState extends ConsumerState<FinanceScreen> {
                     Col(
                         s.licType,
                         (context, v) => Row(children: [
-                              Icon(v.kind.incoming ? Icons.south_west : Icons.north_east,
-                                  size: IconSize.small,
-                                  color: v.kind.incoming ? context.k.good.ink : context.k.bad.ink),
+                              Icon(v.kind.icon, size: IconSize.small, color: v.kind.ink(context)),
                               const SizedBox(width: 6),
                               Flexible(child: Text(v.kind.label(s))),
                             ]),
@@ -484,26 +491,16 @@ class _InvoicesState extends ConsumerState<_Invoices> {
   }
 }
 
-/// Takes or pays money. [old] is the voucher being corrected.
+/// Takes or pays money, or writes a note. [old] is the voucher being corrected.
 Future<bool> moneyForm(BuildContext context, WidgetRef ref, MoneyKind kind,
     {VoucherLine? old, String? forId}) async {
   final services = ref.services;
-  final s = Strings.of(context);
   final Map<String, String> choices;
   var balances = const <String, int>{};
   if (kind.general) {
     choices = {
       for (final c in await services.finance.categories(includeArchived: true))
         if (c.archivedAt == null || c.id == old?.forId) c.id: c.nameAr
-    };
-  } else if (kind.supplier) {
-    final known = await services.inventory.supplierList(includeArchived: true);
-    // What they owe, as everywhere else: what is owed to them counts below zero.
-    balances = {for (final x in known) x.supplier.id: -x.balance};
-    choices = {
-      for (final x in await services.inventory.sellers()) x.id: x.other ? '${x.name} · ${s.customerWord}' : x.name,
-      for (final x in known)
-        if (x.supplier.id == old?.forId) x.supplier.id: x.supplier.name,
     };
   } else {
     final known = await services.customers.list(includeArchived: true);
@@ -546,6 +543,13 @@ class _MoneyState extends ConsumerState<_MoneyDialog> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// What the note would do to the balance, which has the one it corrects in it.
+  int _change(String typed) {
+    final sum = parseHundredths(typed.trim()) ?? 0, old = widget.old;
+    final change = sum - (old != null && old.forId == _for ? old.amount : 0);
+    return widget.kind == MoneyKind.noteTo ? -change : change;
   }
 
   Future<void> _save() async {
@@ -594,19 +598,21 @@ class _MoneyState extends ConsumerState<_MoneyDialog> {
         if (old != null && old.office) Text(s.replaceHint, style: TextStyle(color: context.k.muted)),
         if (widget.choices.isNotEmpty || !kind.general)
           Choice<String>(
-              label: kind.general
-                  ? s.generalItem
-                  : kind.supplier
-                      ? s.supplier
-                      : s.customerWord,
+              label: kind.general ? s.generalItem : s.customerWord,
               value: _for,
               options: widget.choices,
               onChanged: (v) => setState(() => _for = v)),
         if (balance != null) FactRow(s.runningBalance, balanceText(s, balance), last: true),
+        if (kind.note) Text(kind == MoneyKind.noteFrom ? s.noteFromHint : s.noteToHint, style: TextStyle(color: context.k.muted)),
         if (kind.general) field(_newItem, s.newGeneralItem),
         // What a representative spent can only be described again.
         if (old == null || old.office) field(_amount, s.amountWord, number: true),
-        if (!kind.general) ...[
+        if (kind.note && balance != null)
+          ValueListenableBuilder(
+              valueListenable: _amount,
+              builder: (context, typed, _) =>
+                  FactRow(s.balanceAfterNote, balanceText(s, balance + _change(typed.text)), last: true)),
+        if (!kind.general && !kind.note) ...[
           Choice<String>(
               label: s.method,
               value: _method,
@@ -614,13 +620,13 @@ class _MoneyState extends ConsumerState<_MoneyDialog> {
               onChanged: (v) => setState(() => _method = v!)),
           if (_method != 'cash') field(_reference, _method == 'wallet' ? s.walletReference : s.bankReference),
         ],
-        if (kind != MoneyKind.customerIn) field(_note, s.note),
+        if (kind != MoneyKind.customerIn) field(_note, kind.note ? s.noteReason : s.note),
       ],
     );
   }
 }
 
-/// A receipt or payment voucher, to be saved as PDF and printed.
+/// A receipt or payment voucher, or a note, to be saved as PDF and printed.
 class _VoucherPaper extends StatefulWidget {
   const _VoucherPaper(this.voucher, {required this.head});
   final VoucherLine voucher;
@@ -662,10 +668,11 @@ class _VoucherPaperState extends State<_VoucherPaper> {
           child: Paper(boundary: _paper, children: [
             PaperHeading(
                 head: widget.head, title: v.kind.label(s)),
-            FactRow(s.voucherNo, code(v.number)),
+            FactRow(v.kind.note ? s.noteNo : s.voucherNo, code(v.number)),
             FactRow(s.date, formatTime(context, v.at)),
             FactRow(
                 switch ((v.kind.general, v.kind.incoming)) {
+                  _ when v.kind.note => s.customerWord,
                   (true, true) => s.receivedForItem,
                   (true, false) => s.paidFor,
                   (false, true) => s.receivedFrom,
@@ -673,9 +680,9 @@ class _VoucherPaperState extends State<_VoucherPaper> {
                 },
                 v.party),
             if (v.reference.isNotEmpty) FactRow(s.method, v.reference),
-            if (v.note.isNotEmpty) FactRow(s.note, v.note),
+            if (v.note.isNotEmpty) FactRow(v.kind.note ? s.noteReason : s.note, v.note),
             FactRow(s.amountWord, money(v.amount), strong: true, last: true),
-            if (v.status == 'reversed') PaperStamp(s.voucherCancelled),
+            if (v.status == 'reversed') PaperStamp(v.kind.note ? s.noteCancelled : s.voucherCancelled),
             const SizedBox(height: 36),
             Text('${s.signature}: ____________________'),
             const SizedBox(height: Space.s),

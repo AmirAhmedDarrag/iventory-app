@@ -14,11 +14,14 @@ Words w(String ar, String en) => (ar: ar, en: en);
 /// One column of the example workbook.
 class ExcelColumn {
   const ExcelColumn(this.key, this.ar, this.en,
-      {this.required = false, this.look = Look.text, this.options = const [], this.hintAr = '', this.hintEn = '', this.width = 16});
+      {this.required = false, this.look = Look.text, this.options = const [], this.hintAr = '', this.hintEn = '', this.width = 16, this.older});
   final String key, ar, en, hintAr, hintEn;
   final bool required;
   final Look look;
   final double width;
+
+  /// What files made for an earlier version call it.
+  final String? older;
 
   /// What may be written: its code, then the words for it.
   final List<(String, String, String)> options;
@@ -60,7 +63,7 @@ enum ExcelSheet {
     ExcelColumn('name', 'اسم المخزن', 'Warehouse name', required: true, width: 24),
     ExcelColumn('address', 'العنوان', 'Address', width: 30),
   ]),
-  suppliers('الموردون', 'Suppliers', 'من تشتري منهم.', 'Whom you buy from.', Permission.purchasesManage, [
+  suppliers('الموردون', 'Suppliers', 'من تشتري منهم. يُسجلون عملاء مثل غيرهم.', 'Whom you buy from; they are recorded as customers.', Permission.purchasesManage, [
     ExcelColumn('name', 'اسم المورد', 'Supplier name', required: true, width: 24),
     ExcelColumn('phone', 'الهاتف', 'Phone'),
   ]),
@@ -89,11 +92,12 @@ enum ExcelSheet {
     ExcelColumn('sale', 'سعر البيع', 'Sale price', look: Look.money, hintAr: 'سعر هذه الوحدة.', hintEn: 'Of this unit.', width: 12),
     ExcelColumn('minimum', 'أقل سعر بيع', 'Minimum price', look: Look.money, width: 14),
   ]),
-  stock('رصيد واستلام بضاعة', 'Stock received', 'رصيد أول المدة، أو بضاعة وصلت من مورد.',
-      'Opening stock, or goods that came from a supplier.', Permission.purchasesManage, [
+  stock('رصيد واستلام بضاعة', 'Stock received', 'رصيد أول المدة، أو بضاعة اشتريتها.',
+      'Opening stock, or goods you bought.', Permission.purchasesManage, [
     _warehouse,
-    ExcelColumn('supplier', 'المورد', 'Supplier',
-        hintAr: 'اتركه فارغًا لرصيد أول المدة. يُضاف المورد إن لم يكن مسجلًا.', hintEn: 'Empty for opening stock. Added when it is new.', width: 20),
+    ExcelColumn('supplier', 'اشتريتها من', 'Bought from',
+        older: 'المورد',
+        hintAr: 'اسم أو كود العميل الذي اشتريت منه. اتركه فارغًا لرصيد أول المدة. يُضاف إن لم يكن مسجلًا.', hintEn: 'The customer you bought from. Empty for opening stock. Added when new.', width: 20),
     _sku,
     _unit,
     _quantity,

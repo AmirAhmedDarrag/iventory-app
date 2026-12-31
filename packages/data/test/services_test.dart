@@ -14,7 +14,7 @@ const hasher = PasswordHasher(memoryKiB: 1024, iterations: 1);
 void _hold((String, SendPort) at) {
   final held = openSqlite(at.$1);
   unlockDatabase(held, 'k');
-  held.execute('PRAGMA user_version = 7');
+  held.execute('PRAGMA user_version = $desktopSchemaVersion');
   held.execute('BEGIN EXCLUSIVE');
   at.$2.send(null);
   sleep(const Duration(milliseconds: 600));
@@ -108,6 +108,57 @@ void main() {
     expect((await db.select(db.permissions).get()).map((p) => p.code).toSet(),
         {for (final p in Permission.values) p.code});
     expect((await Accounts(db, AuditTrail(db), hasher: hasher).signIn('boss', 'correct horse')).actor, isNotNull);
+  });
+
+  test('suppliers of 1.5 become customers with the same account, and every voucher stays', () async {
+    final boss = await owner();
+    // As version 7 left it: vouchers without notes, and suppliers who are no customers.
+    await db.customStatement('DROP TABLE vouchers');
+    await db.customStatement('''
+CREATE TABLE vouchers (
+  id TEXT NOT NULL PRIMARY KEY, number TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('customer_out','supplier_in','supplier_out','general_in')),
+  customer_id TEXT REFERENCES customers(id), supplier_id TEXT REFERENCES suppliers(id),
+  category_id TEXT REFERENCES expense_categories(id), amount INTEGER NOT NULL CHECK (amount > 0),
+  method TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay')), bank_reference TEXT,
+  description TEXT, status TEXT NOT NULL CHECK (status IN ('posted','reversed')),
+  paid_at INTEGER NOT NULL, posted_at INTEGER NOT NULL,
+  CHECK ((kind = 'customer_out') = (customer_id IS NOT NULL)),
+  CHECK ((kind IN ('supplier_in','supplier_out')) = (supplier_id IS NOT NULL)),
+  CHECK ((kind = 'general_in') = (category_id IS NOT NULL))
+) STRICT''');
+    await db.customStatement('CREATE INDEX ix_vouchers_supplier ON vouchers (supplier_id)');
+    final shop = await CustomerBook(db, audit).save(boss, const CustomerInput(name: 'محل'));
+    for (final (id, name, opening, archived) in [
+      ('mill', 'المضرب', 5000, null), ('gone', 'قديم', 0, 9), ('nobody', openingStockSupplier, 0, null), //
+      (shop, 'محل', 700, null),
+    ]) {
+      await db.customStatement(
+          'INSERT INTO suppliers (id, name, phone, opening_balance, archived_at, updated_at) VALUES (?,?,?,?,?,0)',
+          [id, name, '010', opening, archived]);
+    }
+    await db.customStatement("UPDATE customers SET status = 'archived'");
+    await db.customStatement(
+        "INSERT INTO vouchers VALUES ('v1','PAY-1','supplier_out',NULL,'mill',NULL,2000,'cash',NULL,'دفعة','posted',5,6), "
+        "('v2','PAY-2','customer_out',?,NULL,NULL,300,'instapay','77',NULL,'reversed',7,8)",
+        [shop]);
+    final before = await db.customSelect('SELECT * FROM vouchers ORDER BY id').get();
+    await db.customStatement('PRAGMA user_version = 7');
+    await db.close();
+
+    db = await openDesktopDatabase(file, 'machine-key', beforeMigration: () async {});
+    expect((await db.customSelect('SELECT * FROM vouchers ORDER BY id').get()).map((r) => r.data), before.map((r) => r.data));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    final list = await CustomerBook(db, AuditTrail(db)).list(includeArchived: true);
+    expect({for (final c in list) c.customer.name: (c.customer.code, c.customer.status, c.balance)}, {
+      'المضرب': ('CUS-000002', 'active', -3000),
+      'قديم': ('CUS-000003', 'archived', 0),
+      // Off the customers but still a supplier: dealt with, so on the one list.
+      'محل': ('CUS-000001', 'active', -700),
+    });
+    final finance = Finance(db, AuditTrail(db));
+    await finance.voucher(boss, VoucherKind.noteTo, forId: 'mill', amount: 100);
+    expect(await finance.customerBalance('mill'), -3100);
   });
 
   test('only one owner can be created, with a strong enough password', () async {
@@ -259,7 +310,7 @@ void main() {
     final ready = ReceivePort();
     await Isolate.spawn(_hold, (path, ready.sendPort));
     await ready.first;
-    expect(schemaVersionOf(File(path), 'k'), 7);
+    expect(schemaVersionOf(File(path), 'k'), desktopSchemaVersion);
   });
 
   test('a database from a newer version is refused', () async {

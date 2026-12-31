@@ -94,7 +94,7 @@ class _FindPaperState extends ConsumerState<_FindPaper> {
                       : EmptyState(icon: Icons.search_off, message: s.noMatches),
                   columns: [
                     Col.text(s.number, (p) => code(p.number), width: 130),
-                    Col.text(widget.kind.buying ? s.supplier : s.customerWord, (p) => p.party, width: 150, flex: 2),
+                    Col.text(s.customerWord, (p) => p.party, width: 150, flex: 2),
                     Col.text(s.date, (p) => formatTime(context, p.at), width: 150, muted: true),
                     Col.text(s.netWord, (p) => money(p.total), width: 100, numeric: true),
                     Col(s.condition, (_, p) => paperStatus(s, p.status), width: 96, flex: 0),

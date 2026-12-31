@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:khazanti_domain/khazanti_domain.dart';
 
+import 'parties.dart' show openingStockSupplier;
+
 part 'desktop_database.g.dart';
 
-const desktopSchemaVersion = 7;
+const desktopSchemaVersion = 8;
 
 @DriftDatabase(include: {'desktop.drift'})
 class DesktopDatabase extends _$DesktopDatabase {
@@ -79,11 +81,61 @@ CREATE TABLE collections_new (
             await m.createTable(officeEntries);
             await m.createIndex(ixOfficeEntriesState);
           }
+          if (from < 8) await transaction(_oneAccount);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  /// Whoever was only a supplier is a customer from now on, under the same id,
+  /// and vouchers may be notes, which move no money.
+  Future<void> _oneAccount() async {
+    await customStatement('''
+CREATE TABLE vouchers_new (
+  "id" TEXT NOT NULL PRIMARY KEY, "number" TEXT NOT NULL UNIQUE,
+  "kind" TEXT NOT NULL CHECK (kind IN ('customer_out','supplier_in','supplier_out','general_in','note_from','note_to')),
+  "customer_id" TEXT REFERENCES customers(id), "supplier_id" TEXT REFERENCES suppliers(id),
+  "category_id" TEXT REFERENCES expense_categories(id),
+  "amount" INTEGER NOT NULL CHECK (amount > 0),
+  "method" TEXT NOT NULL CHECK (method IN ('cash','bank_transfer','wallet','instapay','none')), "bank_reference" TEXT,
+  "description" TEXT, "status" TEXT NOT NULL CHECK (status IN ('posted','reversed')),
+  "paid_at" INTEGER NOT NULL, "posted_at" INTEGER NOT NULL,
+  CHECK ((kind IN ('customer_out','note_from','note_to')) = (customer_id IS NOT NULL)),
+  CHECK ((kind IN ('note_from','note_to')) = (method = 'none')),
+  CHECK ((kind IN ('supplier_in','supplier_out')) = (supplier_id IS NOT NULL)),
+  CHECK ((kind = 'general_in') = (category_id IS NOT NULL))
+) STRICT''');
+    await customStatement('INSERT INTO vouchers_new SELECT id, number, kind, customer_id, supplier_id, category_id, amount, '
+        'method, bank_reference, description, status, paid_at, posted_at FROM vouchers ORDER BY rowid');
+    await customStatement('DROP TABLE vouchers');
+    await customStatement('ALTER TABLE vouchers_new RENAME TO vouchers');
+    await customStatement('CREATE INDEX ix_vouchers_supplier ON vouchers (supplier_id)');
+
+    final alone = await customSelect(
+        "SELECT id, name, phone, archived_at, updated_at FROM suppliers WHERE name <> '$openingStockSupplier' "
+        'AND id NOT IN (SELECT id FROM customers) ORDER BY rowid').get();
+    for (final x in alone) {
+      final n = (await customSelect("INSERT INTO document_sequences (name, next_value) VALUES ('customer', 2) "
+              'ON CONFLICT(name) DO UPDATE SET next_value = next_value + 1 RETURNING next_value - 1 AS n')
+          .getSingle())
+          .read<int>('n');
+      final at = x.read<int>('updated_at');
+      await customStatement(
+          'INSERT INTO customers (id, code, name, phone, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+        x.read<String>('id'),
+        'CUS-${n.toString().padLeft(6, '0')}',
+        x.read<String>('name'),
+        x.read<String?>('phone'),
+        x.read<int?>('archived_at') == null ? 'active' : 'archived',
+        at,
+        at,
+      ]);
+    }
+    // One of the two lists still held them, so they are still dealt with.
+    await customStatement("UPDATE customers SET status = 'active' WHERE status = 'archived' "
+        'AND id IN (SELECT id FROM suppliers WHERE archived_at IS NULL)');
+  }
 
   /// The roles and permissions this version knows, in place of those of an older one.
   Future<void> _seed() async {

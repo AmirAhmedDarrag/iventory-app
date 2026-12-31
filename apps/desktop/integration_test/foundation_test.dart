@@ -207,7 +207,7 @@ void main() {
     await waitFor(find.text(s.availableStock));
     await shot('seller-home');
     Finder inNav(String place) => find.descendant(of: find.byType(SideNav), matching: find.text(place));
-    for (final place in [s.navSales, s.navParties, s.navProducts, s.navStock]) {
+    for (final place in [s.navSales, s.navCustomers, s.navProducts, s.navStock]) {
       expect(inNav(place), findsOneWidget, reason: place);
     }
     await tap(inNav(s.navGroupSetup));
@@ -218,10 +218,10 @@ void main() {
     }
     expect(find.text(s.newPurchase), findsNothing);
     expect(find.text(s.inventoryValue), findsNothing);
-    await goTo(s.navParties);
+    await goTo(s.navCustomers);
     await waitFor(find.text(s.noCustomers));
     expect(find.text(s.addCustomer), findsNothing);
-    expect(find.text(s.suppliers), findsNothing);
+    expect(find.text(s.twins), findsNothing);
 
     await openAccount();
     await tap(find.text(s.signOut));

@@ -9,6 +9,7 @@ import 'package:khazanti_domain/khazanti_domain.dart';
 import 'accounts.dart';
 import 'desktop_database.dart';
 import 'finance.dart';
+import 'parties.dart';
 import 'open.dart' show sqlText;
 import 'running_entry.dart' show entriesToDecide;
 import 'audit.dart';
@@ -113,10 +114,10 @@ class OfficeCopy {
           // Keys and signatures prove things to the desktop only.
           c.type == DriftSqlType.blob ? 'NULL AS "${c.name}"' : '${part.as[c.name] ?? '"${c.name}"'} AS "${c.name}"'
       ].join(', '),
-      'FROM ${part.table}',
+      'FROM ${part.from ?? part.table}',
       if (part.where != null) 'WHERE ${part.where}',
       // Some reading goes by the order in which things were written.
-      'ORDER BY rowid',
+      part.from == null ? 'ORDER BY rowid' : 'ORDER BY written',
     ].join(' ')).get();
     return {
       'table': part.table,
@@ -136,10 +137,11 @@ class OfficeCopy {
     final devices = may(Permission.devicesManage), users = may(Permission.usersManage);
     final business = sales || buys || customers || products || stock || finance || costs || trips || approvals;
 
-    // A customer is known whole to whoever works with customers. Someone who only
-    // reads the sales sees them on their papers, and someone who only reads the
-    // stock sees where it went: by name.
-    final whole = customers || finance || trips || approvals || sells;
+    // Who a customer is, everyone knows who sells to them or buys from them. What
+    // is on their account is known whole to whoever works with customers. Someone
+    // who only reads the sales sees them on their papers, and someone who only
+    // reads the stock sees where it went: by name.
+    final whole = customers || finance || trips || approvals || sells, listed = whole || buys;
     const onPaper = 'IN (SELECT customer_id FROM sales_invoices UNION SELECT customer_id FROM collections '
         'UNION SELECT customer_id FROM returns)';
     final known = sales ? 'id $onPaper' : '0';
@@ -183,20 +185,25 @@ class OfficeCopy {
       ].join()),
       _Part('warehouses', business || devices),
       _Part('warehouse_locations', business),
+      // The balance of an account is the same for everyone who sees one: see
+      // [_bought] and [_sold].
       _Part('suppliers', business, as: {
         if (!buys && !finance) 'phone': 'NULL',
-        if (!buys && !finance) 'opening_balance': '0',
+        if (!buys && !finance && !whole && !sales) 'opening_balance': '0',
       }),
       _Part('representatives', business || devices, as: {if (!devices) 'phone': 'NULL'}),
 
-      _Part('customers', business, where: whole || stock || buys || costs ? null : known, as: {
-        if (!whole)
+      _Part('customers', business, where: listed || stock || costs ? null : known, as: {
+        if (!listed)
           for (final column in ['category', 'phone', 'phone2'])
             column: 'CASE WHEN $known THEN $column END',
-        if (!whole) 'credit_limit': 'CASE WHEN $known THEN credit_limit ELSE 0 END',
+        if (!listed) 'credit_limit': 'CASE WHEN $known THEN credit_limit ELSE 0 END',
       }),
-      _Part('customer_addresses', whole || sales, where: theirs),
-      _Part('customer_account_transactions', whole || sales, where: theirs),
+      _Part('customer_addresses', listed || sales, where: listed ? null : theirs),
+      if (buys && !whole)
+        _Part('customer_account_transactions', true, from: _sold(sales ? onPaper : null))
+      else
+        _Part('customer_account_transactions', whole || sales, where: theirs),
       _Part('customer_prices', sells || trips, where: 'valid_to IS NULL'),
       _Part('customer_notes', customers),
 
@@ -251,11 +258,13 @@ class OfficeCopy {
       // The report on representatives adds up what each of them spent.
       _Part('expenses', finance || sales,
           where: finance ? null : 'representative_id IS NOT NULL', as: {if (!finance) 'description': 'NULL'}),
-      _Part('vouchers', finance || customers || buys,
-          where: finance
+      _Part('vouchers', finance || customers || buys || whole || sales,
+          from: finance || buys || !(whole || sales) ? null : _bought(notes: customers, goods: !costs),
+          where: finance || !buys && (whole || sales)
               ? null
               : "kind IN ('', ${[
-                  if (customers) "'customer_out'",
+                  if (customers) "'note_from', 'note_to'",
+                  if (customers || buys) "'customer_out'",
                   if (buys) "'supplier_in', 'supplier_out'",
                 ].join(', ')})"),
       for (final table in ['daily_settlements', 'settlement_items', 'settlement_discrepancies']) _Part(table, finance),
@@ -278,6 +287,39 @@ class OfficeCopy {
           as: const {'detail_json': 'NULL', 'prev_hash': "''"}),
     ];
   }
+
+  /// For who buys but does not sell: what each paper of a sale did to the
+  /// account and when, without which paper it was. The account of who is
+  /// [raw] is known to them already, entry by entry.
+  static String _sold(String? raw) => '''
+(SELECT 'sum-' || min(t.id) AS id, t.customer_id, sum(t.amount) AS amount, 'adjustment' AS type, 'sum' AS source_type,
+  min(t.id) AS source_id, NULL AS reverses_id,
+  CASE WHEN t.source_type IN ('opening', 'opening_change') THEN 0
+    ELSE coalesce(min(v.issued_at), min(r.returned_at), min(c.collected_at), min(w.paid_at), min(t.posted_at)) END AS posted_at,
+  min(t.posted_by) AS posted_by, min(t.rowid) AS written
+FROM customer_account_transactions t
+LEFT JOIN sales_invoices v ON t.source_type = 'invoice' AND v.id = t.source_id
+LEFT JOIN returns r ON t.source_type = 'return' AND r.id = t.source_id
+LEFT JOIN collections c ON t.source_type = 'collection' AND c.id = t.source_id
+LEFT JOIN vouchers w ON t.source_type = 'voucher' AND w.id = t.source_id
+${raw == null ? '' : 'WHERE t.customer_id NOT $raw'} GROUP BY t.customer_id, t.source_type, t.source_id HAVING sum(t.amount) <> 0
+${raw == null ? '' : 'UNION ALL SELECT id, customer_id, amount, type, source_type, source_id, reverses_id, posted_at, posted_by, '
+              'rowid FROM customer_account_transactions WHERE customer_id $raw'})''';
+
+  /// For who may not see what was bought: what each receipt, return and payment
+  /// did to the account and when, as if it were a voucher, without which it was.
+  static String _bought({required bool notes, required bool goods}) => '''
+(SELECT 'sum-' || kind || row_number() OVER (ORDER BY posted_at, party, kind, amount) AS id,
+  'sum-' || row_number() OVER (ORDER BY posted_at, party, kind, amount) AS number, kind, NULL AS customer_id,
+  party AS supplier_id, NULL AS category_id, amount, 'cash' AS method, NULL AS bank_reference, NULL AS description,
+  'posted' AS status, posted_at AS paid_at, posted_at, posted_at AS written FROM (
+    SELECT supplier_id AS party, kind, amount, posted_at FROM vouchers WHERE status = 'posted' AND supplier_id IS NOT NULL
+    UNION ALL SELECT supplier_id, 'supplier_out', total, posted_at FROM purchase_papers
+      WHERE kind = 'return' AND status = 'posted' AND total > 0
+    ${goods ? "UNION ALL SELECT supplier_id, 'supplier_in', sum(value), min(posted) FROM ($supplierGoodsSql) "
+              'GROUP BY supplier_id, number HAVING sum(value) > 0' : ''})
+${notes ? "UNION ALL SELECT id, number, kind, customer_id, supplier_id, category_id, amount, method, bank_reference, description, "
+              "status, paid_at, posted_at, posted_at FROM vouchers WHERE customer_id IS NOT NULL" : ''})''';
 
   /// Every table the copy may take something from.
   Set<String> get considered => {
@@ -348,11 +390,13 @@ class OfficeCopy {
   static Future<void> readOnly(DesktopDatabase db) => db.customStatement('PRAGMA query_only = ON');
 }
 
-/// [as] gives a column another value than its own.
+/// [as] gives a column another value than its own. [from] is rows made in place
+/// of the table's, with `written` to order them by.
 class _Part {
-  const _Part(this.table, this.when, {this.where, this.as = const {}});
+  const _Part(this.table, this.when, {this.where, this.from, this.as = const {}});
   final String table;
   final bool when;
   final String? where;
+  final String? from;
   final Map<String, String> as;
 }

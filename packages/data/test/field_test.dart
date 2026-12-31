@@ -23,11 +23,15 @@ void main() {
   late String representative, warehouse, trip, tea, pieceUnit, cartonUnit, shop;
   var signed = <OperationHeader>[];
 
+  /// Why the phone cannot say where it is.
+  FieldError? lost;
+
   Future<void> download() async => phone.applySnapshot(
       jsonDecode(jsonEncode(await snapshots.forRepresentative(representative))) as Map<String, Object?>);
 
   setUp(() async {
     signed = [];
+    lost = null;
     central = DesktopDatabase(NativeDatabase.memory());
     local = RepresentativeDatabase(NativeDatabase.memory());
     final audit = AuditTrail(central);
@@ -88,7 +92,7 @@ void main() {
     phone = FieldBook(local, sign: (header) async {
       signed.add(header);
       return List.filled(64, 1);
-    });
+    }, locate: () async => lost != null ? throw FieldException(lost!) : (latitude: 30.05, longitude: 31.24, accuracy: 9.0, at: 1, mock: false));
     await download();
     final units = (await phone.products()).single.units;
     pieceUnit = units.firstWhere((u) => u.factor == 1).id;
@@ -193,6 +197,42 @@ void main() {
     expect(signed.map((h) => h.deviceSeq), [1, 2, 3, 4, 5]);
   });
 
+  test('nothing is recorded while the location is off, and everything carries its place', () async {
+    final visit = await phone.checkIn(shop);
+    lost = FieldError.locationOff;
+    final off = throwsA(isA<FieldException>().having((e) => e.error, 'error', FieldError.locationOff));
+    for (final record in <Future<void> Function()>[
+      () => phone.sell(customerId: shop, lines: [pieces(1)], paid: 0),
+      () => phone.collect(customerId: shop, amount: 100, method: 'cash'),
+      () => phone.takeReturn(
+          customerId: shop, lines: [(productId: tea, quantity: 1, reason: 'تالف', condition: 'damaged')]),
+      () => phone.checkOut(visit, outcome: 'no_sale', reason: 'مغلق'),
+      () => phone.requestCustomer(name: 'جديد'),
+    ]) {
+      await expectLater(record(), off);
+    }
+    expect(await phone.outboxAfter(0, maxCount: 10, maxBytes: 1 << 20), isEmpty);
+    expect(await onHand(), 48);
+
+    lost = null;
+    await phone.sell(customerId: shop, lines: [pieces(1)], paid: 0);
+    await phone.collect(customerId: shop, amount: 100, method: 'cash');
+    await phone.checkOut(visit, outcome: 'sale');
+    for (final op in await phone.outboxAfter(0, maxCount: 10, maxBytes: 1 << 20)) {
+      final sent = jsonDecode(op.payload) as Map<String, Object?>;
+      expect(sent['location'], {'latitude': 30.05, 'longitude': 31.24, 'accuracy': 9.0, 'at': 1}, reason: op.type);
+    }
+  });
+
+  test('a place that is none is not believed', () {
+    expect(placeOf({}), isNull);
+    expect(placeOf({'location': 'here'}), isNull);
+    expect(placeOf({'location': {'latitude': 95, 'longitude': 31}}), isNull);
+    expect(placeOf({'location': {'latitude': 30, 'longitude': '31'}}), isNull);
+    final place = placeOf({'location': {'latitude': 30, 'longitude': 31.5, 'mock': true}})!;
+    expect((place.latitude, place.longitude, place.accuracy, place.mock), (30.0, 31.5, 0.0, true));
+  });
+
   group('at the office', () {
     late Finance finance;
     late Approvals approvals;
@@ -228,6 +268,18 @@ void main() {
       sender = (deviceId: device.id, representativeId: representative, userId: owner.userId);
     });
     tearDown(() => photos.deleteSync(recursive: true));
+
+    test('the place reaches the office with the operation, and the visit keeps it', () async {
+      await phone.checkOut(await phone.checkIn(shop), outcome: 'no_sale', reason: 'مغلق');
+      await phone.collect(customerId: shop, amount: 100, method: 'cash');
+      await send();
+      for (final op in await inbox.incoming()) {
+        final place = placeOf(op.payload)!;
+        expect((place.latitude, place.longitude, place.accuracy), (30.05, 31.24, 9.0));
+      }
+      final visit = await central.select(central.customerVisits).getSingle();
+      expect((visit.latitude, visit.longitude), (30.05, 31.24));
+    });
 
     test('an approved sale is listed, found, opened line by line and reversed', () async {
       await phone.sell(

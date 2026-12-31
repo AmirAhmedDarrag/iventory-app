@@ -58,9 +58,10 @@ class ExcelImport {
   DesktopDatabase get db => catalog.db;
   AuditTrail get audit => catalog.audit;
 
-  /// The sheets this person may fill in.
+  /// The sheets this person may fill in. The one of suppliers is read from older
+  /// files only: they are customers.
   static List<ExcelSheet> sheetsFor(Actor actor) =>
-      [for (final s in ExcelSheet.values) if (actor.may(s.permission)) s];
+      [for (final s in ExcelSheet.values) if (s != ExcelSheet.suppliers && actor.may(s.permission)) s];
 
   /// The example workbook: how to fill it in, then a sheet for each of [sheets].
   static List<int> template(Iterable<ExcelSheet> sheets, {required bool arabic}) {
@@ -391,7 +392,7 @@ class _Run {
           example = i;
           continue;
         }
-        final column = sheet.columns.where((c) => heading == _loose(c.ar) || heading == _loose(c.en)).firstOrNull;
+        final column = sheet.columns.where((c) => heading == _loose(c.ar) || heading == _loose(c.en) || c.older != null && heading == _loose(c.older!)).firstOrNull;
         if (column == null) {
           notes.add(w('ورقة ${sheet.ar}: لم نقرأ العمود «$cell» لأنه ليس من أعمدة النموذج.',
               '${sheet.en}: the column "$cell" was not read: it is not one of the example\'s.'));
@@ -485,7 +486,7 @@ class _Run {
       _warehouses.add(x.id, [x.code, x.name]);
     }
     for (final x in await _to.inventory.suppliers()) {
-      _suppliers.add(x.id, [x.name]);
+      if (x.name == openingStockSupplier) _suppliers.add(x.id, [x.name]);
     }
     for (final x in await _to.catalog.units()) {
       _units.add(x.id, {_key(x.nameAr), _key(x.nameEn), _key(x.symbol)});
@@ -507,6 +508,7 @@ class _Run {
     }
     for (final x in await (_db.select(_db.customers)..where((c) => c.status.isNotValue('archived'))).get()) {
       _customers.add(x.id, {_key(x.code), _key(x.name)});
+      _suppliers.add(x.id, {_key(x.code), _key(x.name)});
     }
     for (final x in await _to.distribution.routes()) {
       _routes.add(x.id, [x.name]);
@@ -647,10 +649,14 @@ class _Run {
     _allWarehouses = await _to.inventory.warehouses();
   }
 
+  /// Whom goods are bought from is a customer like everyone else. Files made
+  /// before that have them on a sheet of their own.
   Future<void> _enterSuppliers(List<_Row> rows) => _each(rows, (row) async {
         final name = row.need('name');
         if (_suppliers.has(name)) return _count(row.sheet, skipped: 1);
-        _suppliers.add(await _to.inventory.saveSupplier(_actor, name: name, phone: row.text('phone')), [name]);
+        final id = await _to.inventory.saveSupplier(_actor, name: name, phone: row.text('phone'));
+        _suppliers.add(id, [name]);
+        _customers.add(id, [name]);
         _count(row.sheet, added: 1);
       });
 
@@ -771,7 +777,11 @@ class _Run {
         final supplier = row.text('supplier') ?? openingStockSupplier;
         await _to.inventory.receive(_actor,
             warehouseId: _warehouseOf(row),
-            supplierId: await _named(_suppliers, supplier, () => _to.inventory.saveSupplier(_actor, name: supplier)),
+            supplierId: await _named(_suppliers, supplier, () async {
+              final id = await _to.inventory.saveSupplier(_actor, name: supplier);
+              if (supplier != openingStockSupplier) _customers.add(id, [supplier]);
+              return id;
+            }),
             lines: lines);
         return true;
       });
@@ -879,7 +889,9 @@ class _Run {
           ..spoil(row.text('code'))
           ..spoil(row.text('name'));
       } else {
-        _customers.add(saved.id, [row.text('code'), row.text('name')].whereType<String>().map(_key).toSet());
+        for (final index in [_customers, _suppliers]) {
+          index.add(saved.id, [row.text('code'), row.text('name')].whereType<String>().map(_key).toSet());
+        }
         _count(row.sheet, added: saved.created ? 1 : 0, updated: saved.created ? 0 : 1);
       }
       _passed(1);

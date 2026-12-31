@@ -8,6 +8,7 @@ import 'package:khazanti_data/khazanti_data.dart';
 import 'package:khazanti_protocol/khazanti_protocol.dart';
 
 import 'discovery.dart';
+import 'place.dart';
 import 'secrets.dart';
 
 /// What became of an attempt to sync.
@@ -32,6 +33,7 @@ class RepController extends ChangeNotifier {
     Future<List<Endpoint>> Function() discover = discoverDesktops,
     PasswordHasher hasher = const PasswordHasher.mobile(),
     ApiClient? desktop,
+    PlaceFinder? place,
     this.retryDelays = const [
       Duration(seconds: 5),
       Duration(seconds: 15),
@@ -43,7 +45,8 @@ class RepController extends ChangeNotifier {
         _secrets = secrets,
         _discover = discover,
         _hasher = hasher,
-        _fixed = desktop;
+        _fixed = desktop,
+        place = place ?? PhonePlace();
 
   final RepresentativeDatabase _db;
   final SecretStore _secrets;
@@ -54,7 +57,10 @@ class RepController extends ChangeNotifier {
   final ApiClient? _fixed;
   bool get isDemo => _fixed != null;
 
-  late final FieldBook field = FieldBook(_db, sign: _signOperation);
+  /// Where the phone is; no operation is recorded without it.
+  final PlaceFinder place;
+
+  late final FieldBook field = FieldBook(_db, sign: _signOperation, locate: place.find);
   List<int>? _seed;
 
   /// Grows with every change, so screens know to read again.

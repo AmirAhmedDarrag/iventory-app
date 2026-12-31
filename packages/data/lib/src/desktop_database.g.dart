@@ -25833,7 +25833,7 @@ class Vouchers extends Table with TableInfo<Vouchers, Voucher> {
       type: DriftSqlType.string,
       requiredDuringInsert: true,
       $customConstraints:
-          'NOT NULL CHECK (kind IN (\'customer_out\', \'supplier_in\', \'supplier_out\', \'general_in\'))');
+          'NOT NULL CHECK (kind IN (\'customer_out\', \'supplier_in\', \'supplier_out\', \'general_in\', \'note_from\', \'note_to\'))');
   static const VerificationMeta _customerIdMeta =
       const VerificationMeta('customerId');
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
@@ -25867,7 +25867,7 @@ class Vouchers extends Table with TableInfo<Vouchers, Voucher> {
       type: DriftSqlType.string,
       requiredDuringInsert: true,
       $customConstraints:
-          'NOT NULL CHECK (method IN (\'cash\', \'bank_transfer\', \'wallet\', \'instapay\'))');
+          'NOT NULL CHECK (method IN (\'cash\', \'bank_transfer\', \'wallet\', \'instapay\', \'none\'))');
   static const VerificationMeta _bankReferenceMeta =
       const VerificationMeta('bankReference');
   late final GeneratedColumn<String> bankReference = GeneratedColumn<String>(
@@ -26052,7 +26052,8 @@ class Vouchers extends Table with TableInfo<Vouchers, Voucher> {
   bool get isStrict => true;
   @override
   List<String> get customConstraints => const [
-        'CHECK((kind = \'customer_out\')=(customer_id IS NOT NULL))',
+        'CHECK((kind IN (\'customer_out\', \'note_from\', \'note_to\'))=(customer_id IS NOT NULL))',
+        'CHECK((kind IN (\'note_from\', \'note_to\'))=(method = \'none\'))',
         'CHECK((kind IN (\'supplier_in\', \'supplier_out\'))=(supplier_id IS NOT NULL))',
         'CHECK((kind = \'general_in\')=(category_id IS NOT NULL))'
       ];
@@ -26063,6 +26064,8 @@ class Vouchers extends Table with TableInfo<Vouchers, Voucher> {
 class Voucher extends DataClass implements Insertable<Voucher> {
   final String id;
   final String number;
+
+  /// Schema 8. A note moves the account and no money: note_from is charged to them, note_to is in their favour.
   final String kind;
   final String? customerId;
   final String? supplierId;

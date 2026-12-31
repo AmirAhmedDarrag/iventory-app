@@ -32,7 +32,6 @@ class Strings {
   String get availableCount => _('العدد المتاح', 'Available');
   String get printList => _('طباعة الكشف', 'Print the list');
   String get customersList => _('كشف العملاء', 'Customers');
-  String get suppliersList => _('كشف الموردين', 'Suppliers');
   String get productsList => _('كشف الأصناف', 'Products');
   String get closeProgram => _('إغلاق البرنامج؟', 'Close the program?');
   String get closeProgramBody => _('تأكد أنك حفظت ما كتبته. الموبايلات لا تتصل بالبرنامج وهو مغلق.', 'Make sure you saved what you typed. Phones cannot connect while it is closed.');
@@ -83,9 +82,7 @@ class Strings {
   String get address => _('العنوان', 'Address');
   String get noWarehouses => _('أضف مخزنا للبدء', 'Add a warehouse to begin');
   String get noStock => _('المخزن فارغ', 'This warehouse is empty');
-  String get receive => _('استلام من مورد', 'Receive from supplier');
-  String get supplier => _('المورد', 'Supplier');
-  String get newSupplier => _('مورد جديد', 'New supplier');
+  String get receive => _('استلام بضاعة', 'Receive goods');
   String get phone => _('الهاتف', 'Phone');
   String get product => _('الصنف', 'Product');
   String get quantity => _('الكمية', 'Quantity');
@@ -122,7 +119,7 @@ class Strings {
   String get creditLimit => _('حد الائتمان', 'Credit limit');
   String get representative => _('المندوب', 'Representative');
   String get boxBalance => _('الرصيد', 'Balance');
-  String get balance => _('الرصيد المستحق', 'Balance due');
+  String get balance => _('الرصيد', 'Balance');
   String get statement => _('كشف الحساب', 'Statement');
   String get openingBalance => _('رصيد افتتاحي', 'Opening balance');
   String get noTransactions => _('لا توجد حركات مالية', 'No transactions');
@@ -255,9 +252,9 @@ class Strings {
   String get method => _('طريقة الدفع', 'Payment method');
   String get cash => _('نقدي', 'Cash');
   String get bankTransfer => _('تحويل بنكي', 'Bank transfer');
-  String get supplierReceipts => _('استلامات الموردين', 'Supplier receipts');
+  String get supplierReceipts => _('استلامات البضاعة', 'Goods received');
   String get cancelReceipt => _('إلغاء الاستلام', 'Cancel receipt');
-  String get cancelReceiptHint => _('تعود البضاعة إلى المورد وتخرج من المخزن. لا يتم إن كان بعضها قد بيع.', 'The goods go back to the supplier. Not possible once some were sold.');
+  String get cancelReceiptHint => _('تعود البضاعة إلى من اشتريتها منه وتخرج من المخزن. لا يتم إن كان بعضها قد بيع.', 'The goods go back to whom you bought them from. Not possible once some were sold.');
   String get wallet => _('محفظة إلكترونية', 'E-wallet');
   String get instapay => _('إنستا باي', 'InstaPay');
   String get walletReference => _('رقم المحفظة أو العملية (فودافون كاش، اتصالات كاش، أورنج كاش…)', 'Wallet number or transaction (Vodafone, Etisalat, Orange Cash…)');
@@ -597,7 +594,7 @@ class Strings {
   (String, String) permissionWord(String code) => switch (code) {
         'sales.view' => (_('المبيعات', 'Sales'), _('فواتير البيع: عملها وتعديلها وإلغاؤها', 'Sales invoices: making, correcting and cancelling')),
         'customers.view' => (_('العملاء', 'Customers'), _('بياناتهم وأرصدتهم وكشوف حسابهم', 'Their details, balances and statements')),
-        'purchases.view' => (_('المشتريات والموردون', 'Purchases and suppliers'), _('فواتير الشراء بأسعارها، وحسابات الموردين', 'Purchase invoices with their prices, and supplier accounts')),
+        'purchases.view' => (_('المشتريات', 'Purchases'), _('فواتير الشراء بأسعارها. بدونها يرى رصيد العميل فقط', 'Purchase invoices with their prices. Without it, only the balance of the account shows')),
         'products.view' => (_('الأصناف', 'Products'), _('الأصناف وأسعار البيع والوحدات', 'Products, sale prices and units')),
         'stock.view' => (_('المخازن', 'Warehouses'), _('الكميات والتحويل والجرد والإعدام', 'Quantities, transfers, counts and write-offs')),
         'finance.manage' => (_('الخزنة', 'Treasury'), _('القبض والسداد والمصروفات وأرصدة الخزنة', 'Money in and out, expenses and cash balances')),
@@ -782,7 +779,8 @@ class Strings {
       'voucher' => _('سند نقدية', 'Voucher'),
       'money_category' => _('بند نثريات', 'General item'),
       'customer' => _('عميل', 'Customer'),
-      'supplier' => _('مورد', 'Supplier'),
+      'supplier' => _('عميل', 'Customer'),
+      'account' => _('رصيد افتتاحي لعميل', 'Opening balance of a customer'),
       'product' => _('صنف', 'Product'),
       'unit' => _('وحدة', 'Unit'),
       'category' => _('فئة', 'Category'),
@@ -1000,6 +998,7 @@ class Strings {
   String get cancelInvoiceConfirm => _('تُرفع بضاعتها من التحميل إن لم تخرج من المخزن بعد. لا تنسَ سحب النسخة المطبوعة.', 'Its goods come off the load if they have not left the warehouse. Remember to take back the printed copy.');
   String get warnPrepared => _('تختلف عن الفاتورة التي جهزها المكتب', 'Not what the office prepared');
   String get representativeSignature => _('توقيع المندوب', 'Representative');
+  String get sellerSignature => _('توقيع البائع', 'Seller');
   String get customerSignature => _('توقيع المستلم', 'Received by');
   String get accountStatement => _('كشف الحساب', 'Account statement');
   String get previousBalance => _('الرصيد السابق', 'Previous balance');
@@ -1012,24 +1011,12 @@ class Strings {
   String get whatsappPasteHint => _('تم نسخ الملف. افتح المحادثة والصقه (Ctrl+V) ثم أرسل.', 'The file is copied. Open the chat, paste it (Ctrl+V) and send.');
   String get whatsappNoPhone => _('لا يوجد رقم هاتف للعميل.', 'The customer has no phone number.');
   String get editWarehouse => _('تعديل المخزن', 'Edit warehouse');
-  String get editSupplier => _('تعديل المورد', 'Edit supplier');
   String get editUnit => _('تعديل الوحدة', 'Edit unit');
   String get editCategory => _('تعديل التصنيف', 'Edit category');
   String get editBrand => _('تعديل الماركة', 'Edit brand');
   String get editExpense => _('تعديل المصروف', 'Edit expense');
   String get navPurchases => _('المشتريات', 'Purchases');
   String get navSales => _('المبيعات', 'Sales');
-  String get navParties => _('العملاء والموردون', 'Customers and suppliers');
-  String get suppliers => _('الموردون', 'Suppliers');
-  String get searchSuppliers => _('بحث باسم المورد أو هاتفه', 'Search by supplier or phone');
-  String get noSuppliers => _('لا يوجد موردون بعد', 'No suppliers yet');
-  String get alsoCustomer => _('عميل أيضا', 'Also a customer');
-  String get alsoSupplier => _('مورد أيضا', 'Also a supplier');
-  String get asSupplierQuestion => _('هل تشتري منه أيضا؟', 'Do you buy from them too?');
-  String get asSupplierNo => _('لا، عميل فقط', 'No, a customer only');
-  String get asSupplierYes => _('نعم، عميل ومورد', 'Yes, both');
-  String asSupplierSame(String name) => _('هو نفسه المورد المسجل: $name', 'The same as the supplier: $name');
-  String get asCustomerQuestion => _('أبيع له أيضا (عميل ومورد)', 'I sell to them too (both)');
   String get totalPurchases => _('إجمالي المشتريات', 'Total purchases');
   String get totalSales => _('إجمالي المبيعات', 'Total sales');
   String get todayPurchases => _('مشتريات اليوم', 'Purchases today');
@@ -1039,12 +1026,12 @@ class Strings {
   String get averageInvoice => _('متوسط الفاتورة', 'Average invoice');
   String get purchasesOverTime => _('المشتريات خلال الفترة', 'Purchases over the period');
   String get salesOverTime => _('المبيعات خلال الفترة', 'Sales over the period');
-  String get topSuppliers => _('أكثر الموردين شراء منهم', 'Top suppliers');
+  String get topSuppliers => _('أكثر من تشتري منهم', 'Bought from most');
   String get topCustomers => _('أكثر العملاء شراء', 'Top customers');
   String get topBought => _('أكثر الأصناف تكلفة', 'Top products by cost');
   String get topSold => _('أكثر الأصناف مبيعا بالكمية', 'Top products by quantity');
   String get noPurchasesYet => _('لا توجد مشتريات في هذه الفترة', 'No purchases in this period');
-  String get purchasesHint => _('المشتريات هي ما استلمته من الموردين بسعر الشراء.', 'Purchases are the goods received from suppliers, at cost.');
+  String get purchasesHint => _('المشتريات هي البضاعة التي استلمتها بسعر الشراء.', 'Purchases are the goods you received, at cost.');
   String latestOf(int shown, int all) =>
       _('آخر $shown من $all. الكل في التقارير.', 'The latest $shown of $all. All of them are in the reports.');
   String get productsCount => _('الأصناف', 'Products');
@@ -1062,7 +1049,7 @@ class Strings {
   String get suspendedInstead => _('عليه سجلات، فتم إيقافه بدل حذفه', 'Records carry their name, so they were suspended instead');
   String get errUnitInUse => _('الوحدة مستخدمة في صنف، فلا يمكن حذفها', 'A product uses this unit, so it cannot be deleted');
   String get errWarehouseBusy => _('المخزن فيه بضاعة أو رحلة أو جرد مفتوح. فرّغه أولا.', 'The warehouse holds stock, or an open trip or count needs it. Empty it first.');
-  String get errAlreadySupplier => _('أحدهما مسجل بالفعل كعميل ومورد', 'One of them is already both');
+  String get errAlreadySupplier => _('لا يمكن دمجهما: كل منهما له فواتير بيع أو سندات باسمه.', 'They cannot be joined: each has sales or vouchers of its own.');
   String get errOpenTrip => _('المندوب عليه رحلة مفتوحة. أغلقها أولا.', 'This representative has an open trip. Close it first.');
   String get manageCatalog => _('التصنيفات والوحدات', 'Categories and units');
   String get categoriesWord => _('التصنيفات', 'Categories');
@@ -1082,7 +1069,6 @@ class Strings {
   String get newPurchase => _('فاتورة شراء', 'New purchase');
   String get newPurchaseInvoice => _('فاتورة شراء جديدة', 'New purchase invoice');
   String get findCustomer => _('العميل: اكتب أول حرف من اسمه أو رقمه', 'Customer: type the first letter or a number');
-  String get findSupplier => _('المورد: اكتب أول حرف من اسمه أو رقمه', 'Supplier: type the first letter or a number');
   String get addProductByTyping => _('أضف صنفًا: اكتب أول حرف أو الكود أو الباركود، ثم Enter', 'Add a product: type a letter, the code or the barcode, then Enter');
   String addNamed(String name) => _('إضافة «$name» كجديد', 'Add "$name" as new');
   String get invoiceEmpty => _('ابدأ بكتابة اسم الصنف', 'Begin by typing a product');
@@ -1134,15 +1120,13 @@ class Strings {
   String get deletePaper => _('حذف الفاتورة', 'Delete the paper');
   String get undoReturnHint => _('تعود البضاعة إلى العميل ويرجع المردود إلى الخزنة. لا يتم إن كانت البضاعة خرجت من المخزن.',
       'The goods go back to the customer and what was paid back returns to the box. Not possible once they left the warehouse.');
-  String get undoSentBackHint => _('تعود البضاعة إلى المخزن وتُحسب على حساب المورد من جديد.',
-      'The goods return to the warehouse and count on the supplier\'s account again.');
+  String get undoSentBackHint => _('تعود البضاعة إلى المخزن وتُحسب على حسابه من جديد.',
+      'The goods return to the warehouse and count on their account again.');
   String get errReturned => _('عليها مرتجع مسجل. احذف المرتجع أولا.', 'Goods were returned against it. Delete the return first.');
   String get errReturnedMore => _('الكمية أكبر من المتبقي في الفاتورة الأصلية، أو الصنف ليس فيها.',
       'More than is left on the original invoice, or a product that is not on it.');
   String get errAgainst => _('الفاتورة الأصلية ملغاة أو لطرف آخر.', 'The original invoice was undone or belongs to someone else.');
   String get returnValue => _('قيمة المرتجع', 'Return value');
-  String get supplierDetails => _('بيانات المورد', 'Supplier');
-  String get supplierSignature => _('توقيع المورد', 'Supplier');
   String get invoicesWord => _('الفواتير', 'Invoices');
   String get returnsWord => _('المرتجعات', 'Returns');
   String get changeUnits => _('تعديل وحدات الصنف', 'Change the product\'s units');
@@ -1162,7 +1146,6 @@ class Strings {
       'Only the unit it is counted in changes; the stock stays the same number: 100 pieces become 100 of the new unit. Old invoices stay as written.');
   String get unitsNewOnly => _('تغيير الوحدات يسري على الفواتير الجديدة، والقديمة تبقى كما كُتبت.', 'New units apply to new invoices; old ones stay as written.');
   String get errChooseCustomer => _('اختر العميل أولا.', 'Choose the customer first.');
-  String get errChooseSupplier => _('اختر المورد أولا.', 'Choose the supplier first.');
   String get errNoLines => _('أضف صنفا واحدا على الأقل.', 'Add at least one product.');
   String errArchivedLines(int count) =>
       _('$count من أصناف الفاتورة مؤرشف ولم يُفتح هنا. استعده من صفحة الأصناف أولا إن أردت بقاءه في الفاتورة.', '$count archived product(s) on it are not shown here. Restore them first if they are to stay on the invoice.');
@@ -1196,12 +1179,12 @@ class Strings {
   String get allProducts => _('كل الأصناف', 'All products');
   String get party => _('الطرف', 'Party');
   String get newWord => _('جديد', 'New');
-  String get findAnything => _('ابحث عن عميل أو مورد لكشف حسابه، أو عن صنف لحركته', 'Find a customer or supplier for the statement, or a product for its movement');
-  String get searchParties => _('اكتب أول حرف من اسم العميل أو المورد', 'Type the first letter of a customer or supplier');
+  String get findAnything => _('ابحث عن عميل لكشف حسابه، أو عن صنف لحركته', 'Find a customer for the statement, or a product for its movement');
+  String get searchParties => _('اكتب أول حرف من اسم العميل', 'Type the first letter of a customer');
   String get statementOf => _('كشف حساب', 'Statement');
   String get cashNow => _('الموجود في الخزنة', 'Cash in hand');
   String get owedToUs => _('لنا عند العملاء', 'Customers owe us');
-  String get owedByUs => _('علينا للموردين', 'We owe suppliers');
+  String get owedByUs => _('علينا للعملاء', 'We owe customers');
   String get statementDetailed => _('مفصل بالأصناف', 'Detailed, with products');
   String get statementValues => _('قيم فقط', 'Values only');
   String get statementAll => _('كل الفترة', 'All time');
@@ -1216,16 +1199,48 @@ class Strings {
   String get fromTo => _('من / إلى', 'From / to');
   String get showStatement => _('عرض وطباعة', 'View and print');
   String get customerStatement => _('كشف حساب عميل', 'Customer statement');
-  String get supplierStatement => _('كشف حساب مورد', 'Supplier statement');
   String get receiptOfGoods => _('استلام بضاعة', 'Goods received');
-  String get owedToSupplier => _('الرصيد', 'Balance');
-  String get supplierOpeningHint =>
-      _('المبلغ المستحق للمورد قبل البرنامج. لو كان لك عنده، اكتبه بالسالب.', 'What you owed them before the system. If they owed you, enter it with a minus.');
+  // Where the representative was.
+  String get errLocationOff => _('شغّل الموقع (GPS) في هاتفك أولًا. لا تُسجل أي عملية بدون مكانها.', 'Turn on the location (GPS) first. Nothing is recorded without its place.');
+  String get errLocationDenied => _('اسمح للتطبيق باستخدام الموقع أولًا. لا تُسجل أي عملية بدون مكانها.', 'Allow the app to use your location first. Nothing is recorded without its place.');
+  String get errLocationRough => _('الموقع مسموح به بشكل تقريبي. اختر «الموقع الدقيق» من إعدادات التطبيق.', 'Only an approximate location is allowed. Choose "Precise location" in the app\'s settings.');
+  String get errLocationUnknown => _('لم يتمكن الهاتف من تحديد مكانك. اقترب من الباب أو الشباك وحاول مرة أخرى. ما كتبته محفوظ في الشاشة.', 'The phone could not find where you are. Move near a door or window and try again. What you typed is still here.');
+  String get turnLocationOn => _('تشغيل الموقع', 'Turn on location');
+  String get findingPlace => _('جارٍ تحديد مكانك…', 'Finding where you are…');
+  String get placeWord => _('المكان', 'Place');
+  String get openInMap => _('افتح في الخريطة', 'Open in map');
+  String placeWithin(int metres) => _('دقة $metres متر', 'within $metres m');
+  String placeEarlier(int minutes) => _('قيس قبل التسجيل بـ $minutes دقيقة', 'measured $minutes min earlier');
+  String get placeMissing => _('لم يُسجل المكان (نسخة قديمة من تطبيق المندوب)', 'Not recorded (older version of the representative app)');
+  String get placeMock => _('مكان غير حقيقي', 'Made-up place');
+  String get placeMockHint => _('الهاتف يستخدم برنامجًا يغيّر الموقع', 'The phone uses an app that fakes its location');
+  String get noteFrom => _('إشعار من عميل', 'Note from a customer');
+  String get noteTo => _('إشعار لعميل', 'Note to a customer');
+  String get noteFromHint => _('مدين: يزيد ما عليه أو يُنقص ما له. لا يحرك الخزنة ولا البنك.', 'Charged to them: they owe more, or are owed less. No money moves.');
+  String get noteToHint => _('دائن: يُنقص ما عليه أو يزيد ما له. لا يحرك الخزنة ولا البنك.', 'In their favour: they owe less, or are owed more. No money moves.');
+  String get noteNo => _('رقم الإشعار', 'Note no.');
+  String get noteReason => _('السبب', 'Reason');
+  String get balanceAfterNote => _('الرصيد بعد الإشعار', 'Balance after the note');
+  String get noteCancelled => _('إشعار ملغي', 'Cancelled note');
+  String get soldSide => _('إجمالي المبيعات والتحصيل', 'Sales and collections, in one figure');
+  String get boughtSide => _('إجمالي المشتريات والسداد', 'Purchases and payments, in one figure');
+  String get paidToCustomers => _('المسدد للعملاء', 'Paid to customers');
+  String get openingWho => _('الرصيد الافتتاحي', 'It is');
+  String get openingOwes => _('عليه (لنا عنده)', 'owed to us');
+  String get openingOwed => _('له (علينا)', 'owed to them');
+  String get twins => _('دمج أسماء مكررة', 'Join duplicates');
+  String twinsFound(int n) => _('أسماء تبدو لنفس الشخص: $n. راجعها وادمجها ليصبح حسابه واحدًا.', 'Names that look like the same person: $n. Review and join them into one account.');
+  String get twinsNone => _('لا توجد أسماء متشابهة يمكن دمجها.', 'No similar names that can be joined.');
+  String get twinsReview => _('مراجعة', 'Review');
+  String get twinsHint => _('يبقى الاسم الأول وتنتقل إليه فواتير الشراء والسندات والرصيد من الاسم الثاني، ثم يختفي الثاني. لا يمكن التراجع عن الدمج.', 'The first name stays and takes the purchases, vouchers and balance of the second, which then goes. Joining cannot be undone.');
+  String get twinsOther => _('أو اختر اسمين بنفسك', 'Or choose two yourself');
+  String get twinsFirst => _('الاسم الأول', 'First');
+  String get twinsSecond => _('الاسم الثاني', 'Second');
+  String get joinWord => _('دمج', 'Join');
+  String joinQuestion(String kept, String gone) => _('دمج «$gone» في «$kept»؟', 'Join "$gone" into "$kept"?');
   String get customerIn => _('قبض من عميل', 'Receive from customer');
   String get customerOut => _('سداد لعميل', 'Pay a customer');
-  String get supplierIn => _('قبض من مورد', 'Receive from supplier');
-  String get supplierOut => _('سداد لمورد', 'Pay a supplier');
-  String get partiesMoney => _('عملاء وموردون', 'Customers and suppliers');
+  String get partiesMoney => _('حساب العملاء', 'Customer accounts');
   String get generalMoney => _('نثريات', 'General');
   String get allVouchers => _('الكل', 'All');
   String get generalItem => _('البند', 'Item');
@@ -1234,7 +1249,6 @@ class Strings {
   String get partyOrItem => _('الاسم أو البند', 'Name or item');
   String get paidTo => _('صرفنا إلى', 'Paid to');
   String get receivedForItem => _('قبض مقابل', 'Received for');
-  String get paidToSuppliers => _('المسدد للموردين', 'Paid to suppliers');
   String get accountAdjusted => _('تسوية على الحساب', 'Account adjusted');
   String get balanceCorrection => _('تصحيح الرصيد الافتتاحي', 'Opening balance corrected');
   String get editName => _('تعديل الاسم', 'Rename');

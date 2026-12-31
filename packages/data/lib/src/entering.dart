@@ -352,17 +352,11 @@ class Entering {
   Future<void> setCustomerStatus(Actor actor, String id, String status) =>
       _do(actor, 'customer.status', {'id': id, 'status': status});
   Future<Removal> removeCustomer(Actor actor, String id) => _do(actor, 'customer.remove', {'id': id});
-  Future<void> customerOpening(Actor actor, String id, int amount) =>
-      _do(actor, 'customer.opening', {'id': id, 'amount': amount});
-  Future<void> addSupplierAsCustomer(Actor actor, String id) => _do(actor, 'customer.of_supplier', {'id': id});
+  Future<void> accountOpening(Actor actor, String id, int amount) =>
+      _do(actor, 'account.opening', {'id': id, 'amount': amount});
 
   Future<String> saveSupplier(Actor actor, {required String name, String? phone, String? id}) =>
       _do(actor, 'supplier.save', {'id': id, 'name': name, 'phone': phone});
-  Future<Removal> removeSupplier(Actor actor, String id) => _do(actor, 'supplier.remove', {'id': id});
-  Future<void> restoreSupplier(Actor actor, String id) => _do(actor, 'supplier.restore', {'id': id});
-  Future<void> supplierOpening(Actor actor, String id, int amount) =>
-      _do(actor, 'supplier.opening', {'id': id, 'amount': amount});
-  Future<void> addCustomerAsSupplier(Actor actor, String id) => _do(actor, 'supplier.of_customer', {'id': id});
   Future<void> joinSupplier(Actor actor, {required String customerId, required String supplierId}) =>
       _do(actor, 'supplier.join', {'id': customerId, 'supplier': supplierId});
 
@@ -647,6 +641,7 @@ class Entering {
       'customer.status' => {
           'status': (await (db.select(db.customers)..where((c) => c.id.equals(id()))).getSingle()).status
         },
+      'account.opening' => {'amount': await customers.accountOpening(id()) ?? 0},
       'customer.opening' => {'amount': await customers.openingBalance(id()) ?? 0},
       'supplier.save' || 'supplier.opening' => await () async {
           final x = await (db.select(db.suppliers)..where((x) => x.id.equals(id()))).getSingle();
@@ -926,6 +921,9 @@ class Entering {
         return customers.setStatus(actor, id(), a.get('status'));
       case 'customer.remove':
         return customers.remove(actor, id());
+      case 'account.opening':
+        return customers.changeAccountOpening(actor, id(), a.get('amount'));
+      // This and the four of suppliers below come from phones of earlier versions.
       case 'customer.opening':
         return customers.changeOpeningBalance(actor, id(), a.get('amount'));
       case 'customer.of_supplier':

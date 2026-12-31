@@ -109,6 +109,7 @@ class _SaleState extends State<SaleScreen> {
     return FormScreen(
       title: widget.office == null ? s.newSale : '${s.invoiceWord} ${ltr(widget.office!.number)}',
       subtitle: widget.customer.name,
+      place: widget.controller.place,
       unsaved: widget.office == null && _cart.isNotEmpty,
       saveLabel: s.saveInvoice,
       summary: _cart.isEmpty

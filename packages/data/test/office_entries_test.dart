@@ -58,16 +58,19 @@ void main() {
     // Whom it is bought from and sold to.
     final shop = await e.saveCustomer(me, const CustomerInput(name: 'محل جديد', phone: '0100', address: 'هنا'));
     await e.saveCustomer(me, const CustomerInput(name: 'محل جديد ٢', creditLimit: 100000), id: shop);
-    await e.customerOpening(me, shop, 5000);
+    await e.accountOpening(me, shop, 5000);
     await e.setCustomerStatus(me, shop, 'blocked');
     await e.setCustomerStatus(me, shop, 'active');
     await e.removeCustomer(me, await e.saveCustomer(me, const CustomerInput(name: 'غلط')));
     final mill = await e.saveSupplier(me, name: 'المضرب');
-    await e.supplierOpening(me, mill, 7000);
-    await e.addSupplierAsCustomer(me, mill);
-    await e.addCustomerAsSupplier(me, shop);
-    await e.removeSupplier(me, shop);
-    await e.restoreSupplier(me, shop);
+    await e.accountOpening(me, mill, -7000);
+    // What a phone of an earlier version may still have waiting.
+    await w.queue.enter(me, 'customer.opening', {'id': shop, 'amount': 5500});
+    await w.queue.enter(me, 'supplier.opening', {'id': mill, 'amount': 7100});
+    await w.queue.enter(me, 'customer.of_supplier', {'id': mill});
+    await w.queue.enter(me, 'supplier.of_customer', {'id': shop});
+    await w.queue.enter(me, 'supplier.remove', {'id': shop});
+    await w.queue.enter(me, 'supplier.restore', {'id': shop});
     final twice = await e.saveSupplier(me, name: 'متكرر');
     final same = await e.saveCustomer(me, const CustomerInput(name: 'متكرر'));
     await e.joinSupplier(me, customerId: same, supplierId: twice);
@@ -124,6 +127,9 @@ void main() {
     number = await e.replaceVoucher(me, await idOf('vouchers', number), forId: mill, amount: 800);
     await e.voucher(me, VoucherKind.generalIn, forId: rent, amount: 60);
     await e.voucher(me, VoucherKind.customerOut, forId: shop, amount: 40);
+    await e.voucher(me, VoucherKind.noteFrom, forId: shop, amount: 25, description: 'فرق سعر');
+    await e.replaceVoucher(me, await idOf('vouchers', await e.voucher(me, VoucherKind.noteTo, forId: mill, amount: 30)),
+        forId: mill, amount: 35);
     await e.undoVoucher(me, await idOf('vouchers', number), 'غلط');
 
     // Every kind there is was tried, here or in office_approvals_test.
