@@ -3,7 +3,7 @@
 
 ما في المجلد
 ------------
-khazanti-rep-1.2.0-4.aab      الحزمة التي تُرفع (App Bundle)، موقّعة بمفتاحك
+khazanti-rep-1.4.0-8.aab      الحزمة التي تُرفع (App Bundle)، موقّعة بمفتاحك
 graphics/icon-512.png         الأيقونة 512×512
 graphics/feature-graphic-ar.png و -en.png    الصورة العريضة 1024×500
 graphics/screenshots-ar       7 صور للصفحة العربية 1080×1920، بالترتيب

@@ -6,6 +6,7 @@ The rep's day
 • The next customer on the route, the visits done, and today's totals.
 • Confirm the goods received before leaving the warehouse.
 • Check in and check out of each visit, with a reason when nothing is sold.
+• The phone's location is kept with each operation for the office to review, so location must be on to record.
 
 Selling and collecting
 • Quick invoices by search or by scanning a barcode with the camera.

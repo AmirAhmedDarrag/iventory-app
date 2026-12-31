@@ -4,6 +4,9 @@
 
 | Build | State |
 |---|---|
+| Windows desktop 1.6.0 (code 14), for Windows 7 and later | built by GitHub from `windows7`; see [WINDOWS7.md](WINDOWS7.md); not code-signed |
+| Android whole program 1.6.0 (code 14), `dist/khazanti-office-1.6.0.apk` | built 2026-12-31 with Flutter 3.19.5, signed with a debug key: installs over 1.5.0, cannot be published; not tried on a phone |
+| Android representative 1.4.0 (code 8), `dist/khazanti-rep-1.4.0.apk` and the Google Play bundle `store/google-play/khazanti-rep-1.4.0-8.aab` | built 2026-12-31 through `apps/representative/tool/assemble.sh`, signed with the representative key; the location was not tried on a phone |
 | macOS desktop 1.3.1 (code 6) (Intel and Apple silicon), `dist/khazanti-desktop-1.3.1-macos.dmg`; built 2026-12-18, signed ad hoc only, not notarized; 1.2.0 below was the earlier build |
 | macOS desktop 1.2.0 (Intel and Apple silicon) | built in release mode with the owner's public key; 1.0.0 was seen to start, 1.2.0 was not started outside the tests; not yet activated with a licence from the owner's phone; signed ad hoc only, not notarized |
 | Android representative 1.3.0 (code 5), `dist/khazanti-rep-1.3.0.apk` and the Google Play bundle `store/google-play/khazanti-rep-1.3.0-5.aab`; built 2026-12-18, signed with the representative key (certificate `05f10cd3…8d93209f`), not yet opened on a device |
@@ -42,6 +45,7 @@ flutter build apk --release --target-platform android-arm,android-arm64
 flutter build appbundle --release   # representative, for Google Play
 flutter build ipa --release
 ```
+On the `windows7` branch the representative app is built from a copy: `apps/representative/tool/assemble.sh <empty folder>`, with the newer Flutter first in `PATH`.
 The admin application is for the owner only and is never given to customers.
 
 ## Release gates
